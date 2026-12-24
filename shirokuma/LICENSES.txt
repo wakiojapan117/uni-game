@@ -1,0 +1,6 @@
+しろくまスキー場 で使っている素材
+- three.js r128 (MIT License) https://threejs.org
+- Zen Kaku Gothic New (SIL Open Font License 1.1) (c) The Zen Kaku Gothic Project Authors
+- Barlow (SIL Open Font License 1.1) (c) The Barlow Project Authors
+  https://openfontlicense.org
+- 人の体の元の形: MakeHuman / MPFB2 (CC0)
