@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<title>SIX OUT</title>
+<title>ニムート</title>
 <meta name="robots" content="noindex">
-<meta property="og:title" content="SIX OUT">
+<meta property="og:title" content="ニムート">
 <meta property="og:description" content="2〜10人で遊ぶカードゲーム。リンクを開いて名前を入れるだけ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1:wght@500;700;900&display=swap">
@@ -49,7 +49,7 @@ input{height:50px;border:0;border-radius:12px;padding:0 14px;background:var(--sh
 #net{margin:0 0 12px;color:var(--foam);font-size:15px}
 #home label{font-weight:700;display:block;margin-bottom:6px}
 </style>
-<div id="hero"><div class="wrap"><h1>SIX OUT</h1><p>6枚目を置いたら、その列のウニは全部あなたのもの。</p><div id="fan"></div></div></div>
+<div id="hero"><div class="wrap"><h1>ニムート</h1><p>6枚目を置いたら、その列のウニは全部あなたのもの。</p><div id="fan"></div></div></div>
 <div class="wrap">
 <label for="name">あなたの名前</label><input id="name" maxlength="8" autocomplete="off" placeholder="8文字まで">
 <h2>オンラインで遊ぶ</h2>
@@ -309,7 +309,7 @@ function addP(k){if(s.pl.length>9)return;const has=new Set(s.pl.map(p=>p.n));let
 /* ---- controls ---- */
 $('name').value=L.get('name')||'';$('name').oninput=()=>L.set('name',$('name').value.trim());
 $('mk').onclick=()=>enter(rid()+rid().slice(0,4),null,null,true);$('copy').onclick=async()=>{let k=1;try{await navigator.clipboard.writeText(location.href)}catch{$('url').select();k=document.execCommand('copy')}$('copy').textContent=k?'コピーしました':'長押しでコピーしてください';setTimeout(()=>$('copy').textContent='コピー',1800)};
-$('share').onclick=()=>navigator.share({title:'SIX OUT',url:location.href}).catch(()=>{});
+$('share').onclick=()=>navigator.share({title:'ニムート',url:location.href}).catch(()=>{});
 $('solo').onclick=()=>local(1);$('pass').onclick=()=>local(3);
 $('addc').onclick=()=>{addP('c');pub()};$('addl').onclick=()=>{addP('l');pub()};
 $('start').onclick=()=>{for(const p of s.pl)if(!p.n.trim())p.n='名無し';begin()};
