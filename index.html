@@ -102,7 +102,6 @@ input{height:50px;border:0;border-radius:12px;padding:0 14px;background:var(--sh
 .lane{display:grid;grid-template-columns:repeat(6,var(--cw)) 30px;gap:4px;padding:3px;border-radius:10px;background:#07505c80;transition:background .2s;align-items:center}
 .slot{width:var(--cw);height:calc(var(--cw)*1.24);border-radius:calc(var(--cw)*.13);border:2px dashed #ffffff30;display:grid;place-items:center}
 .slot.six{border-color:var(--roe)}.slot.six svg{width:52%;height:52%;fill:var(--roe);opacity:.55}
-.slot.aim{background:#ffffff38;border:2px solid #fff}
 .sum{font-weight:900;text-align:center;font-size:16px;line-height:1.05}.sum svg{width:15px;height:15px;fill:var(--foam);display:block;margin:0 auto}
 .lane.pick{cursor:pointer;background:var(--roe);animation:pl .8s ease-in-out infinite alternate}@keyframes pl{to{background:#ffc16b}}.lane.pick .sum{color:var(--uni)}.lane.pick .sum svg{fill:var(--uni)}
 .lane.hit{background:#c63a4b}
@@ -248,10 +247,9 @@ function draw(isNew){
   const hot=s.last?.id||(s.ph==='row'?cur:null);
   $('chips').innerHTML=s.pl.map(p=>`<div class="chip ${mode==='net'&&p.id===me?'me':''} ${p.id===hot?'act':''} ${p.off?'off':''}" data-p="${esc(p.id)}"><span>${esc(p.n)}</span><b>${U}${p.sc}<em>${s.ph==='pick'?(s.done.includes(p.id)?'<span title="出した">✓</span>':'<span title="考え中" class="th">…</span>'):''}</em></b></div>`).join('');
   $('game').style.setProperty('--fx',(s.pl.length>5?338:284)+'px');
-  const look=sent||(cover?0:sel),aim=s.ph==='pick'&&look?rowOf(look):-1;
-  $('board').innerHTML=s.rows.map((R,i)=>`<div class="lane ${myRow?'pick':''} ${s.pend?.row===i?'hit':''}" ${myRow?`role="button" tabindex="0" data-row="${i}" aria-label="${i+1}列目を引き取る、ウニ${sum(R)}個"`:''}>${[0,1,2,3,4,5].map(j=>R[j]?face(R[j]):`<div class="slot ${j===5?'six':''} ${aim===i&&j===R.length?'aim':''}">${j===5?U:''}</div>`).join('')}<div class="sum">${U}${sum(R.slice(0,5))}</div></div>`).join('');
+  $('board').innerHTML=s.rows.map((R,i)=>`<div class="lane ${myRow?'pick':''} ${s.pend?.row===i?'hit':''}" ${myRow?`role="button" tabindex="0" data-row="${i}" aria-label="${i+1}列目を引き取る、ウニ${sum(R)}個"`:''}>${[0,1,2,3,4,5].map(j=>R[j]?face(R[j]):`<div class="slot ${j===5?'six':''}">${j===5?U:''}</div>`).join('')}<div class="sum">${U}${sum(R.slice(0,5))}</div></div>`).join('');
   const l=s.last;let m='';
-  if(s.ph==='pick')m=!mine?'観戦中です。次のゲームから参加できます。':cover?'':sent?`ほかの人を待っています（${s.done.length} / ${s.pl.length}人）`:!hand.length?'':sel?(aim<0?`${sel}はどの列より小さい。出すと1列引き取りに`:`今のままなら${aim+1}列目の${s.rows[aim].length+1}枚目`):'1枚えらんでください';
+  if(s.ph==='pick')m=!mine?'観戦中です。次のゲームから参加できます。':cover?'':sent?`ほかの人を待っています（${s.done.length} / ${s.pl.length}人）`:!hand.length?'':sel?'':'1枚えらんでください';
   else if(s.ph==='row')m=myRow?`${multi?nm(cur)+'さん、':''}どの列より小さい数です。引き取る列をタップ`:`${nm(cur)}が引き取る列をえらんでいます`;
   else if(l)m=l.ty==='put'?`${nm(l.id)}の${l.c}は${l.row+1}列目`:l.ty==='six'?`6枚目！ ${nm(l.id)}がアウト`:l.ty==='low'?`${nm(l.id)}は${l.row+1}列目を引き取り`:`${nm(l.id)}にウニ${l.p}個`;
   else if(s.ph==='show')m='いっせいにオープン';$('msg').textContent=m;
