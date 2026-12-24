@@ -222,7 +222,7 @@ const makeSound=(A,vol,mvol=0)=>{
   const S={
     tap:t=>wood(520,t,.2),pick:t=>{paper(t,.3);wood(760,t+.012,.16)},drop:t=>{paper(t,.2,2400);wood(480,t+.012,.14)},
     play:t=>{air(500,t,.17,.35,{to:2600,a:.07,q:.9});wood(260,t+.13,.4)},undo:t=>{air(2400,t,.15,.28,{to:500,a:.03,q:.9})},
-    done:t=>osc(N(8),t,.12,.07),deal:(t,n=10,k=1)=>{for(let i=0;i<n;i++){paper(t+i*.045/k,.28+.02*i,3000+i*160);wood(330+i*14,t+i*.045/k+.02,.09)}},
+    done:t=>osc(N(8),t,.12,.07),deal:(t,n=10,k=1)=>{for(let i=0;i<n;i++){const u=t+i*.045/k+Math.random()*.006,g=.5+.12*(i%2);air(4300+Math.random()*900,u,.034,g,{to:7200,a:.014,q:1.1});air(8200,u+.006,.022,g*.45,{ty:'highpass',a:.01})}},
     turn:t=>{kal(N(5),t,.16);kal(N(7),t+.09,.16)},flip:(t,i)=>{paper(t,.26);kal(N(i),t+.03,.17)},
     // the row fills up: same wooden knock, higher each time; the fifth card leaves an uneasy note hanging
     put:(t,n,p=1)=>{wood(170+n*26,t,.5);if(n>1)kal(N(n+1),t+.01,.13);if(n===5){kal(N(6)*1.06,t+.05,.1);kal(N(6)*1.5,t+.05,.07)}if(p>=5)hoo(p===7?233:311,t+.06,.26,.16)},
