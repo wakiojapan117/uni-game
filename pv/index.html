@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja" prefix="og: https://ogp.me/ns#"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ニムートで遊ぼう</title><meta name="robots" content="noindex"><meta name="theme-color" content="#1c1842">
+<meta property="og:title" content="ニムートで遊ぼう"><meta property="og:description" content="2〜10人で遊ぶカードゲーム。リンクを開いて入るだけ。">
+<meta property="og:type" content="video.other"><meta property="og:url" content="https://wakiojapan117.github.io/uni-game/pv/">
+<meta property="og:image" content="https://wakiojapan117.github.io/uni-game/pv/thumb.jpg"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1920">
+<meta property="og:video" content="https://wakiojapan117.github.io/uni-game/pv/pv.mp4"><meta property="og:video:secure_url" content="https://wakiojapan117.github.io/uni-game/pv/pv.mp4"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="1080"><meta property="og:video:height" content="1920">
+<meta name="twitter:card" content="player">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#1c1842;color:#fff;font:700 16px/1.4 "Hiragino Sans","Noto Sans JP",sans-serif;height:100dvh;display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+#f{position:relative;flex:1;min-height:0;aspect-ratio:9/16;max-width:100%}
+video{width:100%;height:100%;display:block;border-radius:16px;background:#29235a;object-fit:contain}
+#s{position:absolute;left:50%;bottom:76px;translate:-50% 0;border:0;border-radius:99px;background:#ffe9a3;color:#1c1842;font:inherit;padding:13px 24px;min-height:48px;white-space:nowrap;cursor:pointer;box-shadow:0 4px 18px #1c184288;animation:u .4s cubic-bezier(.2,1.3,.4,1)}#s[hidden]{display:none}@keyframes u{from{transform:translateY(20px);opacity:0}}
+a{display:grid;place-items:center;min-height:50px;width:min(100%,420px);border-radius:15px;background:#ffffff1f;color:#fff;text-decoration:none}a:active,#s:active{scale:.97}:focus-visible{outline:3px solid #8f86d8;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="f"><video id="v" src="pv.mp4" poster="thumb.jpg" controls playsinline preload="auto"></video><button id="s" hidden>音を出す</button></div>
+<a href="../">このゲームで遊ぶ</a>
+<script>
+const v=document.getElementById('v'),s=document.getElementById('s');
+// browsers only allow sound after a tap, so fall back to silent autoplay with a button
+v.play().catch(()=>{v.muted=true;s.hidden=false;return v.play()}).catch(()=>{});
+s.onclick=()=>{v.muted=false;v.currentTime=0;v.play();s.hidden=true};v.onvolumechange=()=>{if(!v.muted)s.hidden=true};
+</script></body></html>
