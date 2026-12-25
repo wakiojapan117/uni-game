@@ -117,6 +117,7 @@ input{height:52px;border:0;border-radius:14px;padding:0 14px;background:var(--ca
 .cover{grid-column:1/-1;display:grid;gap:12px;justify-items:center;align-self:center;font-weight:700;font-size:18px;text-align:center}.cover .av{width:72px;height:72px}.cover [data-seat]{display:flex;align-items:center;gap:12px;font-size:17px}.cover [data-seat] .av{width:38px;height:38px}
 #act{margin-top:12px;display:grid;min-height:52px}#act:empty{display:none}
 #deck .btn{min-height:52px}#deck .btn.go{background:var(--butter);color:var(--night)}#deck .btn.sub{background:#ffffff24;color:#fff}
+.pad .gn{font-size:16px}.gn>span{white-space:nowrap}.gn{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:center;animation:gn .25s ease-out}.cpb{position:relative;min-height:30px;padding:0 13px;border-radius:15px;white-space:nowrap;background:var(--navy);color:#fff;font-size:14px;font-weight:700;transition:transform .12s}.cpb::after{content:'';position:absolute;inset:-7px -6px}.cpb:active{transform:scale(.94)}.table .cpb{min-height:44px;border-radius:22px;padding:0 18px;font-size:17px}@keyframes gn{from{opacity:0;transform:translateY(4px)}}
 #host{background:var(--night);border-radius:13px;padding:8px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:700}
 .fe{position:fixed;z-index:20;pointer-events:none}.fe svg{display:block;width:100%;height:100%}
 .plus{position:fixed;z-index:21;pointer-events:none;background:var(--navy);color:#fff;border-radius:10px;padding:6px 9px}.plus .nm{height:18px}
@@ -145,7 +146,7 @@ input{height:52px;border:0;border-radius:14px;padding:0 14px;background:var(--ca
 .table #game{--dh:clamp(210px,36dvh,420px);--side:clamp(250px,26vw,440px);--cw:min(calc((100vw - var(--side) - 70px)/6.75),calc((100dvh - 124px)/5.42));height:100dvh;display:grid;grid-template:auto 1fr var(--dh)/1fr var(--side);gap:0 8px;overflow:hidden}
 .table #top{grid-column:1/3}.table #board{grid-area:2/1/4/2;padding-bottom:54px;align-content:center;gap:calc(var(--cw)*.05)}.table #msg{grid-area:3/1;align-self:end;padding-bottom:12px}
 .table #chips{grid-area:2/2;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(0,clamp(40px,11dvh,104px));align-content:start;gap:clamp(4px,1dvh,10px);padding:4px 16px 14px 0;--h:min(12.5dvh,calc((100dvh - var(--dh) - 76px)/var(--pn) - 1dvh))}.table #chips{grid-auto-rows:var(--h)}
-.table .chip{height:auto;grid-template-columns:auto 1fr auto;grid-template-rows:1fr;padding:calc(var(--h)*.1) 16px calc(var(--h)*.1) calc(var(--h)*.1);gap:0 13px;border-radius:calc(var(--h)*.22)}.table .chip .av{width:calc(var(--h)*.78);height:calc(var(--h)*.78);grid-area:1/1}.table .chip small{grid-area:1/2;font-size:clamp(15px,calc(var(--h)*.26),30px)}.table .chip .nm{grid-area:1/3;height:calc(var(--h)*.44)}.table .chip em{grid-area:1/2;justify-self:end;font-size:clamp(12px,calc(var(--h)*.18),20px)}
+.table .chip{height:auto;grid-template-columns:auto 1fr auto;grid-template-rows:1fr;padding:calc(var(--h)*.1) 16px calc(var(--h)*.1) calc(var(--h)*.1);gap:0 13px;border-radius:calc(var(--h)*.22)}.table .chip .av{width:calc(var(--h)*.78);height:calc(var(--h)*.78);grid-area:1/1}.table .chip small{grid-area:1/2;font-size:clamp(15px,calc(var(--h)*.26),30px)}.table .chip .nm{grid-area:1/3;height:calc(var(--h)*.44)}.table .chip:has(em) small{align-self:start}.table .chip em{grid-area:1/2;align-self:end;justify-self:start;font-size:clamp(12px,calc(var(--h)*.18),20px)}
 .table #deck{grid-area:3/2;margin:0;padding:34px 14px calc(14px + var(--safe));min-height:0;height:var(--dh)}.table #tray.show{--k:min(calc((var(--side) - 30px - var(--tc)*8px)/var(--tc)),calc((var(--dh) - 62px)/var(--tr)/1.17 - 21px));gap:6px 8px;max-width:none;justify-content:center}.table .pc{font-size:clamp(12px,1.7vmin,18px)}
 }
 .table #act{display:none}
@@ -335,7 +336,7 @@ const fresh=(h)=>({ep:1,seq:0,h,g:rid(),ph:'lobby',end:66,sp:1,pl:[],wins:{},r:0
 function clean(x){ // state from another player's page: coerce everything
   if(!x||typeof x!=='object')return null;const n=v=>Number(v)||0,cs=a=>(Array.isArray(a)?a:[]).slice(0,10).map(n).filter(c=>c>=1&&c<=104&&c%1===0),str=v=>String(v??'').slice(0,12);
   const o={ep:n(x.ep),seq:n(x.seq),h:str(x.h),g:str(x.g),ph:['lobby','pick','show','row','round','over'].includes(x.ph)?x.ph:'lobby',end:n(x.end)===1?1:66,sp:n(x.sp)===2?2:1,tb:x.tb?1:0,r:n(x.r),t:n(x.t),i:n(x.i),hands:{}};
-  o.pl=(Array.isArray(x.pl)?x.pl:[]).slice(0,10).map(p=>({id:str(p?.id),n:str(p?.n),k:p?.k==='c'?'c':'h',f:n(p?.f)%10,sc:n(p?.sc),rp:n(p?.rp),off:p?.off?1:0}));
+  o.pl=(Array.isArray(x.pl)?x.pl:[]).slice(0,10).map(p=>({id:str(p?.id),n:str(p?.n),k:p?.k==='c'?'c':'h',f:n(p?.f)%10,sc:n(p?.sc),rp:n(p?.rp),off:Math.max(0,Math.min(2,n(p?.off)|0)),dc:n(p?.dc)}));
   o.wins={};for(const[k,v]of Object.entries(x.wins&&typeof x.wins==='object'?x.wins:{}).slice(0,40))if(/^[a-z0-9]{1,12}$/.test(k))o.wins[k]=Math.max(0,Math.min(999,n(v)|0));
   for(const p of o.pl)o.hands[p.id]=cs(x.hands?.[p.id]);
   o.rows=[0,1,2,3].map(i=>cs(x.rows?.[i]));o.plays=(Array.isArray(x.plays)?x.plays:[]).slice(0,10).map(a=>[n(a?.[0]),str(a?.[1])]);
@@ -358,8 +359,11 @@ function cpuCard(id){const h=s.hands[id],n=s.pl.length;let b=h[0],bv=1e9;const s
       const e=(n-1)*g/un*1.6,free=5-R.length;v=(sum(R)+free)*(free<=0?.92:1/(1+Math.exp((free-e-.4)*2.2)))}
     v+=Math.random()*.8;if(v<bv){bv=v;b=c}}return b}
 const cpuRow=()=>{const v=s.rows.map(sum);return v.indexOf(Math.min(...v))};
-const auto=p=>p.k==='c'||(p.k==='h'&&p.off);
-function act(id){if(mode==='net'&&id!==me){const q=rm?.peers().find(q=>q.presence.pid===id);return q?.presence.act||null}return acts[id]||null}
+const auto=p=>p.k==='c'||(p.k==='h'&&p.off===2),cpk=p=>p.id+'.'+p.dc,
+  // people the game is waiting for because their connection is gone
+  gone=()=>mode!=='net'?[]:s.pl.filter(p=>p.k==='h'&&p.off===1&&(s.ph==='pick'?!s.done.includes(p.id):s.ph==='row'&&s.plays[s.i]?.[1]===p.id));
+function toCpu(id){const p=P(id);if(!p||p.off!==1)return;if(!isHost)return rm?.presence({cp:cpk(p)}).catch(()=>{});p.off=2;nextAt=now()+700;pub()}
+function act(id){if(mode==='net'&&id!==me){const q=rm?.peers().find(q=>q.presence.pid===id);if(!q)return acts[id]||null;/* a card played before the line dropped still counts */return acts[id]=q.presence.act||null}return acts[id]||null}
 const fits=a=>a&&a.g===s.g&&a.r===s.r&&a.t===s.t;
 function chosen(p){const a=act(p.id),c=fits(a)?Number(a.c):0;return s.hands[p.id]?.includes(c)?c:0}
 function reveal(){s.plays=s.pl.map(p=>[chosen(p)||cpuCard(p.id),p.id]).sort((a,b)=>a[0]-b[0]);for(const[c,id]of s.plays)s.hands[id]=s.hands[id].filter(x=>x!==c);s.ph='show';s.i=0;s.done=[];s.last=null;wait(1250+90*s.pl.length);pub()}
@@ -391,7 +395,7 @@ function tick(){
     for(const id of here.keys())seen[id]=now();
     if(s.ph==='lobby'){for(const[id,q]of here)if(!P(id)&&s.pl.length<10){s.pl.push({id,n:String(q.n||'ゲスト').slice(0,8),k:'h',f:free(Math.abs(Number(q.f)||0)%10),sc:0,rp:0,off:0});ch=true}
       const k=s.pl.filter(p=>p.k==='c'||now()-(seen[p.id]||0)<6000);if(k.length!==s.pl.length){s.pl=k;ch=true}}
-    else for(const p of s.pl)if(p.k==='h'){seen[p.id]??=now();const o=now()-seen[p.id]>12000?1:0;if(o!==p.off){p.off=o;ch=true}}}
+    else for(const p of s.pl)if(p.k==='h'){seen[p.id]??=now();const o=here.has(p.id)?0:p.off===1&&rm.peers().some(q=>q.presence.cp===cpk(p))?2:p.off||(now()-seen[p.id]>6000?1:0);if(o!==p.off){p.off=o;if(o===1)p.dc=s.seq+1;if(o===2)nextAt=now()+700;ch=true}}}
   if(s.ph==='pick'){const dn=s.pl.filter(p=>auto(p)||chosen(p)).map(p=>p.id);
     if(dn.length===s.pl.length&&now()-pickAt>500)return reveal();
     if(dn.join()!==s.done.join()){s.done=dn;ch=true}hostBar()}
@@ -429,14 +433,14 @@ function draw(isNew){
   $('tt').textContent=`${s.r}ラウンド　${Math.min(s.t+1,10)} / 10枚目`;
   const hot=s.last?.id||(s.ph==='row'?cur:null);
   const mood=p=>s.pend?.id===p.id||(s.last?.ty==='take'&&s.last.id===p.id)?'fury':p.off||(s.ph==='pick'&&s.done.includes(p.id))?'sleep':'open';
-  {const n=pd?2:s.pl.length,g=$('game').style;g.setProperty('--n',pd?1:n>5?Math.ceil(n/2):Math.max(n,3));g.setProperty('--pn',s.pl.length);{const q=s.pl.length,c=q<5?Math.max(q,3):q<9?4:5;g.setProperty('--tc',c);g.setProperty('--tr',Math.ceil(q/c))}g.setProperty('--fx',(n>5?354:298)+'px')}
-  $('chips').innerHTML=s.pl.map(p=>`<div class="chip ${mode==='net'&&p.id===me?'me':''} ${p.id===hot?'act':''} ${p.off?'off':''}" data-p="${esc(p.id)}" aria-label="${esc(p.n)}、失点${p.sc}${s.ph==='pick'?(s.done.includes(p.id)?'、出した':'、考え中'):''}"><small>${esc(p.n)}</small><span class="av">${owl(p.f,mood(p))}</span>${num(p.sc)}${p.off&&(tbl||s.pl.length<6)?'<em>代打中</em>':wins(p)&&(tbl||s.pl.length<6)?`<em>${wins(p)}勝</em>`:''}</div>`).join('')+(mode==='net'&&s.tb&&!tbl&&P(me)?`<button class="pk" data-peek>${peek?'手札だけにする':'列も見る'}</button>`:'');$('game').classList.toggle('choose',myRow);$('chips').classList.toggle('hot',!!hot);
+  {const n=pd?2:s.pl.length,g=$('game').style;g.setProperty('--n',pd?1:n>5?Math.ceil(n/2):Math.max(n,3));g.setProperty('--pn',s.pl.length);{const q=s.pl.length,c=q<5?Math.max(q,3):q<9?4:5;g.setProperty('--tc',c);g.setProperty('--tr',Math.ceil(q/c))}g.setProperty('--fx',(n>5?354:298)+(gone().length?6:0)+'px')}
+  $('chips').innerHTML=s.pl.map(p=>`<div class="chip ${mode==='net'&&p.id===me?'me':''} ${p.id===hot?'act':''} ${p.off?'off':''}" data-p="${esc(p.id)}" aria-label="${esc(p.n)}、失点${p.sc}${s.ph==='pick'?(s.done.includes(p.id)?'、出した':'、考え中'):''}"><small>${esc(p.n)}</small><span class="av">${owl(p.f,mood(p))}</span>${num(p.sc)}${p.off&&(tbl||s.pl.length<6)&&!(pd&&p.id===me)?`<em>${p.off===2?'CPU':'切断'}</em>`:wins(p)&&(tbl||s.pl.length<6)?`<em>${wins(p)}勝</em>`:''}</div>`).join('')+(mode==='net'&&s.tb&&!tbl&&P(me)?`<button class="pk" data-peek>${peek?'手札だけにする':'列も見る'}</button>`:'');$('game').classList.toggle('choose',myRow);$('chips').classList.toggle('hot',!!hot);
   $('board').innerHTML=s.rows.map((R,i)=>`<div class="lane ${R.length===5?'full':''} ${myRow?'pick':''} ${s.pend?.row===i?'hit':''}" ${myRow?`role="button" tabindex="0" data-row="${i}" aria-label="${i+1}列目を引き取る、失点${sum(R)}"`:''}>${[0,1,2,3,4,5].map(j=>R[j]?face(R[j]):`<div class="slot ${j===5?'six':''}"></div>`).join('')}<div class="sum">${num(sum(R.slice(0,5)))}</div></div>`).join('');
   const l=s.last;let m='';
   if(s.ph==='pick')m=tbl?`カードをえらんでいます（${s.done.length} / ${s.pl.length}人）`:!mine?'観戦中です。次のゲームから入れます。':cover?'':sent?`ほかの人を待っています（${s.done.length} / ${s.pl.length}人）`:!hand.length?'':sel?'':'1枚えらんでください';
   else if(s.ph==='row')m=myRow?`${multi?nm(cur)+'さん、':''}引き取る列をタップ`:`${nm(cur)}が引き取る列をえらんでいます`;
   else if(l)m=l.ty==='put'?`${nm(l.id)}の${l.c}は${l.row+1}列目`:l.ty==='six'?`6枚目！ ${nm(l.id)}がアウト`:l.ty==='low'?`${nm(l.id)}は${l.row+1}列目を引き取り`:`${nm(l.id)}が${l.p}点を引き取り`;
-  else if(s.ph==='show')m='いっせいにオープン';if(pd&&!myRow&&s.ph!=='pick'&&l?.id!==me)m='テーブルを見てください';if(pd&&sent&&s.ph==='pick')m=`出しました（${s.done.length} / ${s.pl.length}人）`;$('msg').textContent=m;
+  else if(s.ph==='show')m='いっせいにオープン';if(pd&&!myRow&&s.ph!=='pick'&&l?.id!==me)m='テーブルを見てください';if(pd&&sent&&s.ph==='pick')m=`出しました（${s.done.length} / ${s.pl.length}人）`;{const g=gone();if(g.length)$('msg').innerHTML=`<span class="gn"><span>${tbl?g.map(p=>esc(p.n)).join('、')+'の接続が切れました。待っています':esc(g[0].n)+'が切断。待機中'}</span>${tbl||mine?`<button class="cpb" data-cpu="${esc(g[0].id)}">${tbl&&g.length>1?esc(g[0].n)+'を':''}CPUにする</button>`:''}</span>`;else $('msg').textContent=m}
   const T=$('tray');T.className='';
   if(s.ph==='pick'){if(cover)T.innerHTML=`<div class="cover"><span class="av">${owl(P(who).f)}</span>${esc(nm(who))}さんにスマホを渡してください<button class="btn go" data-open>手札を見る</button></div>`;
     else{T.className=sent?'wait':'';const back=mode==='net'&&!tbl&&!mine?s.pl.filter(p=>p.k==='h'&&(p.off||!rm.peers().some(q=>q.presence.pid===p.id))):[];
@@ -476,7 +480,7 @@ function result(){if(s.ph!=='round'&&s.ph!=='over')return closeRes();const k=s.g
   $('res').classList.toggle('won',over);$('res').innerHTML=`<div style="--rn:${o.length}">${over?`<i class="rays" style="--c:${OWL[o[0].f][2]}"></i>`:''}<div class="rl"><p>${over?s.r+'ラウンドで決着':'いまの順位'}</p><h2>${over?`<span class="sr">${esc(w)}の勝ち</span>`+[...w+'の勝ち'].map((c,i)=>`<b aria-hidden="true" style="--i:${i}">${esc(c)}</b>`).join(''):s.r+'ラウンド終了'}</h2><div id="face" class="wake">${owl(o[0].f,'open','0 18 100 50')}${over?STAR:''}</div></div><div class="rr">`+o.map((p,i)=>`<div class="rk" style="--i:${i}"><span class="r">${num(o.filter(q=>q.sc<p.sc).length+1)}</span><span class="av">${owl(p.f,p.sc===o[0].sc?'open':p.sc===last?'fury':'half')}</span><span class="n">${esc(p.n)}${s.r>1?`<small>今回 +${p.rp}</small>`:''}</span>${wins(p)?`<em class="wn ${over&&p.sc===o[0].sc?'up':''}">${wins(p)}勝</em>`:''}<span class="s">${num(p.sc)}</span></div>`).join('')+`<div class="end">`+(isHost||tbl||s.tb?`<button class="btn go" data-next>${over?'もう一度あそぶ':'次のラウンドへ'}</button>`:`<p>${esc(nm(s.h))}が進めるのを待っています。</p>`)+(over&&!tbl?'<button class="btn" data-out>最初の画面へ</button>':'')+'</div></div></div>';
   if(!$('res').open)$('res').showModal();const F=OWL[o[0].f];if(over){const C=[F[1],F[3],F[5],'#ffe9a3'],big=tbl?1.7:1;if(!pad())sfx('win',60);setTimeout(()=>{if(resKey!==k)return;const b=$('face').getBoundingClientRect(),h=$('res');for(const x of[b.left+6,b.right-6])feathers(x,b.bottom-10,15*big|0,C,{r:170*big,z:17*big,host:h});feathers(0,0,30*big|0,C,{rain:1,host:h,z:17*big})},1230)}else if(!pad())sfx('round',150)}
 function hostBar(){if(!s||s.ph==='lobby'){return $('host').hidden=true}
-  const net=mode==='net',off=net&&!linkT&&now()-offT>2500,lost=net&&!off&&!isHost&&now()-hostSeen>6000,slow=net&&isHost&&now()-pickAt>25000&&((s.ph==='pick'&&(tbl||s.done.includes(me)))||(s.ph==='row'&&s.plays[s.i][1]!==me));if(linkT)offT=now();
+  const net=mode==='net',off=net&&!linkT&&now()-offT>2500,lost=net&&!off&&!isHost&&now()-hostSeen>6000,slow=net&&isHost&&now()-pickAt>25000&&!gone().length&&((s.ph==='pick'&&(tbl||s.done.includes(me)))||(s.ph==='row'&&s.plays[s.i][1]!==me));if(linkT)offT=now();
   $('host').hidden=!off&&!lost&&!slow;$('hb').hidden=!slow&&!(lost&&now()-hostSeen>22000);
   if(off)$('ht').textContent='ネットにつなぎ直しています…';else if(lost){$('ht').textContent='進行役が切れたので、引き継いでいます…';$('hb').textContent='自分が引き継ぐ'}
   else if(slow){$('ht').textContent='まだの人がいます';$('hb').textContent='CPUに代打させる'}}
@@ -534,9 +538,9 @@ $('hb').onclick=()=>{if(!isHost)return take();
   if(s.ph==='pick')reveal();else if(s.ph==='row')takeRow(cpuRow())};
 $('res').addEventListener('cancel',e=>e.preventDefault());
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&!b.closest('#tray')&&!('play'in b.dataset||'undo'in b.dataset||b.id==='pick'))sfx('tap');
-  const t=e.target.closest('[data-snd],[data-rule],[data-leave],[data-close],[data-join],[data-del],[data-row],[data-c],[data-play],[data-undo],[data-open],[data-next],[data-out],[data-peek],[data-qr],[data-seat]');if(!t)return;const D=t.dataset;
+  const t=e.target.closest('[data-snd],[data-rule],[data-leave],[data-close],[data-join],[data-del],[data-row],[data-c],[data-play],[data-undo],[data-open],[data-next],[data-out],[data-peek],[data-qr],[data-seat],[data-cpu]');if(!t)return;const D=t.dataset;
   if('snd'in D){sm='';drawVol();$('snd').showModal()}else if('rule'in D)$('rule').showModal();else if('close'in D)t.closest('dialog').close();
-  else if('leave'in D){if(s?.ph==='lobby')return leave();$('qt').textContent=mode==='net'?'あなたの手番はCPUが代わります。同じリンクから入り直せば続きから遊べます。':'このゲームは消えます。';$('quit').showModal()}
+  else if('leave'in D){if(s?.ph==='lobby')return leave();$('qt').textContent=mode==='net'?'同じリンクから入り直せば、続きから遊べます。みんなはあなたを待つか、CPUに代わってもらうかを選べます。':'このゲームは消えます。';$('quit').showModal()}
   else if('join'in D)enter(D.join);else if('out'in D)leave();
   else if('del'in D){s.pl=s.pl.filter(p=>p.id!==D.del);pub()}
   else if('row'in D)send({row:+D.row,i:s.i});
@@ -546,6 +550,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!
   else if('open'in D){covered=false;sel=null;render(true)}
   else if('next'in D)isHost?go():ask();
   else if('peek'in D){peek=!peek;render(true)}else if('qr'in D){drawQR();$('qrd').showModal()}
+  else if('cpu'in D)toCpu(D.cpu)
   else if('seat'in D){me=D.seat;L.set('pid',me);rm.presence({pid:me,look:null,act:null}).catch(()=>{});save();render(true)}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset?.row){e.preventDefault();e.target.click()}});
 const c0=S.get('cur');if(c0?.mode==='local'&&c0.s?.pl){mode='local';isHost=true;s=c0.s;pickAt=nextAt=now()+500;render()}
