@@ -114,6 +114,8 @@ ul.r{list-style:none;padding-left:0!important;gap:9px!important}ul.r>li{position
 .ch .av .dsc{fill:#43306f;transition:fill .3s}.ch.ps .av .dsc{fill:#8b78a9}.rev .ch.ps .av .dsc{fill:#5d6f9c}.ch.lose .av .dsc{fill:#7d6d97}.ch .av svg,.fh .fn{display:block}.ch.ps .av .sw{transform:translateY(30px);animation:none}.ch .av .mw{transition:none}
 /* 2人で遊ぶ時のことば */
 .nt_{margin:0;text-align:center;font-size:14px;line-height:1.5}#hm .nt_{color:#f3e4f3}#oc.ro [data-r],#oc.ro .seg:not([data-o=speed]){opacity:.55}
+
+/* 結果画面の戻る。ゲーム中と同じ左上 */.eb{position:fixed;left:6px;top:calc(var(--sat,env(safe-area-inset-top,0px)) + 4px);width:44px;height:44px;display:grid;place-items:center;color:var(--cream);z-index:5}.eb[hidden]{display:none}.eb:active{opacity:.5}
 /* スピード */
 #app{touch-action:none}.spd #chs{position:absolute;padding:0;display:grid;align-items:center;z-index:1}
 .spd .ch{display:block;height:auto;text-align:center}.spd .ch .av{display:block;width:var(--av);margin:auto}.spd .ch em,.spd .ch small{display:none}.spd .ch p{margin-top:5px;font-size:13px}
@@ -141,7 +143,7 @@ ul.r{list-style:none;padding-left:0!important;gap:9px!important}ul.r>li{position
 <div id="hm"><button class="bk" aria-label="アリーナへ戻る"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4L7 11l7 7"/></svg></button><div class="hd"><div class="cd"></div><div class="lg" role="img" aria-label="スピード"></div></div><div class="pn"><button class="btn go" id="h1">はじめる</button><div class="two"><button class="btn" id="h2">最初から</button><button class="btn" id="h3">ルールと設定</button></div></div></div>
 </div>
 <dialog id="opt"><div><header><h2>設定</h2><button id="cl" aria-label="とじる"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button></header><div id="oc" style="display:contents"></div><h3>音の大きさ</h3><div id="vo"></div><h3>対戦中の曲</h3><div class="seg n3" id="bm"><button data-v="0">しずか</button><button data-v="1">木琴</button><button data-v="2">木琴と弦</button></div><h3>札の絵がら</h3><div id="ds"></div><details><summary>遊びかた</summary><ul class="r" id="how"></ul></details><button class="btn" id="rst">最初からやりなおす</button></div></dialog>
-<dialog id="end"><div><h2 id="et"></h2><ol id="rs"></ol><div class="bt"><button class="btn go" id="nx">次の回へ</button></div></div></dialog>
+<dialog id="end"><div><h2 id="et"></h2><ol id="rs"></ol><div class="bt"><button class="btn go" id="nx">次の回へ</button></div></div><button class="bk eb" aria-label="アリーナへ戻る"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4L7 11l7 7"/></svg></button></dialog>
 <script>
 // 海の絵。入口と大富豪で同じ物を使う。o.game=対戦画面用（海底の高さfloorを合わせられ、nightで夜になる）
 function Sea(cv,o={}){
