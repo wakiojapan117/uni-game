@@ -1,5 +1,5 @@
 // Killstreaks, the part on every screen: slots, use, things in the world, and the hooks each streak may fill (see NOTES.md)
-import * as THREE from 'three'; import { KS, KI, ST } from './list.js'; import { views } from './all_view.js'; import { boxGeo, blocky, LIT } from '../view.js';
+import * as THREE from 'three'; import { KS, KI, ST, kindOf } from './list.js'; import { views } from './all_view.js'; import { boxGeo, blocky, LIT } from '../view.js';
 export class KsView {
   constructor(G) { this.G = G; this.mod = {}; for (const m of views) Object.assign(this.mod, m); this.all = Object.values(this.mod); this.have = []; this.run = 0; this.obj = new Map(); this.pick = null; G.kv = this; for (const m of this.all) m.init?.(G); this.hud() }
   each(f, ...a) { for (const m of this.all) m[f]?.(this.G, ...a) }
@@ -28,15 +28,15 @@ export class KsView {
   // ---- every frame
   tick(dt, a, b, u, rep) { // a, b, u: the two snapshots now shown and the way between them
     const G = this.G; this.each('tick', dt); this.pickDraw(); const f = rep ? '' : this.all.map(m => m.filter?.(G) || '').join(' ').trim(), c = G.$('#c'); if (c.dataset.f !== f) { c.dataset.f = f; c.style.filter = f }
-    const seen = new Set(), L = (p, q) => p + (q - p) * u, w = r => Math.atan2(Math.sin(r), Math.cos(r)); for (const e of b?.e?.values() || []) { const p = a.e?.get(e.id) || e; seen.add(e.id); const m = this.mod[KS[e.type]?.id]; let o = this.obj.get(e.id); if (!o) { const g = m?.model?.(G, e) || new THREE.Mesh(new THREE.BoxGeometry(.6, .6, .6), new THREE.MeshBasicMaterial({ color: 0xff00ff })); o = { g, e, age: 0 }; this.obj.set(e.id, o); G.V.s.add(g) } o.age += dt; Object.assign(o, { e, x: L(p.x, e.x), y: L(p.y, e.y), z: L(p.z, e.z), yaw: p.yaw + w(e.yaw - p.yaw) * u, pitch: L(p.pitch, e.pitch) }); o.g.position.set(o.x, o.y, o.z); o.g.rotation.set(o.pitch, o.yaw, 0, 'YXZ'); m?.ent?.(G, e, o, dt) }
-    for (const [id, o] of this.obj) if (!seen.has(id)) { this.mod[KS[o.e.type].id]?.gone?.(G, o); G.V.s.remove(o.g); this.obj.delete(id) }
+    const seen = new Set(), L = (p, q) => p + (q - p) * u, w = r => Math.atan2(Math.sin(r), Math.cos(r)); for (const e of b?.e?.values() || []) { const p = a.e?.get(e.id) || e; seen.add(e.id); const m = this.mod[kindOf(e.type)]; let o = this.obj.get(e.id); if (!o) { const g = m?.model?.(G, e) || new THREE.Mesh(new THREE.BoxGeometry(.6, .6, .6), new THREE.MeshBasicMaterial({ color: 0xff00ff })); o = { g, e, age: 0 }; this.obj.set(e.id, o); G.V.s.add(g) } o.age += dt; Object.assign(o, { e, x: L(p.x, e.x), y: L(p.y, e.y), z: L(p.z, e.z), yaw: p.yaw + w(e.yaw - p.yaw) * u, pitch: L(p.pitch, e.pitch) }); o.g.position.set(o.x, o.y, o.z); o.g.rotation.set(o.pitch, o.yaw, 0, 'YXZ'); m?.ent?.(G, e, o, dt) }
+    for (const [id, o] of this.obj) if (!seen.has(id)) { this.mod[kindOf(o.e.type)]?.gone?.(G, o); G.V.s.remove(o.g); this.obj.delete(id) }
   }
   man(m, q, id, dt) { this.each('man', m, q, id, dt) }
   cam(cam, dt) { return this.first('cam', cam, dt) }
   hideGun() { return !!this.pick && false || this.all.some(m => m.hideGun?.(this.G)) }
   sound(g, pos, id) { return !!this.first('sound', g, pos, id) } tracer(a, b, id) { return !!this.first('tracer', a, b, id) }
   mini(c, i) { this.each('mini', c, i, false); this.each('mask', c, i) }
-  clear() { this.pickEnd(); for (const o of this.obj.values()) { this.mod[KS[o.e.type].id]?.gone?.(this.G, o); this.G.V.s.remove(o.g) } this.obj.clear(); this.each('clear') }
+  clear() { this.pickEnd(); for (const o of this.obj.values()) { this.mod[kindOf(o.e.type)]?.gone?.(this.G, o); this.G.V.s.remove(o.g) } this.obj.clear(); this.each('clear') }
   msg(m) {
     const G = this.G, { toast, banner, ro, tone } = G;
     if (m.k === 'ksg') { this.have = m.have; this.run = m.run; this.hud(); if (m.fresh) { const k = KI[m.fresh], i = G.O.ks.indexOf(m.fresh); banner(k.n, G.O.touch ? '左下の枠をタップで使う' : `${G.kn(G.O.keys['ks' + (i < 0 ? 4 : i + 1)])} で使う`, 'us');[660, 880, 1320].forEach((f, j) => tone(f, f, .12, .26, 'triangle', j * .09)) } }

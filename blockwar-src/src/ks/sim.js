@@ -1,5 +1,5 @@
 // Killstreaks, the part that decides: runs only on the host's PC inside Sim. Each file in this folder adds its own "sim" object (see NOTES.md)
-import { KS, KI, ST, src } from './list.js'; import { rayBox, rayMap, glass, glassNear } from '../map.js'; import { sims } from './all_sim.js';
+import { KS, KI, XT, ST, src } from './list.js'; import { rayBox, rayMap, glass, glassNear } from '../map.js'; import { sims } from './all_sim.js';
 const LOCK = ST.stun | ST.stop | ST.warp;
 export class Streaks {
   constructor(S) { this.S = S; this.ents = new Map(); this.n = 0; this.mod = {}; for (const m of sims) for (const id in m) this.mod[id] = m[id]; this.all = Object.values(this.mod) }
@@ -11,7 +11,7 @@ export class Streaks {
   bits(p) { let b = 0; for (const k in p.sx || {}) if (p.sx[k] > this.t) b |= +k; return p.st = b }
   locked(p) { return !!(this.bits(p) & LOCK) } // cannot walk or shoot
   // ---- things in the world: { id, type (KS number), by: owner's id, team, x, y, z, yaw, pitch, hp, max, hx, hy: half width and height of the hit box, y is its foot; until, sv, hard: false = bullets go through }
-  add(id, p, o) { const e = { id: this.n = this.n % 60000 + 1, k: id, type: KI[id].t, by: p.id, team: p.team, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: 0, hp: 100, max: 100, hx: .4, hy: .8, until: Infinity, sv: 0, born: this.t, ...o }; this.ents.set(e.id, e); return e }
+  add(id, p, o) { const e = { id: this.n = this.n % 60000 + 1, k: id, type: (KI[id] || XT[id]).t, by: p.id, team: p.team, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: 0, hp: 100, max: 100, hx: .4, hy: .8, until: Infinity, sv: 0, born: this.t, ...o }; this.ents.set(e.id, e); return e }
   del(e, why = 'end') { if (!this.ents.delete(e.id)) return; this.S.all({ k: 'kse', id: e.id, type: e.type, by: e.by, x: +e.x.toFixed(2), y: +e.y.toFixed(2), z: +e.z.toFixed(2), why }) }
   list(id) { return [...this.ents.values()].filter(e => e.k === id) }
   // ---- helpers for the streaks
