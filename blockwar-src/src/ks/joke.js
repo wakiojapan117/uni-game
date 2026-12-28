@@ -41,14 +41,7 @@ const RA = [[0, 90, -90, 90], [0, 90, 90, 90], [0, 0, 0, 90], [90, 0, 0, 90], [9
   mk({ c: [0, 0, 0], n: [0, 45, 0], al: RA[0], ar: RA[1] }), mk({ c: [0, 0, 0], n: [0, -45, 0], al: RA[1], ar: RA[0] }), mk({ c: [0, 40, 0], n: [0, -40, 0], al: RA[2], ar: RA[3], lr: [45, 0, 0, 60] }), mk({ c: [0, -40, 0], n: [0, 40, 0], al: RA[3], ar: RA[2], ll: [45, 0, 0, 60] }),
   mk({ c: [-62, 0, 0], n: [0, 0, 0], al: RA[1], ar: RA[1] }), mk({ c: [-62, 45, 0], n: [30, 0, 0], al: RA[1], ar: RA[1] }), mk({ b: [45], n: [0, -45, 0], al: RA[0], ar: RA[0], ll: [0, 0, 0, 0] }), mk({ b: [-45], n: [0, 45, 0], al: RA[1], ar: RA[4], ll: [45, 0, 0, 60] })];
 function robo(t) { const S = .31, i = Math.floor(t / S), u = (t - i * S) / S; mix(i ? ROBO[(i - 1) % 8] : STAND, ROBO[i % 8], clamp(u / .3, 0, 1)); const j = u > .3 && u < .6 ? sin((u - .3) * 62) * 3.5 * (1 - (u - .3) / .3) : 0; T[14] += j; T[18] += j; T[6] += j * .6 }
-const HUSH = mk({ b: [0, 0], c: [-26, 0, 0], n: [-28, 0, 0], al: [30, 8, 55, 95], ar: [30, 8, 55, 95], ll: [0, 6, 0, 0], lr: [0, 6, 0, 0] }), TADA = mk({ c: [14, 0, 0], n: [16, 0, 0], al: [0, 148, 0, 4], ar: [0, 148, 0, 4], ll: [0, 22, 0, 0], lr: [0, 22, 0, 0] }), LUN = [mk({ c: [0, 0, 16], n: [0, 0, -10], al: [10, 60, 90, 95], ar: [0, 138, 0, 0], ll: [20, 34, 0, 44], lr: [0, 34, 0, 0] })]; { const a = LUN[0], b = a.slice(); for (const [i, j] of [[11, 15], [19, 23]]) for (let k = 0; k < 4; k++) { b[i + k] = a[j + k]; b[j + k] = a[i + k] } b[7] *= -1; b[10] *= -1; LUN.push(b) }
-const KNEEL = mk({ b: [0, 6], c: [16, 0, 0], n: [14, 0, 0], al: [20, 105, 0, 10], ar: [20, 105, 0, 10], ll: [88, 22, 0, 90], lr: [-8, 10, 0, 92] });
-function star(t) { // hush during the drum roll, jump, lunges, whirl, kneel; when the broadcast is over: windmill, head spin, freeze
-  if (t < .9) return put(HUSH); if (t < 1.25) { mix(HUSH, TADA, back((t - .9) / .16)); T[4] = .5 * Math.max(0, sin((t - .9) / .35 * Math.PI)); return }
-  if (t < 2.05) { const i = Math.floor((t - 1.25) / .2), u = (t - 1.25) / .2 - i; mix(i ? LUN[(i - 1) % 2] : TADA, LUN[i % 2], ez(u / .55)); return }
-  if (t < 2.55) { const u = t - 2.05; mix(TADA, STAND, 0); T[0] = -u * 1440; T[12] = T[16] = 165; T[23] = 60; T[26] = 110; T[20] = 0; T[24] = 8; return } if (t < 3.1) { mix(TADA, KNEEL, back((t - 2.55) / .2)); return } breaker(Math.min(4.99, t - 3.1 + 1.35 + (t > 4.4 ? .2 : 0)))
-}
-const FN = [, t => breaker(t % 5), photo, flex, robo, star, t => dance(t, T)], SOFT = [, 20, 40, 26, 60, 24, 28];
+const FN = [, t => breaker(t % 5), photo, flex, robo, t => dance(t, T), t => dance(t, T)], SOFT = [, 20, 40, 26, 60, 24, 28];
 
 const v3 = new THREE.Vector3(), qx = new THREE.Quaternion(), YY = new THREE.Vector3(0, 1, 0), ey = new THREE.Euler(0, 0, 0, 'YXZ'), PV = new THREE.Vector3(0, 11 * U, 0);
 const turn = (g, a, b, c, keep) => { ey.set(a * RAD, b * RAD, c * RAD, 'YXZ'); g.quaternion.setFromEuler(ey); if (keep) { v3.copy(PV).applyQuaternion(g.quaternion); g.position.copy(PV).sub(v3) } };
@@ -78,23 +71,24 @@ export function unpose(D) { // everything back as soldier() made it; people() se
 // ---------- music: small loops made of tones, one call for each step. at = where it comes from, null = everywhere
 const LEN = [, .136, .15, .15, .155, .125, .23], N = n => 55 * 2 ** (n / 12);
 const kick = (G, v, a) => G.tone(150, 42, .13, v, 'sine', 0, a), snare = (G, v, a) => { G.noise(a, v * .8, .12, 5200, 1500, 'bandpass'); G.tone(210, 120, .08, v * .5, 'triangle', 0, a) }, hat = (G, v, a) => G.noise(a, v, .035, 9500, 7000, 'highpass'), brass = (G, n, l, v, a) => { for (const d of [.997, 1.003]) G.tone(N(n) * d, N(n) * d, l, v, 'sawtooth', 0, a) };
-const BASS = [0, , 0, 3, , 0, , 7, 0, , 10, , 7, 5, 3, ], ARP = [24, 31, 27, 36, 22, 34, 29, 24], TUNE = [24, , 28, 31, , 28, 33, , 31, , 36, 31, 28, , 26, 28];
+const BASS = [0, , 0, 3, , 0, , 7, 0, , 10, , 7, 5, 3, ], ARP = [24, 31, 27, 36, 22, 34, 29, 24];
 function beat(G, k, i, a) {
   const s = i % 16;
   if (k === 1) { if ([0, 6, 10].includes(s)) kick(G, .7, a); if (s === 4 || s === 12) snare(G, .5, a); hat(G, s % 2 ? .1 : .2, a); if (BASS[s] !== undefined) G.tone(N(BASS[s] + 5), N(BASS[s] + 5), .13, .26, 'square', 0, a); if (s === 7 || s === 14 || s === 15) G.noise(a, .5, .11, s & 1 ? 900 : 3400, s & 1 ? 3600 : 700, 'bandpass') }
   if (k === 2) { if (!i) { G.noise(a, .8, .05, 6000, 2500, 'highpass'); G.tone(1900, 900, .05, .3, 'square', 0, a); G.noise(a, .6, .09, 3200, 1200, 'bandpass') } if (i > 1 && i % 2) for (const j of [0, .05, .1]) G.tone(2300, 1900, .02, .1, 'square', j, a); if (i % 8 === 2) for (const n of [48, 55, 59]) G.tone(N(n), N(n) * .985, 1, .07, 'triangle', 0, a) }
   if (k === 3) { const p = i % 8, q = [12, 17, 15, 19][(i >> 3) % 4]; if (!p) { kick(G, .9, a); G.tone(98, 65, .5, .4, 'triangle', 0, a); G.noise(a, .3, .3, 2600, 700) } if (p === 2) { for (const n of [0, 4, 7, 12]) brass(G, q + n, .75, .07, a); G.tone(170, 88, .3, .16, 'sawtooth', 0, a) } if (p === 4 || p === 6 || p === 7) snare(G, .3, a); if (p === 4 || p === 6) kick(G, .4, a) }
   if (k === 4) { const e = i >> 1; if (i % 2 === 0) { G.tone(e % 2 ? 620 : 260, e % 2 ? 270 : 640, .09, .16, 'square', 0, a); G.noise(a, .3, .05, 3000, 1400, 'bandpass'); kick(G, .4, a) } else { G.tone(1250, 1180, .03, .12, 'square', 0, a); hat(G, .12, a) } G.tone(N(ARP[i % 8]), N(ARP[i % 8]), .06, .13, 'square', 0, a); if (i % 8 === 4) snare(G, .35, a) }
-  if (k === 5) { if (i < 7) { for (const j of [0, .031, .062, .093]) G.tone(190 + 14 * i, 130, .05, .09 + .025 * i, 'triangle', j, a); G.noise(a, .12 + .05 * i, .12, 2600, 1800, 'bandpass'); return } const j = i - 7; if (!j) { G.noise(a, .7, 1.3, 9000, 3500, 'highpass'); kick(G, .9, a) } if (j < 4) return [24, 28, 31, 36].slice(0, j + 1).forEach(n => brass(G, n, j === 3 ? .5 : .12, .06, a)); if (j % 4 === 0) kick(G, .7, a); if (j % 4 === 2) hat(G, .3, a); if (j % 8 === 4) snare(G, .5, a); if (TUNE[j % 16] !== undefined) brass(G, TUNE[j % 16], .13, .07, a); G.tone(N((j >> 3) % 2 ? 5 : 0) * 2, N(0) * 2, .1, j % 2 ? .22 : .08, 'square', 0, a) }
 }
+// the star of the day (5) does the same dance and song as 6, begun LEAD s in: the beat drops when his lights go on (.9 s)
+const LEAD = [, 0, 0, 0, 0, .93, 0];
 let bgm6 = null, bgm6Key = '';
 function stopBgm6() { if (bgm6 && !bgm6.paused) { bgm6.pause(); bgm6.currentTime = 0 } bgm6Key = '' }
 function syncBgm6(G) {
-  let cur = null; for (const [id, i] of INFO) if (i.kind === 6) { cur = [id, i]; break }
+  let cur = null; for (const [id, i] of INFO) if (i.kind === STAR || i.kind === 6 && !cur) { cur = [id, i]; if (i.kind === STAR) break }
   if (!cur || G.rep()) return stopBgm6();
-  const [id, i] = cur, want = Math.max(0, (now(G) + 80 - i.t) / 1000), key = id + ':' + i.t;
+  const [id, i] = cur, want = Math.max(0, (now(G) + 80 - i.t) / 1000) + LEAD[i.kind], key = id + ':' + i.t;
   if (!bgm6) { bgm6 = new Audio(BGM6); bgm6.preload = 'auto' }
-  const him = id === G.me.id ? G.P : G.men.get(id), d = id === G.me.id || !him ? 0 : Math.hypot(him.x - G.P.x, him.y - G.P.y, him.z - G.P.z);
+  const him = id === G.me.id ? G.P : G.men.get(id), d = id === G.me.id || !him || show?.id === id && live(G) ? 0 : Math.hypot(him.x - G.P.x, him.y - G.P.y, him.z - G.P.z);
   bgm6.volume = clamp(1 - d / 24, .08, 1) * .65;
   if (bgm6Key !== key || bgm6.paused) { bgm6Key = key; try { if (Math.abs(bgm6.currentTime - want) > .2) bgm6.currentTime = want } catch {} bgm6.play().catch(() => {}) }
   else if (Math.abs(bgm6.currentTime - want) > .35) { try { bgm6.currentTime = want } catch {} }
@@ -105,7 +99,7 @@ const INFO = new Map(); let show = null, self = null, ghost = null, hold = null,
 const dances = q => (q.st & ST.stun) && !(q.st & ST.crate) && q.sv >= 1 && q.sv < FN.length;
 const now = G => G.srv() - 80, live = G => show && G.srv() < show.t + SHOWN && !G.rep();
 function step(G, i, a) { if (G.rep()) return; const n = Math.floor((now(G) + 80 - i.t) / 1000 / LEN[i.kind]); if (n > (i.n ?? -1)) { if (n - (i.n ?? -1) < 5 || i.n === undefined && n < 5) beat(G, i.kind, n, a); i.n = n } }
-const time = (G, id, kind) => { const i = INFO.get(id); if (i?.kind !== kind || G.rep()) return null; if (kind === 6 && bgm6 && !bgm6.paused && bgm6.currentTime > 0 && bgm6Key === id + ':' + i.t) return bgm6.currentTime; return Math.max(0, (now(G) - i.t) / 1000) };
+const time = (G, id, kind) => { const i = INFO.get(id); if (i?.kind !== kind || G.rep()) return null; if (kind >= STAR && bgm6 && !bgm6.paused && bgm6.currentTime > 0 && bgm6Key === id + ':' + i.t) return bgm6.currentTime; return Math.max(0, (now(G) - i.t) / 1000) + LEAD[kind] };
 const me = G => G.P.alive && !G.rep() && dances({ st: G.kv.st, sv: G.kv.sv }) ? G.kv.sv : 0;
 
 // ---------- own knife
@@ -175,7 +169,7 @@ export const view = {
       const D = m.o.userData, k = q.fl & 1 && dances(q) ? q.sv : 0; if (!k) { if (D.kj?.on) unpose(D); m.kj = 0; return } D.kjLook ||= { skin: m.sk, team: m.team }; m.kj = (m.kj || 0) + dt; if (show && show.id === id && live(G)) m.o.rotation.y = show.a + (show.da || 0) + Math.PI; pose(D, k, time(G, id, k) ?? m.kj, G.cam)
     },
     tick(G, dt) {
-      const P = G.P, L = live(G), k = me(G); fly(G, dt); for (const [id, i] of INFO) { const mm = G.men.get(id), him = id === G.me.id ? P : mm; if (G.srv() > i.t + i.ms || !him?.alive && G.srv() > i.t + 400) { INFO.delete(id); continue } if (i.kind !== 6) step(G, i, show?.id === id && L || id === G.me.id ? null : him && { x: him.x, y: him.y + 1, z: him.z }) } syncBgm6(G);
+      const P = G.P, L = live(G), k = me(G); fly(G, dt); for (const [id, i] of INFO) { const mm = G.men.get(id), him = id === G.me.id ? P : mm; if (G.srv() > i.t + i.ms || !him?.alive && G.srv() > i.t + 400) { INFO.delete(id); continue } if (i.kind < STAR) step(G, i, show?.id === id && L || id === G.me.id ? null : him && { x: him.x, y: him.y + 1, z: him.z }) } syncBgm6(G);
       if (k || L && P.alive) { const key = G.mt() + ',' + G.skOf(G.me.id); if (self?.key !== key) { if (self) G.V.s.remove(self.o); self = { key, o: soldier(G.mt(), G.skOf(G.me.id)), cam: null }; self.o.userData.kjLook = { skin: G.skOf(G.me.id), team: G.mt() }; G.V.s.add(self.o) } const o = self.o; o.visible = true; o.position.set(P.x, P.y, P.z); o.rotation.y = show && show.id === G.me.id && L ? show.a + (show.da || 0) + Math.PI : P.yaw; if (k) pose(o.userData, k, time(G, G.me.id, k) ?? 0, G.cam); else unpose(o.userData) } else if (self?.o.visible) { self.o.visible = false; self.cam = null; unpose(self.o.userData) }
       if (L) { if (!dom.air.classList.contains('on')) { dom.n.textContent = G.ro().get(show.id)?.name || ''; dom.air.classList.add('on'); document.body.classList.add('kjs') } air(G) } else if (show) offAir(G);
       const i = INFO.get(G.me.id), on = !!(k && !L); if (dom.t.classList.contains('on') !== on) { dom.t.classList.toggle('on', on); document.body.classList.toggle('kjd', on) } if (on) { if (dom.k !== k) { dom.k = k; dom.tb.textContent = NAME[k] } const s = i ? 'あと ' + Math.max(0, (i.t + i.ms - G.srv()) / 1000).toFixed(1) + ' 秒' : ''; if (dom.s !== s) dom.ts.textContent = dom.s = s }

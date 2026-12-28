@@ -18,7 +18,7 @@ const hit = async () => { await place(); await H.evaluate(k => { __g.net.sim.ks.
 
 if (!ok('試す場所', await place())) await done(); const n0 = await parts(H), g0 = (await see(G)).gun;
 await hit(); let g = await see(G), h = await see(H); console.log('    踊る人', JSON.stringify(g), '\n    投げた人', JSON.stringify(h));
-if (kind === STAR) { ok('生中継が両方に出る', g.show && h.show); await w(700); await shot(both, H, `dance5_${map}_air.jpg`); await w(3200); h = await see(H); g = await see(G); ok('中継のあと投げた人は動ける', !h.show && !(h.st & 4)); ok('主役は踊り続ける', g.sv === STAR && g.self); await w(4000); ok('終わる', !((await see(G)).st & 4)) }
+if (kind === STAR) { ok('生中継が両方に出る', g.show && h.show); await w(700); await shot(both, H, `dance5_${map}_air.jpg`); await w(3200); h = await see(H); g = await see(G); ok('中継のあと投げた人は動ける', !h.show && !(h.st & 4)); ok('主役は踊り続ける', g.sv === STAR && g.self); for (let i = 0; i < 4; i++) { await shot(both, H, `dance5_${map}_he${i}.jpg`); await w(1500) } await w(18500); ok('終わる', !((await see(G)).st & 4)) }
 else {
   ok('1 踊る人の画面に出る', (g.st & 4) && g.sv === kind && g.self); ok('1 投げた人の画面にも出る', h.men); ok('1 始まりの時刻が両方で同じ', g.t && g.t === h.t); ok('2 「〇〇させられている！」の文字', /./.test(g.text) && !/undefined/.test(g.text)); ok('  ダメージなし', g.hp === 100);
   const low = []; await G.evaluate(() => __g.press('KeyW', true)); for (let i = 0; i < 5; i++) { await shot(both, G, `dance${kind}_${map}_me${i}.jpg`); await shot(both, H, `dance${kind}_${map}_he${i}.jpg`); for (let k = 0; k < 6; k++) { await w(100); const a = await see(G), b = await see(H); if (a.low !== null) low.push(a.low); if (b.low !== null) low.push(b.low) } } await G.evaluate(() => __g.press('KeyW', false));

@@ -1,6 +1,6 @@
 import { ST } from './list.js'; import { rayMap, rayBox, touching, glass, glassHit, BX, BZ } from '../map.js';
 export const RARE = .03; // chance of the live broadcast (kind 5)
-// kinds, sent as sv beside ST.stun: 1 breakdance, 2 photo, 3 bodybuilder, 4 robot, 5 star of the day (broadcast)
+// kinds, sent as sv beside ST.stun: 1 breakdance, 2 photo, 3 bodybuilder, 4 robot, 5 star of the day (broadcast, always dance 6), 6 the new one
 const V = 38, FALL = 5, MS = 5000, SHOW = 3000, STICK = 5000, PAD = .07, LIE = [[0, .21, .16, .6], [.48, .3, 0, .44], [.92, .26, 0, .38], [1.35, .22, 0, .32]];
 const r2 = v => Math.round(v * 100) / 100, vec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), on = K => (K.kjShow || 0) > K.t;
 // does the way o + d * max meet q's body, as this thrower saw it? the boxes of Sim.shot, a little wider
@@ -17,7 +17,7 @@ function view(q) {
 function lock(K, p, ms) { const left = (p.sx?.[ST.stun] || 0) - K.t; if (left < ms) K.set(p, ST.stun, ms) }
 function dance(K, q, by) {
   const S = K.S; let y = q.y, k; while (y > .06 && !(k = touching(q.x, y - .06, q.z, 1))) y -= .06; y = k ? Math.min(q.y, Math.max(y - .06, k.y1)) : y <= .06 ? 0 : y; if (q.y - y > .1) { if (q.bot) { q.y = y; q.vy = 0 } else K.tp(q, q.x, y, q.z) } // nobody dances in the air
-  const f = sim.knife.force || (by?.kjStar ? 5 : 0); if (by && !by.full) by.kjStar = false; const kind = f || (Math.random() < RARE ? 5 : [1, 2, 3, 4, 6][Math.floor(Math.random() * 5)]), ms = kind === 5 ? 2 * SHOW : kind === 6 ? 28000 : MS; q.fl &= ~(2 | 4 | 8 | 16 | 128); K.set(q, ST.cloak, 0); K.set(q, ST.crate, 0); K.set(q, ST.stun, ms, kind); q.kj = { kind, end: K.t + ms };
+  const f = sim.knife.force || (by?.kjStar ? 5 : 0); if (by && !by.full) by.kjStar = false; const kind = f || (Math.random() < RARE ? 5 : [1, 2, 3, 4, 6][Math.floor(Math.random() * 5)]), ms = kind === 5 ? 27000 : kind === 6 ? 28000 : MS; q.fl &= ~(2 | 4 | 8 | 16 | 128); K.set(q, ST.cloak, 0); K.set(q, ST.crate, 0); K.set(q, ST.stun, ms, kind); q.kj = { kind, end: K.t + ms };
   const m = { k: 'ksj', id: q.id, by: by.id, i: kind, t: Math.round(K.t), ms, x: r2(q.x), y: r2(q.y), z: r2(q.z) }; if (kind === 5) { K.kjShow = K.t + SHOW; const [a, l] = view(q); Object.assign(m, { a: r2(a), l: r2(l), sh: SHOW }); for (const p of S.list) if (p.fl & 1) lock(K, p, SHOW) } K.say(m)
 }
 export const sim = {
