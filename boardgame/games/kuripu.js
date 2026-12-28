@@ -1,10 +1,12 @@
 /* クーリプティッド：海図とヒントから、幻の生き物のいる1マスを当てる */
 (()=>{
 const W=12,HH=9,N=108,S=20,SQ=Math.sqrt(3);
-const TN=['サンゴ礁','砂地','岩場','海藻の森','深い海'],TC=['#c9808a','#d9bf94','#928bad','#5f9482','#456aa0'],ZN=['クラゲ','サメ'],LN=['沈没船','いかり'],CN=['赤い','黄色い','青い','緑の'],CC=['#ff9c93','#ffd27a','#8fe0f0','#8ee08a'];
+const TN=['サンゴ礁','砂地','岩場','海藻の森','深い海'],TC=['#f6c3b3','#f3e2bd','#c6d0db','#9fd3c8','#8babc9'],ZN=['クラゲ','サメ'],LN=['沈没船','いかり'],CN=['赤い','黄色い','青い','緑の'],CC=['#d8685c','#ebc062','#5c93cc','#6dae7c'];
 // 縦長に回して置く：c が下方向、r が横方向
 const XY=[],C3=[];for(let c=0;c<W;c++)for(let r=0;r<HH;r++){XY.push({x:SQ*S*(r+(c&1)/2),y:1.5*S*c});const z=r-(c-(c&1))/2;C3.push([c,-c-z,z])}
 const D=C3.map(a=>C3.map(b=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[2]-b[2])))),NB=D.map(d=>d.map((x,j)=>x==1?j:-1).filter(j=>j>=0));
+// 盤の絵はBlenderで描いた部品（img/kuripu/）を並べる。カメラの傾き34度のぶん、縦を縮めて置く
+const KY=Math.cos(34*Math.PI/180),IMG=n=>`img/kuripu/${n}.webp`,PC=['#ea7751','#2b93a3','#8877bc','#3e444d','#c4648a'];
 /* 108マスの集合を 32bit×4 で持つ */
 const bs=()=>new Int32Array(4),put=(m,i)=>m[i>>5]|=1<<(i&31),has=(m,i)=>m[i>>5]>>>(i&31)&1;
 const pc=v=>{v-=v>>>1&0x55555555;v=(v&0x33333333)+(v>>>2&0x33333333);return Math.imul(v+(v>>>4)&0xf0f0f0f,0x1010101)>>>24};
@@ -48,34 +50,40 @@ const raw=g=>({cells:XY.map((c,i)=>[c.x,c.y,TN[g.t[i]]]),zone:{クラゲ:g.A,サ
    slip=絞りこみを使わず選ぶ割合、hold=答えが1つになっても、すぐには動かない割合 */
 const LV={1:{see:.16,late:.055,slip:.5,hold:.5},2:{see:.32,late:.1,slip:.22,hold:.25},3:{see:1,late:1,slip:0,hold:0}};
 const CSS=`
-.kuripu-msg{flex:none;font-size:15px;line-height:1.3;min-height:22px;margin:0 0 3px;text-align:center;font-weight:700}
-.kuripu-hint,.kuripu-end span,.kuripu-list button{text-wrap:balance}.kuripu-top{flex:none;display:flex;gap:6px;align-items:stretch}.kuripu-top button{flex:none;min-height:44px;padding:0 10px;border-radius:10px;background:#ffffff26;font-weight:700;font-size:13.5px}.kuripu-top button:active{background:#ffffff44}
-.kuripu-t{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #ffffff26}.kuripu-t>strong{flex:0 0 54px;text-align:center;line-height:1.2;font-size:15px;color:var(--sand)}.kuripu-t>div{flex:1}.kuripu-t p{margin:3px 0;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;line-height:1.3}.kuripu-t span{flex:0 0 86px;display:flex;gap:3px;align-items:center}.kuripu-t b{width:14px;height:14px;border-radius:4px}.kuripu-t em{font-style:normal}.kuripu-t i{width:24px;height:24px}.kuripu-tn{font-size:13.5px;line-height:1.5;margin:8px 0 12px;color:var(--mist)}
-.kuripu-hint{flex:1;display:grid;place-items:center;background:var(--cream);color:var(--ink);border-radius:10px;padding:4px 10px;font-weight:700;font-size:14.5px;line-height:1.35;text-align:center}
-.kuripu-bd{flex:1;min-height:0;margin:5px 0}.kuripu-bd svg{width:100%;height:100%;display:block}
-.kuripu-new{animation:kuripu-in .3s ease-out both}@keyframes kuripu-in{from{opacity:0;transform:translateY(-10px)}}
-.kuripu-pls{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;flex:none}
-.kuripu-pls button{height:48px;border-radius:12px;background:#2a2358c0;padding:2px 3px;display:flex;align-items:center;justify-content:center;transition:background .12s}
-.kuripu-pls .on{background:#59418a}.kuripu-pls .go{background:var(--cream);color:var(--ink)}.kuripu-pls .go:active{background:var(--sand)}
-.kuripu-pls .pl{gap:4px;font-size:13px;line-height:1.15;text-align:left}.kuripu-pls .pl i{width:25px;height:25px}.kuripu-pls .pl{white-space:nowrap}.kuripu-pls.five .pl{gap:3px;font-size:12px}.kuripu-pls.five .pl i{width:21px;height:21px}.kuripu-pls small{font-size:11.5px;white-space:nowrap}
-.kuripu-info{flex:none;height:46px;margin:4px 0;font-size:13.5px;line-height:1.3;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
-.kuripu-info span{display:inline-flex;align-items:center;gap:3px;margin:0 5px;white-space:nowrap}.kuripu-info svg{width:17px;height:17px;vertical-align:middle}
-.kuripu-info i{display:inline-block;width:13px;height:13px;border-radius:4px;vertical-align:-2px;margin-right:3px}
-.kuripu-act{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr;gap:6px;flex:none}.kuripu-act .btn{min-height:46px;padding:4px;font-size:15px;line-height:1.15}.kuripu-act .btn.lit{box-shadow:inset 0 0 0 2px var(--cream)}
-.kuripu-end{flex:none}.kuripu-end div{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.3;margin:3px 0}.kuripu-end .pl{flex:0 0 88px}.kuripu-end .pl i{width:24px;height:24px}.kuripu-end .btn{width:100%;margin-top:4px;min-height:46px}
-.kuripu-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:46vh;overflow:auto;margin:10px 0}.kuripu-list button{min-height:46px;border-radius:10px;background:#ffffff24;font-size:13px;line-height:1.25;padding:4px 6px;font-weight:700}
-.kuripu-list .x{opacity:.45;text-decoration:line-through;font-weight:500}
-@media(min-height:700px){.kuripu-msg{min-height:40px;display:grid;place-items:center}.kuripu-info{height:56px;font-size:14.5px}.kuripu-pls button{height:54px}.kuripu-act .btn{min-height:50px}}
+body:has(.kuripu-bd){background:#e4ebf0;color:#2f3640;--ink:#2f3640;--cream:#fff;--plum:#f1f5f9;--mist:#51607a;--sand:#b4492a;--sub:#51607a;--sh:0 1px 2px #3f547329,0 6px 16px #3f547321;font-family:"LINE Seed JP","Zen Maru Gothic","Hiragino Sans",sans-serif}
+body:has(.kuripu-bd) #sea{background:linear-gradient(#e3eaf3,#e7edf2)}body:has(.kuripu-bd) #sea>*,body:has(.kuripu-bd) #sea::after{display:none}
+body:has(.kuripu-bd) .bar b{font-size:15px;color:var(--sub)}body:has(.kuripu-bd) .bar button{background:#fff;box-shadow:var(--sh)}body:has(.kuripu-bd) .bar button:active{background:#dbe4ec}
+body:has(.kuripu-bd) .btn{background:#2f3640;color:#fff;border-radius:16px}body:has(.kuripu-bd) .btn:active{background:#4a5566}body:has(.kuripu-bd) .btn.sub{background:#fff;color:#2f3640;box-shadow:var(--sh)}body:has(.kuripu-bd) .btn.sub:active{background:#dbe4ec}
+body:has(.kuripu-bd) .veil{background:#3f547366}body:has(.kuripu-bd) .rank{background:#fff}body:has(.kuripu-bd) .rank.me{background:#fbe3da}body:has(.kuripu-bd) .seg button{background:#fff}body:has(.kuripu-bd) .seg button.on{background:#2f3640;color:#fff}
+body:has(.kuripu-bd) .pl i svg{color:#fff!important}body:has(.kuripu-bd) .pl.on i{box-shadow:0 0 0 2px #fff,0 0 0 4px #ea7751}
+.kuripu-msg{flex:none;height:48px;margin:0 0 6px;display:grid;place-content:center;text-align:center;font-weight:800;font-size:17px;line-height:1.35;text-wrap:balance}.kuripu-msg b{font-size:23px;line-height:1.2;font-weight:800}.kuripu-msg span{font-size:14px;color:var(--sub);font-weight:700}
+.kuripu-hint span,.kuripu-end span,.kuripu-list button{text-wrap:balance}.kuripu-top{flex:none;display:flex;gap:8px;align-items:stretch}.kuripu-top button{flex:none;width:64px;border-radius:18px;background:#fff;box-shadow:var(--sh);font-weight:700;font-size:12.5px;line-height:1.3;transition:background .12s}.kuripu-top button:active{background:#dbe4ec}
+.kuripu-hint{flex:1;min-height:58px;display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:6px 14px 6px 8px;box-shadow:var(--sh);font-weight:800;font-size:15.5px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}.kuripu-hint small{display:block;font-size:12px;font-weight:700;color:var(--sub);line-height:1.4}.kuripu-hint i{flex:none;width:44px;height:44px;border-radius:50%;background:#e9eff5 center 46%/var(--z,150px) no-repeat}
+.kuripu-t{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #2f364022}.kuripu-t>strong{flex:0 0 54px;text-align:center;line-height:1.2;font-size:15px}.kuripu-t>div{flex:1}.kuripu-t p{margin:3px 0;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;line-height:1.3}.kuripu-t span{flex:0 0 86px;display:flex;gap:3px;align-items:center}.kuripu-t b{width:15px;height:15px;border-radius:5px}.kuripu-t em{font-style:normal}.kuripu-t i{width:34px;height:34px;background:center/120px no-repeat}.kuripu-tn{font-size:13.5px;line-height:1.5;margin:8px 0 12px;color:var(--mist)}
+.kuripu-bd{flex:1;min-height:0;margin:2px -12px}.kuripu-bd svg{width:100%;height:100%;display:block}
+.kuripu-new{animation:kuripu-in .34s cubic-bezier(.2,.8,.3,1) both}@keyframes kuripu-in{from{opacity:0;transform:translateY(-16px)}}
+.kuripu-pick{animation:kuripu-pk .2s ease-out both}@keyframes kuripu-pk{from{opacity:0;transform:translateY(-7px)}}
+.kuripu-info{flex:none;height:42px;margin:0 0 6px;font-size:13.5px;line-height:1.45;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
+.kuripu-info span{display:inline-flex;align-items:center;gap:3px;margin:0 5px;white-space:nowrap}.kuripu-info svg{width:17px;height:17px;vertical-align:middle}.kuripu-info i{display:inline-block;width:13px;height:13px;border-radius:4px;vertical-align:-2px;margin-right:2px}.kuripu-info .o,.kuripu-info .x{background:var(--c)}.kuripu-info .o{border-radius:50%}
+.kuripu-pls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;flex:none;margin-bottom:8px}
+.kuripu-pls button{height:58px;border-radius:18px;background:#fff;box-shadow:var(--sh);padding:4px 6px;display:flex;align-items:center;justify-content:center;transition:background .12s,box-shadow .16s}.kuripu-pls button:active{background:#dbe4ec}
+.kuripu-pls .on{background:#fbe3da}.kuripu-pls .go{box-shadow:inset 0 0 0 2.5px #2f3640,var(--sh)}
+.kuripu-pls .pl{gap:7px;font-size:14.5px;line-height:1.2;text-align:left;white-space:nowrap;font-weight:800}.kuripu-pls .pl i{width:36px;height:36px}.kuripu-pls small{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}.kuripu-pls .go small{color:#2f3640}.kuripu-pls.four .pl{gap:4px;font-size:12.5px}.kuripu-pls.four .pl i{width:26px;height:26px}.kuripu-pls.four small{font-size:11.5px}
+.kuripu-act{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px;flex:none}.kuripu-act .btn{min-height:56px;padding:4px 2px;font-size:12.5px;line-height:1.25}.kuripu-act .btn small{font-size:12px;font-weight:700}.kuripu-act [data-k=main]{font-size:19px;font-weight:800;line-height:1.2}.kuripu-act [data-k=main]:disabled{opacity:1;background:#c3cdd8;color:#51607a}.kuripu-act .btn.lit{box-shadow:inset 0 0 0 2.5px #2f3640,var(--sh)}.kuripu-act .w{grid-column:span 1}
+.kuripu-end{flex:none}.kuripu-end div{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.3;margin:4px 0}.kuripu-end .pl{flex:0 0 88px}.kuripu-end .pl i{width:26px;height:26px}.kuripu-end .btn{width:100%;margin-top:6px;min-height:50px}
+.kuripu-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:46vh;overflow:auto;margin:10px 0}.kuripu-list button{min-height:46px;border-radius:12px;background:#fff;font-size:13px;line-height:1.25;padding:4px 6px;font-weight:700}
+.kuripu-list .x{opacity:.55;text-decoration:line-through;font-weight:500}
+@media(max-height:699px){.kuripu-t{padding:5px 0}.kuripu-t i{height:27px}.kuripu-tn{margin:5px 0 8px;font-size:13px;line-height:1.4}.kuripu-msg{height:40px;margin-bottom:4px;font-size:15.5px}.kuripu-msg b{font-size:19px}.kuripu-hint{min-height:50px}.kuripu-info{height:38px;margin-bottom:4px;font-size:13px}.kuripu-pls button{height:48px}.kuripu-pls{margin-bottom:6px}.kuripu-act .btn{min-height:48px}.kuripu-pls .pl i{width:30px;height:30px}}
 `;
 SEA.add({id:'kuripu',name:'クーリプティッド',kind:'board',icon:'ray',color:'var(--lilac)',people:'1〜5人',min:3,max:5,total:4,
-rules:['海図のどこか1マスに、幻の生き物がいる。1人1つずつ別のヒントを持ち、全員のヒントに合うのはその1マスだけ。「○マス以内」は、その物のあるマスも入る。','自分のヒントは自分にしか見えない。丸は「いるかも」、四角は「ここにはいない」。印はうそなしで置く。はじめに全員が、順に四角を2つずつ置く。','質問する：マスを押し、下の相手を押す。相手は丸か四角で答える。四角なら、自分も「いない」マスに四角を1つ置く。自分に合わないマスを聞いてもよい。','さがす：自分のヒントに合うマスに丸を置く（もう丸があれば、別の合うマスに置く）。ほかの人が順に答え、全員が丸なら勝ち。四角が出たら終わりで、自分も四角を1つ置く。','四角のあるマスは、もう質問も探すこともできない。「メモ」で相手のヒントを絞りこめる。','「むずかしい」は、緑の目印と「〜でもない」のヒントが増える。'],
+rules:['海図のどこか1マスに、幻の生き物がいる。1人1つずつ別のヒントを持ち、全員のヒントに合うのはその1マスだけ。「○マス以内」は、その物のあるマスも入る。','自分のヒントは自分にしか見えない。丸は「いるかも」、四角は「ここにはいない」。印はうそなしで置く。はじめに全員が、順に四角を2つずつ置く。','質問する：マスを押し、下の相手を押す。相手は丸か四角で答える。四角なら、自分も「いない」マスに四角を1つ置く。自分に合わないマスを聞いてもよい。','Guessする：「答えはここだ」と思うマスを当てにいく。自分のヒントに合うマスに丸を置き（もう丸があれば、別の合うマスに置く）、ほかの人が順に答える。全員が丸なら勝ち。四角が出たら外れで、自分も四角を1つ置く。','四角のあるマスは、もう質問もGuessもできない。「メモ」で相手のヒントを絞りこめる。','「むずかしい」は、緑の目印と「〜でもない」のヒントが増える。'],
 options:[{key:'hard',label:'ヒント',choices:[[0,'ふつう'],[1,'むずかしい']],def:0}],
 make:(u,n,hard)=>{return raw(unpack(JSON.parse(JSON.stringify(pack(makeGame(u,n,hard)))),hard))}, // 検算用。本番と同じく、小さな形で配って組み立て直した物の、地図の生の値と画面の文だけを返す
 async start(ctx){
-const {rnd,el,auto,sfx,u}=ctx,n=ctx.n,me=ctx.me,hard=!!ctx.opts.hard,few=n==3?.6:1,ps=ctx.players(),view=[...ps.slice(me),...ps.slice(0,me)].map(p=>p.i);
+const {rnd,el,auto,sfx,u}=ctx,n=ctx.n,me=ctx.me,hard=!!ctx.opts.hard,few=n==3?.6:1,ps=ctx.players().map(p=>({...p,color:PC[p.i%5]})),view=[...ps.slice(me),...ps.slice(0,me)].map(p=>p.i);
 // 海図は1台だけが作って配る。全員が同じ物を受け取り、ヒントの集合は各端末で計算し直す
 const g=unpack(await ctx.once(()=>pack(makeGame(u,n,hard))),hard),{own,cs,sol}=g;
-const marks=[],at=XY.map(()=>[]),cube=XY.map(()=>false);let cur=0,turns=0,sel=-1,hot=-1,res=null,phase='bot',dim=true,autoMemo=true,fresh=null,ended=false;
+const marks=[],at=XY.map(()=>[]),cube=XY.map(()=>false);let cur=0,turns=0,was=-1,sel=-1,hot=-1,res=null,phase='bot',dim=true,autoMemo=true,fresh=null,ended=false;
 const log=[];ctx.debug={raw:raw(g),first:-1,log,ids:own.map(c=>c.id)}; // 検査用の記録。画面には出さない
 const note=XY.map(()=>0),strike=ps.map(()=>new Set);
 const truth=(p,i)=>!!has(own[p].m,i),said=(p,i)=>at[i].some(m=>m.p==p);
@@ -114,46 +122,48 @@ const H0=ent(w);let b=null;L.forEach(({q,l},j)=>{const S=J[j];for(let i=0;i<N;i+
 const no=w.map((x,s)=>x-y[s]),v=H0-pr*ent(y)-(1-pr)*ent(no)-(1-pr)*.12+u.random()*.01;if(!b||v>b.v)b={v,k:'ask',i,q}}});
 return b?{k:'ask',i:b.i,q:b.q}:{k:'search',i:top}}
 /* ---- 画面 ---- */
-const root=ctx.root,bx=-SQ*S/2-2,by=-S-2,bw=9.5*SQ*S+4,bh=(16.5+2)*S+4;
-root.innerHTML=`<style id="css-kuripu">${CSS}</style><div class="kuripu-msg"></div><div class="kuripu-top"><div class="kuripu-hint">ヒント：${own[me].s}</div><button data-k="list">条件一覧</button></div><div class="kuripu-bd"><svg viewBox="${bx} ${by} ${bw} ${bh}"><g data-s></g><g data-d></g><g data-l></g><g data-p></g></svg></div><div class="kuripu-pls"></div><div class="kuripu-info"></div><div class="kuripu-act"></div>`;
-const $=s=>root.querySelector(s),svg=$('svg');if(n==5)$('.kuripu-pls').classList.add('five');
+const root=ctx.root,TX=8.5*SQ*S/2,TY=16.5*S/2*KY+4.7,bw=358,bh=348,bx=TX-bw/2,by=TY-bh/2+3;
+// ヒントの絵。文に出てくる最初の物を1つ見せる
+const hintPic=t=>{const k=[['クラゲ','jelly'],['サメ','shark'],['沈没船','s1'],['いかり','a1'],...TN.map((x,i)=>[x,'t'+i]),...CN.map((x,i)=>[x+'目印','c'+i])].map(([w,n])=>[t.indexOf(w),n]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0])[0];return k&&k[1][0]=='c'?`background:${CC[k[1][1]]};transform:scale(.62)`:k?`background-image:url(${IMG(k[1])});--z:${k[1][0]=='t'?112:158}px`:''};
+root.innerHTML=`<style id="css-kuripu">${CSS}</style><div class="kuripu-msg"></div><div class="kuripu-top"><div class="kuripu-hint"><i style="${hintPic(own[me].s)}"></i><span><small>あなたのヒント</small>${own[me].s.replace('、','、<wbr>')}</span></div><button data-k="list">条件<br>一覧</button></div><div class="kuripu-bd"><svg viewBox="${bx} ${by} ${bw} ${bh}"><g data-s></g><g data-d transform="scale(1 ${KY})"></g><g data-l></g><g data-r transform="scale(1 ${KY})"></g><g data-p></g></svg></div><div class="kuripu-pls"></div><div class="kuripu-info"></div><div class="kuripu-act"></div>`;
+const $=s=>root.querySelector(s),svg=$('svg');if(n==5)$('.kuripu-pls').classList.add('four');
 const cor=(i,k,s=S)=>{const a=Math.PI/180*(60*k-90);return[XY[i].x+s*Math.cos(a),XY[i].y+s*Math.sin(a)]},pts=(i,s)=>[0,1,2,3,4,5].map(k=>cor(i,k,s).map(v=>v.toFixed(1)).join()).join(' ');
 const pic=(name,x,y,s,c,o='')=>`<g transform="translate(${x-s/2} ${y-s/2}) scale(${s/100})" style="color:${c}" fill="currentColor" ${o}>${SEA.P[name]}</g>`;
 // 集まりのふち。となりが外側の辺だけをつなぐ
 const rim=(inn,s)=>{let d='';for(let i=0;i<N;i++)if(inn(i))for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-60),x=XY[i].x+SQ*S*Math.cos(a),y=XY[i].y+SQ*S*Math.sin(a),j=NB[i].find(j=>Math.hypot(XY[j].x-x,XY[j].y-y)<2);if(j!=null&&inn(j))continue;const [p,q]=[cor(i,k,s),cor(i,k+1,s)];
 d+=`M${p.map(v=>v.toFixed(1))}L${q.map(v=>v.toFixed(1))}`;
 for(const [kk,pt] of [[k-1,p],[k+1,q]]){const b=Math.PI/180*(60*kk-60),X=XY[i].x+SQ*S*Math.cos(b),Y=XY[i].y+SQ*S*Math.sin(b),m=NB[i].find(j=>Math.hypot(XY[j].x-X,XY[j].y-Y)<2);if(m!=null&&inn(m)){const c=kk<k?cor(i,k):cor(i,k+1),v=[XY[m].x-XY[i].x,XY[m].y-XY[i].y],l=Math.hypot(...v),h=(S-s)*SQ/2;d+=`M${pt.map(v=>v.toFixed(1))}L${(pt[0]+v[0]/l*h).toFixed(1)},${(pt[1]+v[1]/l*h).toFixed(1)}`}}}return d};
-// 目印の台。色が見分けにくくても形で分かる：赤=丸 黄=四角 青=ひし形 緑=三角
-const SH=['M-11 0A11 11 0 1 1 11 0A11 11 0 1 1 -11 0Z','M-10 -10H10V10H-10Z','M0 -15L14.5 0 0 15 -14.5 0Z','M0 -16L15 9H-15Z'];
-const GL=['M-4 4V-2M0 4V-5M4 4V-1M-4 1L-7 -2M4 1L7 -3','M-6 0h.1M-1 -4h.1M4 1h.1M0 5h.1M7 -4h.1','M-7 4L-3 -3 1 4M1 4L4 -1 7 4','M-4 5Q-7 1 -4 -1T-4 -6M3 5Q0 1 3 -1T3 -6','M-7 -1Q-3.5 -5 0 -1T7 -1M-5 4Q-2.5 1 0 4T5 4'];
-$('[data-s]').innerHTML=XY.map((c,i)=>`<polygon points="${pts(i,S-.5)}" fill="${TC[g.t[i]]}"/><path transform="translate(${c.x} ${c.y})" d="${GL[g.t[i]]}" stroke="#1d1642" stroke-opacity=".3" stroke-width="1.8" fill="none" stroke-linecap="round"/>`).join('');
-$('[data-l]').innerHTML=`<path d="${rim(i=>g.A.includes(i),17.6)}" stroke="#fff6e8" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="${rim(i=>g.B.includes(i),17.6)}" stroke="#1d1642" stroke-width="3" fill="none" stroke-dasharray="4 4.2" stroke-linecap="round"/>`+
-g.zs.map(i=>pic('jelly',XY[i].x,XY[i].y-9,13,'#fff6e8')).join('')+g.zb.map(i=>pic('shark',XY[i].x,XY[i].y-9,15,'#1d1642')).join('')+
-g.L.map((i,k)=>`<path data-mark="${k}" transform="translate(${XY[i].x} ${XY[i].y})" d="${SH[k%g.K]}" fill="#1d1642" stroke="${CC[k%g.K]}" stroke-width="1.3" stroke-linejoin="round"/>${pic(k<g.K?'ship':'anchor',XY[i].x,XY[i].y,15,CC[k%g.K])}`).join('');
-const token=(m,x,y,s)=>`<g class="${m==fresh?'kuripu-new':''}">${m.yes?`<circle cx="${x}" cy="${y}" r="${s}" fill="${ps[m.p].color}" stroke="#1d1642" stroke-width="1.5"/>`:`<rect x="${x-s}" y="${y-s}" width="${2*s}" height="${2*s}" rx="1.5" fill="${ps[m.p].color}" stroke="#1d1642" stroke-width="1.8"/>`}${pic(ps[m.p].icon,x,y,s*1.5,'#34235f')}</g>`;
-const POS=[[],[[0,3]],[[-7,3],[7,3]],[[-7,6],[7,6],[0,-6]],[[-7,6],[7,6],[-7,-6],[7,-6]],[[-8,7],[8,7],[-8,-7],[8,-7],[0,0]]];
+const im=(k,x,y,z=1,o='')=>`<image href="${IMG(k)}" x="${(x-40*z).toFixed(1)}" y="${(y-40*z).toFixed(1)}" width="${80*z}" height="${80*z}" ${o}/>`,Y=i=>XY[i].y*KY,busy=i=>g.L.includes(i)||g.zs.includes(i)||g.zb.includes(i);
+$('[data-s]').innerHTML=`<image href="${IMG('tray')}" x="${TX-191.2}" y="${TY-183.6}" width="382.4" height="367.2"/>`+XY.map((c,i)=>im((busy(i)?'u':'t')+g.t[i],c.x,Y(i))).join('');
+const za=rim(i=>g.A.includes(i),17.2),zb=rim(i=>g.B.includes(i),17.2);
+// クラゲとサメは、目印のあるマスでは左上へ小さく寄せる
+const beast=(k,i)=>{const L=g.L.includes(i);return im(k,XY[i].x-(L?9:0),Y(i)-(L?8:0),L?.66:1)};
+$('[data-l]').innerHTML=`<g transform="scale(1 ${KY})" fill="none" stroke-linecap="round"><path transform="translate(-1 1.6)" d="${za}" stroke="#3f5473" stroke-opacity=".34" stroke-width="3.4"/><path d="${za}" stroke="#fff" stroke-width="3"/><path d="${zb}" stroke="#33475f" stroke-width="3.1" stroke-dasharray="3.6 4.4"/></g>`+
+g.zs.map(i=>beast('jelly',i)).join('')+g.zb.map(i=>beast('shark',i)).join('')+g.L.map((i,k)=>im((k<g.K?'s':'a')+k%g.K,XY[i].x,Y(i),1,`data-mark="${k}"`)).join('');
+const token=(m,x,y,z)=>`<g class="${m==fresh?'kuripu-new':''}">${im((m.yes?'o':'x')+m.p%5,x,y,z)}</g>`;
+const POS=[[],[[0,1]],[[-7.5,1],[7.5,1]],[[-7.5,5],[7.5,5],[0,-5]],[[-7.5,5],[7.5,5],[-7.5,-5],[7.5,-5]],[[-8,6],[8,6],[-8,-6],[8,-6],[0,0]]],COR=[[8,6.5],[-8,6.5],[8,-6],[-8,-6],[0,0]];
 function board(){let s='';
-if(dim&&!ended)for(let i=0;i<N;i++)if(!truth(me,i))s+=`<polygon points="${pts(i,S)}" fill="#1d1642" opacity=".5"/>`;
-$('[data-d]').innerHTML=s;s='';
-at.forEach((a,i)=>a.forEach((m,k)=>{const [x,y]=g.L.includes(i)?[[8,8],[-8,8],[8,-8],[-8,-8],[0,0]][k%5]:POS[Math.min(5,a.length)][k%5];s+=token(m,XY[i].x+x,XY[i].y+y,a.length==1&&!g.L.includes(i)?7.5:6)}));
-note.forEach((v,i)=>{if(v)s+=`<text x="${XY[i].x+9}" y="${XY[i].y-6}" text-anchor="middle" font-size="14" font-weight="900" fill="#fff6e8" stroke="#1d1642" stroke-width="3.5" paint-order="stroke">${['','?','×','◎'][v]}</text>`});
-if(ended)s+=`<polygon points="${pts(sol,S+3)}" fill="none" stroke="#1d1642" stroke-width="7"/><polygon points="${pts(sol,S+3)}" fill="none" stroke="#ffd27a" stroke-width="4"/>`;
-else if(sel>=0){for(const d of [3,2,1])s+=`<path d="${rim(i=>D[sel][i]<=d,S)}" stroke="#ffd27a" stroke-width="1.7" stroke-dasharray="2 2.6" opacity="${1-d*.12}" fill="none"/>`;s+=`<polygon points="${pts(sel,S-1)}" fill="none" stroke="#1d1642" stroke-width="6"/><polygon points="${pts(sel,S-1)}" fill="none" stroke="#fff6e8" stroke-width="3.2"/>`}
-if(!ended&&hot>=0)s+=`<polygon points="${pts(hot,S)}" fill="none" stroke="#1d1642" stroke-width="7"/><polygon points="${pts(hot,S)}" fill="none" stroke="#ffd27a" stroke-width="4"/>`;
-$('[data-p]').innerHTML=s;fresh=null}
+if(dim&&!ended)for(let i=0;i<N;i++)if(!truth(me,i))s+=`<polygon points="${pts(i,S)}" fill="#eef3f8" opacity=".46"/>`;
+$('[data-d]').innerHTML=s;s='';let q='';
+if(ended)s+=im('win',XY[sol].x,Y(sol));
+else{if(sel>=0){for(const d of [3,2,1])q+=`<path d="${rim(i=>D[sel][i]<=d,S)}" stroke="#2f3640" stroke-width="1.7" stroke-dasharray="1.6 3" stroke-linecap="round" opacity="${.85-d*.14}" fill="none"/>`;s+=im('ring',XY[sel].x,Y(sel),1,sel==was?'':'class="kuripu-pick"')}if(hot>=0)s+=im('hot',XY[hot].x,Y(hot))}was=sel;
+at.forEach((a,i)=>[...a.keys()].map(k=>{const b=busy(i),[x,y]=b?COR[k%5]:POS[Math.min(5,a.length)][k%5];return[y,token(a[k],XY[i].x+x,Y(i)+y,a.length==1&&!b?1:a.length>2||b?.64:.74)]}).sort((a,b)=>a[0]-b[0]).forEach(t=>s+=t[1]));
+note.forEach((v,i)=>{if(v)s+=`<text x="${XY[i].x+10}" y="${Y(i)-3}" text-anchor="middle" font-size="14" font-weight="800" fill="#2f3640" stroke="#fff" stroke-width="3.5" paint-order="stroke">${['','?','×','◎'][v]}</text>`});
+$('[data-r]').innerHTML=q;$('[data-p]').innerHTML=s;fresh=null}
 const rest=q=>{const ms=marks.filter(m=>m.p==q);return cs.filter(c=>c.id!=own[me].id&&!strike[q].has(c.id)&&(!autoMemo||fits(c,ms)))};
 const canAsk=q=>q!=me&&phase=='turn'&&sel>=0&&!cube[sel]&&!said(q,sel);
-function info(){const i=sel>=0?sel:hot;if(i<0)return `<div>${TN.map((t,k)=>`<span><i style="background:${TC[k]}"></i>${t}</span>`).join('')}</div><div><span>${ctx.icon('jelly')}実線の中</span><span>${ctx.icon('shark')}点線の中</span><span>${ctx.icon('ship')}${ctx.icon('anchor')}目印は${hard?4:3}色</span></div>`;
-const k=g.L.indexOf(i),z=g.A.includes(i)?0:g.B.includes(i)?1:-1;return `<div><b>${TN[g.t[i]]}${z<0?'':`・${ZN[z]}の縄張り`}${k<0?'':`・${CN[k%g.K]}${LN[k/g.K|0]}`}</b>${sel>=0?'　線は1・2・3マス先':''}</div><div>${at[i].length?at[i].map(m=>`<span>${ctx.icon(ps[m.p].icon,ps[m.p].color)}${ps[m.p].name}${m.yes?'○':'□'}</span>`).join(''):'まだ印はない'}</div>`}
+function info(){const i=sel>=0?sel:hot;if(i<0)return `<div>${TN.map((t,k)=>`<span><i style="background:${TC[k]}"></i>${t}</span>`).join('')}</div><div><span>白い線＝クラゲ</span><span>紺の点線＝サメ</span></div>`;
+const k=g.L.indexOf(i),z=g.A.includes(i)?0:g.B.includes(i)?1:-1;return `<div><b>${TN[g.t[i]]}${z<0?'':`・${ZN[z]}の縄張り`}${k<0?'':`・${CN[k%g.K]}${LN[k/g.K|0]}`}</b>${sel>=0?'　点線は1・2・3マス先':''}</div><div>${at[i].length?at[i].map(m=>`<span><i class="${m.yes?'o':'x'}" style="--c:${ps[m.p].color}"></i>${ps[m.p].name}${m.yes?'○':'×'}</span>`).join(''):'まだ印はない'}</div>`}
 function paint(){if(auto)return;board();if(ended)return;
-$('.kuripu-pls').innerHTML=view.map(q=>[ps[q],q]).map(([p,q])=>canAsk(q)?`<button class="go" data-q="${q}">${ctx.plHTML(p,false,'に聞く')}</button>`:`<button class="${q==cur?'on':''}" data-m="${q}">${ctx.plHTML(p,q==cur,q!=me?`候補${rest(q).length}`:phase=='turn'||phase=='cube'||phase=='disc'?'番です':'　')}</button>`).join('');
+$('.kuripu-pls').innerHTML=view.slice(1).map(q=>[ps[q],q]).map(([p,q])=>canAsk(q)?`<button class="go" data-q="${q}">${ctx.plHTML(p,false,'に聞く')}</button>`:`<button class="${q==cur?'on':''}" data-m="${q}">${ctx.plHTML(p,q==cur,q!=me?`候補${rest(q).length}`:phase=='turn'||phase=='cube'||phase=='disc'?'番です':'　')}</button>`).join('');
 $('.kuripu-info').innerHTML=info();
 const c=phase=='cube'||phase=='disc',ok=sel>=0&&(c?spots.includes(sel):!cube[sel]&&phase=='turn'&&truth(me,sel));
-$('.kuripu-act').innerHTML=`<button class="btn" data-k="main" ${ok?'':'disabled'}>${c?phase=='cube'?'四角を置く':'丸を置く':phase=='turn'&&sel>=0&&!ok?(cube[sel]?'四角がある':'自分に合わない'):'ここをさがす'}</button>${c?'<button class="btn sub" data-k="any">おまかせ</button>':`<button class="btn sub" data-k="note" ${sel<0?'disabled':''}>印 ?×◎</button>`}<button class="btn sub ${dim?'lit':''}" data-k="dim" aria-pressed="${dim}">うすく<br><small>${dim?'オン':'オフ'}</small></button><button class="btn sub" data-k="memo">メモ</button>`}
-const say=t=>{if(!auto)$('.kuripu-msg').textContent=t},step=async(t,ms=850)=>{say(t);paint();await ctx.wait(ms)};
+const no=phase=='turn'&&sel>=0&&!ok,main=c?phase=='cube'?'四角を置く':'丸を置く':`Guessする<br><small>${no?cube[sel]?'四角があるので不可':'自分のヒントに合わない':'このマスが答え！'}</small>`;
+$('.kuripu-act').innerHTML=`<button class="btn" data-k="main" ${ok?'':'disabled'}>${main}</button>${c?'<button class="btn sub" data-k="any">おま<br>かせ</button>':`<button class="btn sub" data-k="note" ${sel<0?'disabled':''}>印<br>?×◎</button>`}<button class="btn sub ${dim?'lit':''}" data-k="dim" aria-pressed="${dim}">うすく<br><small>${dim?'オン':'オフ'}</small></button><button class="btn sub" data-k="memo">メモ</button>`}
+const say=t=>{if(!auto)$('.kuripu-msg').innerHTML=t.startsWith('あなたの番。')?`<b>あなたの番</b><span>${t.slice(6)}</span>`:t},step=async(t,ms=850)=>{say(t);paint();await ctx.wait(ms)};
 const act=()=>new Promise(r=>res=r),fire=x=>{if(res){const f=res;res=null;f(x)}};
 // ヒントの種類を距離ごとにまとめた早見表。いつでも開ける
-function terms(){const I=(n,c)=>`<i>${ctx.icon(n,c||'#fff6e8')}</i>`,dot=k=>`<b style="background:${CC[k]}"></b>`,row=(d,l)=>`<div class="kuripu-t"><strong>${d}</strong><div>${l.map(x=>`<p>${x}</p>`).join('')}</div></div>`;
+function terms(){const I=n=>`<i style="background-image:url(${IMG({ship:'s1',anchor:'a1'}[n]||n)})"></i>`,dot=k=>`<b style="background:${CC[k]}"></b>`,row=(d,l)=>`<div class="kuripu-t"><strong>${d}</strong><div>${l.map(x=>`<p>${x}</p>`).join('')}</div></div>`;
 const v=el(`<div class="veil" data-m><div class="sheet"><h3>条件一覧</h3>${row('その<br>マス',[`<span>${TC.map(c=>`<b style="background:${c}"></b>`).join('')}</span>地形2つのどちらか`])}${row('1マス<br>以内',[`<span>${TC.map(c=>`<b style="background:${c}"></b>`).join('')}</span>地形1つ`,`<span>${I('jelly')}${I('shark')}</span>どちらかの縄張り`])}${row('2マス<br>以内',[`<span>${I('jelly')}</span>クラゲの縄張り`,`<span>${I('shark')}</span>サメの縄張り`,`<span>${I('ship')}</span>沈没船`,`<span>${I('anchor')}</span>いかり`])}${row('3マス<br>以内',[`<span>${CC.slice(0,g.K).map((_,k)=>dot(k)).join('')}</span><em>同じ色の目印<br>（${CN.slice(0,g.K).map(c=>c[0]).join('・')}）</em>`])}<p class="kuripu-tn">その物があるマス自身も「以内」に入ります。${hard?'<br><strong>むずかしい：</strong>どれも「〜ではない」形もあります。':''}<br>同じヒントを持つ人はいません。</p><button class="btn" style="width:100%">とじる</button></div></div>`);
 v.onclick=e=>{if(e.target==v||e.target.closest('.btn'))v.remove()};document.body.append(v)}
 function memo(q=view[1]){const v=el('<div class="veil" data-m><div class="sheet"></div></div>'),s=v.firstElementChild;const draw=()=>{const y=rest(q),ids=new Set(y.map(c=>c.id)),l=[...y,...cs.filter(c=>c.id!=own[me].id&&!ids.has(c.id))];
@@ -162,8 +172,8 @@ s.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{q=+b.dataset.q;sfx('sel
 s.querySelector('[data-a]').onclick=()=>{autoMemo=!autoMemo;draw()};s.querySelector('[data-x]').onclick=()=>{v.remove();paint()}};draw();document.body.append(v)}
 ctx.on(root,'click',e=>{const b=e.target.closest('button');if(!b||b.disabled||ended)return;const d=b.dataset;if(d.q)return fire({k:'ask',q:+d.q});if(d.m){if(+d.m!=me){sfx('select');memo(+d.m)}return}
 if(d.k=='dim'){dim=!dim;sfx('select');paint()}else if(d.k=='list'){sfx('select');terms()}else if(d.k=='memo'){sfx('select');memo()}else if(d.k=='note'){note[sel]=(note[sel]+1)%4;sfx('select');paint()}else if(d.k)fire({k:d.k})});
-ctx.on(svg,'click',e=>{if(ended)return;const m=svg.getScreenCTM();if(!m)return;const x=(e.clientX-m.e)/m.a,y=(e.clientY-m.f)/m.d;let b=-1,bd=24;XY.forEach((c,i)=>{const h=Math.hypot(c.x-x,c.y-y);if(h<bd){bd=h;b=i}});if(b<0)return;sel=b==sel?-1:b;sfx('select');
-if(phase=='cube'&&sel>=0)say(cube[sel]?'四角のあるマスには置けない':truth(me,sel)?'自分のヒントに合うので、ここには置けない':'「四角を置く」で決まり');if(phase=='disc'&&sel>=0)say(cube[sel]?'四角のあるマスには置けない':!truth(me,sel)?'自分のヒントに合わないので、丸は置けない':said(me,sel)?'もう自分の丸がある。別のマスをえらぶ':'「丸を置く」で決まり');if(phase=='turn')say(sel<0?'あなたの番。まずマスを押そう':cube[sel]?'四角のあるマスは、もうえらべない':'聞く相手か「ここをさがす」を押す');paint()});
+ctx.on(svg,'click',e=>{if(ended)return;const m=svg.getScreenCTM();if(!m)return;const x=(e.clientX-m.e)/m.a,y=(e.clientY-m.f)/m.d/KY;let b=-1,bd=24;XY.forEach((c,i)=>{const h=Math.hypot(c.x-x,c.y-y);if(h<bd){bd=h;b=i}});if(b<0)return;sel=b==sel?-1:b;sfx('select');
+if(phase=='cube'&&sel>=0)say(cube[sel]?'四角のあるマスには置けない':truth(me,sel)?'自分のヒントに合うので、ここには置けない':'「四角を置く」で決まり');if(phase=='disc'&&sel>=0)say(cube[sel]?'四角のあるマスには置けない':!truth(me,sel)?'自分のヒントに合わないので、丸は置けない':said(me,sel)?'もう自分の丸がある。別のマスをえらぶ':'「丸を置く」で決まり');if(phase=='turn')say(sel<0?'あなたの番。まずマスを押そう':cube[sel]?'四角のあるマスは、もうえらべない':'あなたの番。聞く相手をえらぶか、答えだと思うならGuess');paint()});
 /* ---- 進行 ---- */
 let spots=[];
 const ask=async(p,ui,cpu)=>{const v=await ctx.decide(p,ui,cpu);if(p==me){phase='bot';spots=[];res=null;sel=-1}return v};
@@ -174,7 +184,7 @@ log.push(['cube',p]);mark(p,i);await step(`${ps[p].name}が四角を置いた`,p
 async function giveDisc(p,at0){const l=all(i=>i!=at0&&truth(p,i)&&!cube[i]&&!said(p,i));if(!l.length)return;
 let i=await ask(p,()=>choose('disc','そこにはもう自分の丸がある。別の合うマスに丸を1つ置く',l),()=>cpuDisc(p,l));if(!l.includes(i))i=l[0];
 log.push(['disc',p]);mark(p,i);await step(`${ps[p].name}が別のマスにも丸を置いた`,p==me?350:650);hot=at0}
-async function turnUI(){phase='turn';sfx('turn');say(sel<0?'あなたの番。まずマスを押そう':'あなたの番。聞く相手か「ここをさがす」を押す');paint();for(;;){const a=await act();if(sel<0||cube[sel])continue;if(a.k=='ask'&&canAsk(a.q))return{k:'ask',i:sel,q:a.q};if(a.k=='main'&&truth(me,sel))return{k:'search',i:sel}}}
+async function turnUI(){phase='turn';sfx('turn');say(sel<0?'あなたの番。まずマスを押そう':'あなたの番。聞く相手をえらぶか、答えだと思うならGuess');paint();for(;;){const a=await act();if(sel<0||cube[sel])continue;if(a.k=='ask'&&canAsk(a.q))return{k:'ask',i:sel,q:a.q};if(a.k=='main'&&truth(me,sel))return{k:'search',i:sel}}}
 // 受け取った手が規則に合うか。合わなければ、できる手の最初の1つにする
 function legal(p,a){const ok=i=>Number.isInteger(i)&&i>=0&&i<N&&!cube[i];if(a&&ok(a.i)&&(a.k=='search'&&truth(p,a.i)||a.k=='ask'&&ps[a.q]&&a.q!=p&&!said(a.q,a.i)))return a;return{k:'search',i:all(i=>!cube[i]&&truth(p,i))[0]}}
 const first=rnd(n);ctx.debug.first=first;paint();
@@ -184,7 +194,7 @@ let win=-1;
 for(;;turns++){const p=cur=(first+turns)%n;fresh=null;hot=-1;if(p!=me){say(`${ps[p].name}の番`);paint()}
 const a=legal(p,await ask(p,turnUI,async()=>{await ctx.wait(350);return plan(p)}));hot=a.i;log.push([a.k,p,a.i,a.q]);
 if(a.k=='ask'){if(p!=me)await step(`${ps[p].name}が${ps[a.q].name}に質問。「ここにいそう？」`,900);const y=mark(a.q,a.i);await step(`${ps[a.q].name}は${y?'丸。いるかもしれない':'四角。ここにはいない'}`,1000);hot=-1;if(!y)await giveCube(p)}
-else{const had=said(p,a.i);if(!had)mark(p,a.i);await step(`${ps[p].name}が「ここだ」とさがす`,1000);if(had)await giveDisc(p,a.i);let ok=true;for(let j=1;j<n;j++){const q=(p+j)%n;if(said(q,a.i))continue;ok=mark(q,a.i);await step(`${ps[q].name}は${ok?'丸':'四角。ここにはいなかった'}`,ok?750:1100);if(!ok)break}
+else{const had=said(p,a.i);if(!had)mark(p,a.i);await step(`${ps[p].name}がGuess！「答えはここだ」`,1000);if(had)await giveDisc(p,a.i);let ok=true;for(let j=1;j<n;j++){const q=(p+j)%n;if(said(q,a.i))continue;ok=mark(q,a.i);await step(`${ps[q].name}は${ok?'丸':'四角。ここにはいなかった'}`,ok?750:1100);if(!ok)break}
 if(ok){win=p;log.push(['win',p,a.i]);break}sfx('bad');hot=-1;await giveCube(p)}}
 ended=true;sel=hot=-1;document.querySelectorAll('.veil[data-m]').forEach(e=>e.remove());paint();
 if(!auto){say(`${ps[win].name}が見つけた。答えは金色のマス`);sfx(win==me?'win':'good');
