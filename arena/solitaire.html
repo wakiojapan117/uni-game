@@ -283,31 +283,31 @@ const volUI=box=>{const get=(k,d)=>{try{const v=localStorage.getItem('arena.vol.
 // 2人で4人用のゲームをする時は向かい合わせ（0と2）。人がいない席はCPUで、世話役（lead）の画面が考えて送る
 // 値には名前（鍵）を付けて送り、全員が同じ順に使う。NET.bot＝ほかに人がいない（みんな抜けてCPUが代わりをしている）
 const NET=(()=>{const U=new URLSearchParams(location.search),q=U.get('net');if(!q||parent===window)return null;
- const[ix,H,T]=q.split('.').map(Number),HS=H===2&&T===4?[0,2]:[...Array(H).keys()],my=HS[ix],cpu=['アオイ','サンゴ','コハク'],nmA=Array(T).fill('');
- const nq=(U.get('nm')||'').split('|');HS.forEach((s,i)=>nmA[s]=(nq[i]||'').replace(/[<>&"'`]/g,'').slice(0,8)||(H===2?'ともだち':'ともだち'+(i+1)));for(let s=1,k=0;s<T;s++)if(!nmA[s])nmA[s]=cpu[k++];
+ const TB=U.get('tb')==='1',[ix,H,T]=q.split('.').map(Number),HS=H===2&&T===4?[0,2]:[...Array(H).keys()],my=HS[ix],cpu=['アオイ','サンゴ','コハク'],nmA=Array(T).fill('');
+ const nq=(U.get('nm')||'').split('|');HS.forEach((s,i)=>nmA[s]=(nq[i]||'').replace(/[<>&"'`]/g,'').slice(0,8)||(H<3?'ともだち':'ともだち'+(i+1)));for(let s=1,k=0;s<T;s++)if(!nmA[s])nmA[s]=cpu[k++];
  const ANI=['シャチ','タコ','カニ','ペンギン','ウミガメ','クラゲ','タツノオトシゴ','マンタ'];
  const box=new Map(),on={};let W=[],last=null,sh=0,bots=new Set();const cp=x=>x===undefined?null:JSON.parse(JSON.stringify(x)),post=(a,v)=>parent.postMessage({arena:a,v,n:v},'*'),wake=()=>{W=W.filter(f=>!f())};
  const abs=p=>p<0?p:(p+my)%T,rel=s=>s<0?s:(s-my+T)%T,out_=(g,f)=>{if(!my)return g;sh=my;return f(g)},inn=(g,f)=>{if(!my)return g;sh=T-my;return f(g)};
- const N={N:T,H,me:my,host:ix===0,lead:ix===0,off:false,rtt:80,id:0,n:0,on,flip:x=>x,opts:()=>({}),setOpts(){},nm:nmA.map((_,p)=>p?nmA[abs(p)]:'あなた'),fr:H>2?'ほかの人':'ともだち',
-  ic:a=>H===2?(my?[a[0],a[3],a[2],a[1]]:a):nmA.map((_,p)=>p?ANI[abs(p)]:''),abs,rel,hum:p=>p>0&&HS.includes(abs(p))&&!bots.has(abs(p)),get bot(){return HS.every(s=>s===my||bots.has(s))},
+ const N={N:T,H,me:my,host:!TB&&ix===0,lead:!TB&&ix===0,tb:TB,tab:TB||U.get('tb')==='2',off:false,rtt:80,id:0,n:0,on,flip:x=>x,opts:()=>({}),setOpts(){},nm:TB?nmA:nmA.map((_,p)=>p?nmA[abs(p)]:'あなた'),fr:H>2?'ほかの人':'ともだち',
+  ic:a=>TB?nmA.map((_,p)=>ANI[p]):H===2?(my?[a[0],a[3],a[2],a[1]]:a):nmA.map((_,p)=>p?ANI[abs(p)]:''),abs,rel,hum:p=>(p>0||TB&&p===0)&&HS.includes(abs(p))&&!bots.has(abs(p)),get bot(){return!N.tab&&HS.every(s=>s===my||bots.has(s))},
   // flip の中で使う：席の番号・席の並びをまわす
   s2:p=>p<0?p:(p+sh)%T,rot:a=>a&&a.map((_,i)=>a[(i-sh+T)%T]),map:a=>a&&a.map(p=>(p+sh)%T),
   send(m){if(!N.bot)post('net',{...cp(m),p:my})},key:k=>N.id+'|'+k,has:k=>box.has(N.key(k)),val:k=>box.get(N.key(k)),
-  put(k,v){const K=N.key(k);box.set(K,cp(v));N.send({t:'v',k:K,v});wake()},
+  put(k,v){if(TB)return;const K=N.key(k);box.set(K,cp(v));N.send({t:'v',k:K,v});wake()},
   wait(k,p,think){return new Promise(ok=>{const id=N.id,K=N.key(k),f=()=>{if(id!==N.id)return true;if(!box.has(K)&&think&&N.lead&&p&&!N.hum(p)){const v=think();box.set(K,cp(v));N.send({t:'v',k:K,v})}if(!box.has(K))return false;ok(box.get(K));return true};if(!f())W.push(f)})},
   // 配る。世話役が配って、みんなに送る
   deal(make,flip){return new Promise(ok=>{const id=N.id+1,K='D'+id,f=()=>{if(N.id>=id)return true;if(!box.has(K)&&N.lead){const g=make();N.id=id;N.n=0;tidy(id);N.send({t:'d',id,g:out_(cp(g),flip),o:N.opts()});ok(g);return true}if(!box.has(K))return false;const d=box.get(K);N.id=id;N.n=0;tidy(id);N.setOpts(d.o||{});ok(inn(d.g,flip));return true};if(!f())W.push(f)})},
   // 全員が押すまで待つ
-  both(k){N.put('b'+my+k,1);return Promise.all(HS.filter(s=>s!==my).map(s=>N.wait('b'+s+k,rel(s),()=>1)))},
+  both(k){N.put('b'+my+k,1);return Promise.all(HS.filter(s=>TB||s!==my).map(s=>N.wait('b'+s+k,rel(s),()=>1)))},
   snap(g,flip){last=g?[g,flip]:null;post('snap',g?{g:out_(cp(g),flip),id:N.id,n:N.n,o:N.opts(),b:[...box].filter(([k])=>k[0]==='D'||k.startsWith(N.id+'|'))}:null)},
-  load(s){N.id=s.id;N.n=s.n;W=[];box.clear();for(const[k,v]of s.b||[])box.set(k,v);N.setOpts(s.o||{})},
+  load(s){const o=TB?[...box]:[];N.id=s.id;N.n=s.n;W=[];box.clear();for(const[k,v]of[...o,...s.b||[]])box.set(k,v);N.setOpts(s.o||{})},
   ready(){post('ready',1)}};
  const tidy=id=>{for(const k of[...box.keys()])if(k[0]==='D'?+k.slice(1)<=id:+k.split('|')[0]<id)box.delete(k)};
  addEventListener('message',e=>{if(e.source!==parent||!e.data||typeof e.data!=='object')return;const d=e.data;
   if(d.arena==='net'){const m=d.v;if(!m)return;if(m.t==='v'){box.set(m.k,m.v);wake()}else if(m.t==='d'){box.set('D'+m.id,m);wake()}else if(on[m.t])on[m.t](m)}
-  if(d.arena==='ctl'){const m=d.v;if(m.rtt!==undefined)N.rtt=m.rtt;if(m.off!==undefined)N.off=!!m.off;if(m.lead!==undefined)N.lead=!!m.lead;if(m.want)last?N.snap(...last):post('snap',null);if(m.bots)bots=new Set(m.bots);if(m.snap){N.load(m.snap);if(on.snap)on.snap({...m.snap,g:inn(cp(m.snap.g),N.flip)})}if((m.bots||m.lead!==undefined)&&!m.snap)wake();if(m.re&&on.re)on.re()}});
+  if(d.arena==='ctl'){const m=d.v;if(m.rtt!==undefined)N.rtt=m.rtt;if(m.off!==undefined)N.off=!!m.off;if(m.lead!==undefined)N.lead=!!m.lead;if(m.tab!==undefined&&!TB&&N.tab!==!!m.tab){N.tab=!!m.tab;if(on.tab)on.tab()}if(m.want)last?N.snap(...last):post('snap',null);if(m.bots)bots=new Set(m.bots);if(m.snap){N.load(m.snap);if(on.snap)on.snap({...m.snap,g:inn(cp(m.snap.g),N.flip)})}if((m.bots||m.lead!==undefined)&&!m.snap)wake();if(m.re&&on.re)on.re()}});
  return N})();
-const PN=NET?NET.N:4,AL=[...Array(PN).keys()],OT=AL.slice(1);
+const PN=NET?NET.N:4,AL=[...Array(PN).keys()],OT=NET&&NET.tb?AL:AL.slice(1);
 // ===== 見た目の共通部品：札の表紙（面で描いた海の層）と、題字（波で切った太い字） =====
 let LKN=0;
 const LKW={豪:8.6,富:8.8,並:9.6,抜:9.6,勝:8.8,負:9};
