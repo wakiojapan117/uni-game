@@ -7,7 +7,7 @@ const CSS=`
 .charenja-list{flex:1;min-height:0;overflow-y:auto;display:grid;gap:7px;align-content:start}
 .charenja-list.two{grid-template-columns:1fr 1fr}
 .charenja-it{display:flex;align-items:center;gap:10px;text-align:left;background:var(--cream);color:var(--ink);border-radius:13px;padding:6px 10px;min-height:62px;position:relative;box-shadow:inset 0 0 0 0 var(--gold);transition:background .15s,box-shadow .15s,opacity .15s}
-.charenja-it svg{width:40px;flex:none}.charenja-it b{font-size:16px;line-height:1.2;display:block}.charenja-it small{font-size:12.5px;line-height:1.3;display:block;font-weight:500}
+.charenja-it svg{width:40px;flex:none}.charenja-it b{font-size:16px;line-height:1.2;display:block}.charenja-list.two q{position:static;display:block;margin-top:1px}.charenja-list.two .charenja-it em{padding-top:0}.charenja-o{text-decoration:none;font-weight:500;font-size:.78em;opacity:.8}.charenja-it small{font-size:12.5px;line-height:1.3;display:block;font-weight:500}
 .charenja-it>span{flex:1}.charenja-it em{font-style:normal;font-weight:900;font-size:25px;line-height:1;width:1.2em;text-align:center;flex:none}
 .charenja-it.on{background:var(--sand);box-shadow:inset 0 0 0 4px var(--coral)}
 .charenja-it.on::after{content:"";position:absolute;left:9px;top:8px;width:13px;height:7px;border:solid var(--ink);border-width:0 0 3px 3px;transform:rotate(-45deg)}
@@ -40,150 +40,178 @@ const CSS=`
 .charenja-rk{display:flex;align-items:center;gap:10px;background:#ffffff14;border-radius:12px;padding:4px 12px;min-height:42px;font-weight:700}.charenja-rk.me{background:#ffffff33}
 .charenja-rk em{font-style:normal;width:1.2em;font-size:17px}.charenja-rk small{font-size:13px;color:var(--mist)}.charenja-rk u{text-decoration:none;font-size:19px;width:2.4em;text-align:right}
 `;
-/* 札。仲間|名前|アイコン|力|枚数|効果。仲間1つ=40枚、「港」だけ20枚。効果の文は FX から作る（文と中身がずれない） */
-const FX={df:v=>`守っている間 ${sg(v)}`,at:v=>`攻めでめくると ${sg(v)}`,nth:v=>`攻めの2枚目からは ${sg(v)}`,first:v=>`攻めの1枚目なら ${sg(v)}`,
-same:v=>`控えの同じ札1枚ごとに ${sg(v)}`,fam:(v,c)=>`控えの「${c.set}」1枠ごとに ${sg(v)}`,foeB:v=>`相手の控え1枠ごとに ${sg(v)}`,foeT:v=>`相手の勝ち星1つごとに ${sg(v)}`,myT:v=>`自分の勝ち星1つごとに ${sg(v)}`,
-low:v=>`山が残り3枚以下なら ${sg(v)}`,big:v=>`攻めで相手の守りが5以上なら ${sg(v)}`,full:v=>`自分の控えが3枠以上なら ${sg(v)}`,few:v=>`自分の控えが1枠以下なら ${sg(v)}`,sango:v=>`控えにサンゴがいれば ${sg(v)}`,
-aA:v=>`控えにある間、自分の札すべて ${sg(v)}`,aD:v=>`控えにある間、守る札 ${sg(v)}`,aT:v=>`控えにある間、攻める札 ${sg(v)}`,
-ex:v=>`旗を取ると、控えを${v}枚外す`,ret:()=>`1度だけ、旗を取ると控え1枚を山の底へ`,fan:v=>`旗を取ると、おまけ ${sg(v)}点`,mill:v=>`旗を取ると、相手の山の上${v}枚を外す`,next:v=>`旗を取ると、次にめくる札 ${sg(v)}`,best:()=>`旗を取ると、山の上3枚で1番強い札が次に出る`,
-back:()=>`1度だけ、旗を奪われると山の底へ戻る`,rally:v=>`旗を奪われると、山の札すべて ${sg(v)}`,gone:()=>`旗を奪われると、控えに行かず外れる`,thorn:v=>`この札から旗を取った札は ${sg(-v)}`,fanL:v=>`旗を奪われると、おまけ ${sg(v)}点`};
+/* 札。段|海の名前（本家の名前）|アイコン|力|枚数|効果。本家の札と1対1で対応（仲間・段・力・枚数・はたらき）。効果の文は自作で、FX から作る */
+const FX={
+ // めくった時に決まる力（守っている間も続く）
+ p1:v=>`めくった時、控えに力1の札があれば ${sg(v)}`,p3:v=>`めくった時、控えの力3の札1枚ごとに ${sg(v)}`,noC:v=>`めくった時、控えに「港」の札がなければ ${sg(v)}`,
+ has:(v,c)=>`めくった時、控えに「${c.set}」の札があれば ${sg(v)}`,per:(v,c)=>`めくった時、控えの「${c.set}」の札1枚ごとに ${sg(v)}`,kinds:v=>`めくった時、控えにある仲間の種類1つごとに ${sg(v)}`,
+ empty:v=>`めくった時、控えの空き1枠ごとに ${sg(v)}`,low:v=>`めくった時、山の残りが1枚以下なら ${sg(v)}`,
+ // 攻め・守りの間だけの力
+ at:v=>`攻めの間 ${sg(v)}`,foeT:v=>`攻めの間、相手の勝ち星1つごとに ${sg(v)}`,df:v=>`守っている間 ${sg(v)}`,dfE:v=>`守っている間、控えの空き1枠ごとに ${sg(v)}`,
+ // 控えにある間
+ aFam:(v,c)=>`控えにある間、「${c.set}」の札 ${sg(v)}`,aCity:v=>`控えにある間、「港」の札 ${sg(v)}`,aFamA:(v,c)=>`控えにある間、攻める「${c.set}」の札 ${sg(v)}`,a2:v=>`控えにある間、力2の札 ${sg(v)}`,a1A:v=>`控えにある間、攻める力1の札 ${sg(v)}`,aA:v=>`控えにある間、攻める札 ${sg(v)}`,aD:v=>`控えにある間、守る札 ${sg(v)}`,
+ // めくった時の出来事
+ look2:()=>'めくると、山の上2枚を見て1枚を上、1枚を底へ',sort3:()=>'めくると、山の上3枚を好きな順に並べる',sink:()=>'めくると、山から1枚えらんで底へ',out:v=>`めくると、控えを${v}枚まで使い終わりへ`,out3:()=>'めくると、控えの力3以下を1枚、使い終わりへ',
+ star:()=>'めくると、控えのシラスを2枚まで山の上へ',back2:()=>'めくると、控えの力2の札を1枚、山の上へ',backB:()=>'めくると、控えの強さBの札を1枚、山の上へ',ghost:()=>'めくると、相手の山の一番上を使い終わりへ',siren:()=>'めくると、相手の控えを1枚、使い終わりへできる',
+ ufo:()=>'めくると、強さAの札を2枚もらい、山の底へ',vil:()=>'めくると、強さAの札を1枚もらい、山の上へ',holo:()=>'めくると、相手は強さBの札を1枚もらい、山の上へ',sub:()=>'めくると、自分の山の一番下を使い終わりへ',
+ fanL:v=>`めくった時、山の残りが1枚以下なら おまけ ${sg(v)}点`,fanT:v=>`めくった時、自分の勝ち星が3つ以下なら おまけ ${sg(v)}点`,
+ // 旗を取った時・奪われた時
+ fan:v=>`旗を取ると、おまけ ${sg(v)}点`,cow:()=>'旗を取ると、相手の山の一番上を相手の控えへ',
+ pod:()=>'旗を奪われると、この札とお別れし、強さBの札を1枚もらう（使い終わりへ）',seer:()=>'旗を奪われると、山から1枚えらんで一番上へ',nextA:v=>`旗を奪われると、次にめくる札は攻めの間 ${sg(v)}`,pilot:()=>'旗を奪われると、山の上2枚を見て1枚を上、1枚を底へ',prince:()=>'旗を奪われると、控えに行かず使い終わりへ',
+ // もらう時
+ shape:()=>'もらう時、デッキの札1枚と別れると、もう1枚もらえる',geek:()=>'もらう時、デッキの「沖」の札2枚と別れると、もう1枚もらえる',clone:v=>`もらう時、おまけ ${sg(v)}点`};
 const sg=v=>(v<0?'−':'+')+Math.abs(v);
 const SETS={
-港:['#8b7a92',`A|ヤドカリ|shell|2|4|df2
-A|ボラ|fish|3|4|
-B|ウミガメ|turtle|4|4|df2
-B|コブダイ|fish|5|4|
-C|サメ|shark|8|4|df-1`],
-砂浜:['#a87a2e',`A|シオマネキ|crab|2|4|fan1
-A|スナガニ|crab|3|5|
-A|チンアナゴ|horse|2|4|fam1
-A|ハマグリ|shell|2|3|gone
-B|ヒラメ|ray|3|4|back
-B|カニ|crab|4|4|big3
-B|クルマエビ|horse|4|3|first2
-B|ウミウシ|jelly|3|3|fan2
-C|カブトガニ|crab|6|4|df3
-C|マンタ|ray|7|3|fan2
-C|タカアシガニ|crab|7|3|fam2`],
-珊瑚:['#b34f68',`A|サンゴ|coral|2|5|aD1
-A|ヒトデ|star|2|4|back
-A|スズメダイ|fish|2|4|sango2
-A|ルリスズメ|fish|3|3|
-B|クマノミ|fish|4|4|sango4
-B|チョウハン|fish|5|4|fam1
-B|タツノコ|horse|3|3|rally1
-B|ブダイ|fish|4|3|ex1
-C|ナポレオン|fish|7|4|ex1
-C|シンジュ貝|pearl|4|3|aA1
-C|ウミヘビ|wave|7|3|nth5`],
-沖:['#3f7f9b',`A|イワシ|fish|2|6|same2
-A|トビウオ|fish|2|4|at1
-A|アジ|fish|3|3|
-A|クラゲ|jelly|2|3|ex1
-B|カツオ|fish|5|4|at1
-B|サバ|fish|4|5|same2
-B|エイ|ray|4|3|ret
-B|シイラ|fish|4|2|low3
-C|マグロ|fish|8|4|
-C|クジラ|whale|7|3|ex2
-C|シャチ|whale|5|3|foeT1`],
-磯:['#5a4391',`A|フジツボ|urchin|1|5|aT1
-A|ハリセンボン|urchin|2|4|thorn2
-A|カサゴ|fish|2|4|few2
-A|イソギンチャク|coral|1|3|df5
-B|ガンガゼ|urchin|4|4|thorn2
-B|ウツボ|wave|4|4|nth3
-B|イセエビ|horse|3|3|foeB1
-B|アワビ|shell|4|3|aD1
-C|オオダコ|octo|7|4|nth3
-C|イシダイ|fish|7|3|df2
-C|ミズダコ|octo|7|3|ex2`],
-深海:['#3b5b93',`A|グソクムシ|crab|2|4|low3
-A|ハダカイワシ|fish|2|5|next2
-A|ホタルイカ|octo|3|4|
-A|オキアミ|horse|1|3|rally1
-B|アンコウ|fish|3|4|foeB1
-B|デメニギス|fish|5|4|best
-B|ミズウオ|wave|4|3|mill1
-B|コウモリダコ|octo|4|3|gone
-C|オオイカ|octo|5|4|foeB1
-C|リュウグウ|wave|6|3|full3
-C|シーラカンス|fish|7|3|low3`],
-氷海:['#3f7a7c',`A|クリオネ|jelly|2|4|ex2
-A|シシャモ|fish|3|5|
-A|タラ|fish|2|4|fanL1
-A|ホッケ|fish|2|3|myT1
-B|アザラシ|whale|4|4|df2
-B|イッカク|whale|4|4|foeT1
-B|ズワイガニ|crab|4|3|fam1
-B|オヒョウ|ray|3|3|rally1
-C|セミクジラ|whale|6|4|mill1
-C|トド|whale|7|3|big3
-C|オンデンザメ|shark|10|3|df-3`]};
-const C={シラス:{ic:'fish',col:'#7d86a8',p:1},ワカメ:{ic:'wave',col:'#5b8a68',p:1},アサリ:{ic:'shell',col:'#8b7a92',p:2},コエビ:{ic:'horse',col:'#b0686a',p:2},コダイ:{ic:'fish',col:'#b85a62',p:3}};
-for(const k in C)Object.assign(C[k],{n:k,lv:'0',set:'',q:0,fx:'',v:0});
-for(const s in SETS)SETS[s][1].split('\n').forEach((l,i)=>{const [lv,n,ic,p,q,f]=l.split('|'),m=f.match(/^([a-zA-Z]+)(-?\d*)$/)||[];
- C[n]={n,ic,lv,set:s,p:+p,q:+q,fx:m[1]||'',v:+(m[2]||1),col:SETS[s][0],sh:i}});
-/* 同じ仲間でも少しずつ違う色にする */
-for(const k in C)if(C[k].sh){const h=C[k].col,m=[.86,1.12,1,1.22,.78,1.05][C[k].sh%6];C[k].col='#'+[1,3,5].map((j,i)=>Math.max(30,Math.min(190,Math.round(parseInt(h.substr(j,2),16)*m+(C[k].sh%3-1)*(i-1)*14))).toString(16).padStart(2,'0')).join('')}
+港:['#8b7a92','都市',`S|シラス|新入り|fish|1|3|
+S|アサリ|タレント|shell|2|1|
+S|コダイ|犬|fish|3|1|
+S|ブリ|チャンピオン|fish|4|1|
+A|トビハゼ|レポーター|fish|2|4|look2
+A|アサリ|タレント|shell|2|3|
+B|クマノミ|マスコット|fish|2|4|kinds1
+B|コダイ|犬|fish|3|3|
+C|マンタ|遠征バス|ray|6|4|fanT2
+C|ブリ|チャンピオン|fish|4|2|`],
+磯:['#5a4391','城',`A|シオマネキ|道化|crab|1|4|p13
+A|ヤドカリ|馬小屋小僧|shell|2|4|p31
+A|イソギンチャク|隠者|coral|2|4|noC2
+A|カサゴ|豚|fish|3|3|
+B|イセエビ|騎士|horse|3|4|foeT1
+B|テッポウエビ|鍛冶屋|horse|3|4|aCity1
+B|ウミウシ|ソーサラー|jelly|4|4|out3
+B|イシダイ|馬|fish|5|3|
+C|イシモチ|吟遊詩人|fish|4|4|aA1
+C|アワビ|王子|shell|5|4|prince
+C|オオウツボ|ドラゴン|wave|7|2|`],
+砂浜:['#a87a2e','遊園地',`A|キンチャクガニ|ピエロ|crab|1|4|fan2
+A|スナガニ|曲芸師|crab|2|4|sort3
+A|ハマグリ|売り子|shell|2|4|aFam1
+A|タツノコ|ポニー|horse|3|3|
+B|ヒラメ|パントマイマー|ray|1|4|empty1
+B|カブトガニ|予知能力者|crab|4|4|seer
+B|ホタルイカ|花火師|octo|4|4|fanL2
+B|フグ|ゴムのアヒルちゃん|urchin|5|3|
+C|コウイカ|手品師|octo|5|4|dfE1
+C|ウチワエビ|バンパーカー|crab|6|4|sort3
+C|アザラシ|テディベア|whale|7|2|`],
+深海:['#3b5b93','お化け屋敷',`A|ソコエビ|執事|horse|1|4|out2
+A|ハダカイワシ|ガイコツ|fish|2|8|df1
+A|タカアシガニ|蜘蛛|crab|3|3|
+B|クリオネ|幽霊|jelly|1|4|ghost
+B|メンダコ|ティーンエイジャー|octo|2|4|per1
+B|アンコウ|ネクロマンサー|fish|3|4|back2
+B|コウモリダコ|コウモリ|octo|5|3|
+C|ヌタウナギ|吸血鬼|wave|4|4|backB
+C|グソクムシ|掃除機|crab|5|4|out2
+C|ミツクリザメ|人狼|shark|7|2|`],
+珊瑚:['#b34f68','映画スタジオ',`A|オトヒメエビ|メイクさん|horse|1|4|a1A2
+A|ゴンズイ|ギャング|fish|2|4|at2
+A|チョウハン|映画スター|fish|2|4|star
+A|スズメダイ|猫|fish|3|3|
+B|サンゴガニ|カウボーイ|crab|3|4|cow
+B|ブダイ|コミックのキャラ|fish|4|4|nextA2
+B|ミノカサゴ|監督|fish|4|4|aFamA1
+B|ハタ|ライオン|fish|5|3|
+C|ウミガメ|ヒロイン|turtle|5|4|fan3
+C|ナポレオン|ティラノサウルス|fish|7|2|
+C|オニカマス|ヴィラン|shark|10|4|vil`],
+沈没船:['#3f7a7c','難破船',`A|ジュゴン|人魚|whale|1|4|has3
+A|コバンザメ|船乗り|shark|2|4|sink
+A|シンジュ貝|お宝|pearl|2|4|df2
+A|ベラ|オウム|fish|3|3|
+B|フジツボ|コック|urchin|2|4|aD1
+B|イルカ|ライフガード|whale|4|4|low2
+B|ブリモドキ|水先案内人|fish|4|4|pilot
+B|シュモク|サメ|shark|5|3|
+C|ウミヘビ|セイレーン|wave|6|4|siren
+C|オオダコ|クラーケン|octo|7|2|
+C|マッコウ|潜水艦|whale|9|4|sub`],
+沖:['#3f7f9b','宇宙',`A|タコブネ|救出ポッド|octo|1|4|pod
+A|ミミック|シェイプシフター|octo|2|4|shape
+A|サルパ|人工知能|jelly|2|3|a21
+A|アジ|牛|fish|3|3|
+B|イワシ|楽隊|fish|3|4|aFam1
+B|エボシ|UFO|jelly|3|4|ufo
+B|サバ|クローン|fish|4|5|clone1
+B|マンボウ|エイリアン|fish|5|3|
+C|トビウオ|ホログラム|fish|4|4|holo
+C|カジキ|SFオタク|shark|6|4|geek
+C|クジラ|スライム|whale|7|2|`]};
+/* C[鍵]。初期札は鍵の頭に「初」を付けて山の札と区別し、控えでは同じ名前 n として1枠に重なる */
+const C={},FK=Object.keys(FX).sort((a,b)=>b.length-a.length);
+for(const s in SETS)SETS[s][2].split('\n').forEach((l,i)=>{const [lv,n,o,ic,p,q,f]=l.split('|'),st=lv=='S',fx=f&&FK.find(k=>f.startsWith(k)&&/^\d?$/.test(f.slice(k.length)))||'';
+ C[st?'初'+n:n]={n,o,ic,lv:st?'0':lv,set:s,p:+p,q:st?0:+q,s:st?+q:0,fx,v:+(f.slice(fx.length)||1),col:SETS[s][0],sh:i}});
+/* 同じ仲間でも少しずつ違う色にする。同じ名前は同じ色 */
+for(const k in C)if(C[k].sh){const c=C[k];if(C['初'+k]){c.sh=C['初'+k].sh}const h=SETS[c.set][0],m=[.86,1.12,1,1.22,.78,1.05][c.sh%6];c.col='#'+[1,3,5].map((j,i)=>Math.max(30,Math.min(190,Math.round(parseInt(h.substr(j,2),16)*m+(c.sh%3-1)*(i-1)*14))).toString(16).padStart(2,'0')).join('')}
 const setText=k=>{const c=C[k];c.t=c.fx?FX[c.fx](c.v,c):'効果なし'};for(const k in C)setText(k);
-const START=['シラス','ワカメ','アサリ','アサリ','コエビ','コダイ'];
+const START=Object.keys(C).flatMap(k=>Array(C[k].s).fill(k));
 /* 回ごとの選べる山と枚数。勝ち点は回ごとに4枚（2〜10点） */
-const PLAN=[[['A',2]],[['A',2]],[['A',2],['B',1]],[['B',2]],[['B',2],['C',1]],[['B',2],['C',1]],[['B',2],['C',1]]];
+const PLAN=[[['A',2]],[['A',2]],[['A',2],['B',1]],[['B',2]],[['B',2],['C',1]],[['B',2],['C',1]],[['C',2]]];
 const TRO=[[2,2,2,3],[2,2,3,3],[3,3,4,4],[5,5,6,6],[6,6,6,7],[7,7,7,8],[9,9,10,10]],FANS=40,LEAD=11;
 /* U：CPUの考えと飾りの乱数（ctx.u）。進行の乱数は引数 g で渡す（全員の端末で同じになる ctx の rnd・shuffle） */
 let U=null;const R=n=>U.rnd(n);
-/* ---- 試合 ---- ex=この試合から外れた札 / tr=勝ち星の数 / fan=この試合で得たおまけ */
-const mk=k=>({k,up:0,used:false,v:0});
-const newMatch=(a,b,first,ta=0,tb=0,bank=FANS,g=U)=>({s:[a,b].map((d,i)=>({deck:g.shuffle(d).map(mk),bench:[],ex:[],tr:i?tb:ta,fan:0})),hold:first??g.rnd(2),stack:[],atk:[],sum:0,win:null,flips:0,bank});
-const aura=(b,d)=>{let n=0;for(const x of b){const f=C[x.k].fx;if(f=='aA'||f==(d?'aD':'aT'))n+=C[x.k].v*x.c.length}return n};
-function bonus(S,s,c,d){const o=C[c.k],v=o.v,A=S.s[s],B=S.s[1-s];switch(o.fx){
- case'df':return d?v:0;case'at':return d?0:v;case'nth':return!d&&S.atk.length?v:0;case'first':return!d&&!S.atk.length?v:0;
- case'same':{const b=A.bench.find(x=>x.k==c.k);return b?v*b.c.length:0}
- case'fam':return v*A.bench.filter(x=>C[x.k].set==o.set).length;case'foeB':return v*B.bench.length;case'foeT':return v*B.tr;case'myT':return v*A.tr;
- case'low':return A.deck.length<=3?v:0;case'big':return!d&&S.stack.length&&defPow(S)>=5?v:0;case'full':return A.bench.length>=3?v:0;case'few':return A.bench.length<=1?v:0;
- case'sango':return A.bench.some(x=>x.k=='サンゴ')?v:0}return 0}
-const pow=(S,s,c,d)=>Math.max(0,C[c.k].p+c.up+bonus(S,s,c,d)+aura(S.s[s].bench,d));
+/* ---- 試合 ---- ex=使い終わり / lost=別れた札（試合の後もデッキから消える）/ gain=もらった札（試合の後もデッキに残る）/ src=山から順にもらう札 */
+const mk=k=>({k,up:0,fix:0,v:0});
+const newMatch=(a,b,first,ta=0,tb=0,bank=FANS,g=U,src=null)=>({s:[a,b].map((d,i)=>({deck:g.shuffle(d).map(mk),bench:[],ex:[],lost:[],gain:[],tr:i?tb:ta,fan:0})),hold:first??g.rnd(2),stack:[],atk:[],sum:0,win:null,flips:0,bank,src,use:{A:0,B:0}});
+const FLAT={A:[],B:[]};for(const k in C)if(FLAT[C[k].lv])for(let i=0;i<C[k].q;i++)FLAT[C[k].lv].push(k);
+const fromPile=(S,l)=>{if(!S.src)return FLAT[l][R(FLAT[l].length)];const k=S.src[l][S.use[l]];if(k)S.use[l]++;return k};
+const cards=A=>A.bench.flatMap(b=>b.c);
+/* 控えの札がくれる力 */
+function aura(A,k,d){let n=0;const o=C[k];for(const b of A.bench)for(const x of b.c){const f=C[x.k],v=f.v;switch(f.fx){case'aFam':if(o.set==f.set)n+=v;break;case'aCity':if(o.set=='港')n+=v;break;case'aFamA':if(!d&&o.set==f.set)n+=v;break;case'a2':if(o.p==2)n+=v;break;case'a1A':if(!d&&o.p==1)n+=v;break;case'aA':if(!d)n+=v;break;case'aD':if(d)n+=v}}return n}
+const isAura=k=>/^a(Fam|City|2|1A|A|D)/.test(C[k].fx);
+const pow=(S,s,c,d)=>{const o=C[c.k],A=S.s[s];return Math.max(0,o.p+c.fix+(d?0:c.up)+aura(A,c.k,d)+(o.fx=='at'&&!d?o.v:o.fx=='foeT'&&!d?o.v*S.s[1-s].tr:o.fx=='df'&&d?o.v:o.fx=='dfE'&&d?o.v*(6-A.bench.length):0))};
 const defPow=S=>S.stack.length?pow(S,S.hold,S.stack[S.stack.length-1],true):0;
-const isAura=k=>C[k].fx[0]=='a'&&C[k].fx!='at';
-function unbench(S,s,low){ // 控えから1枚抜く。low=外す（いらない札）、でなければ山へ戻す（強い札）
- const b=S.s[s].bench;if(!b.length)return null;
- const val=x=>x.c.length*3+(isAura(x.k)||C[x.k].fx=='same'?20:0)+C[x.k].p/10;
- let m=b[0];b.forEach(x=>{if(low?val(x)<val(m):C[x.k].p>C[m.k].p)m=x});const c=m.c.pop();if(!m.c.length)b.splice(b.indexOf(m),1);return c}
+/* めくった時に決まる力 */
+function fixed(A,c){const o=C[c.k],v=o.v,b=cards(A);switch(o.fx){case'p1':return b.some(x=>C[x.k].p==1)?v:0;case'p3':return v*b.filter(x=>C[x.k].p==3).length;case'noC':return b.some(x=>C[x.k].set=='港')?0:v;case'has':return b.some(x=>C[x.k].set==o.set)?v:0;case'per':return v*b.filter(x=>C[x.k].set==o.set).length;case'kinds':return v*new Set(b.map(x=>C[x.k].set)).size;case'empty':return v*(6-A.bench.length);case'low':return A.deck.length<=1?v:0}return 0}
+const clean=c=>{c.up=0;c.fix=0;return c};
+const pull=(A,f,best)=>{let m=null,b0=null;for(const b of A.bench)for(const x of b.c)if(f(x,b)&&(!m||best(x,b,m,b0))){m=x;b0=b}if(!m)return null;b0.c.splice(b0.c.indexOf(m),1);if(!b0.c.length)A.bench.splice(A.bench.indexOf(b0),1);return clean(m)};
+const worth=(x,b)=>(isAura(x.k)?30:0)+b.c.length*3+C[x.k].p/10,less1=(x,b,m,n)=>worth(x,b)<worth(m,n),strong=(x,b,m)=>C[x.k].p>C[m.k].p;
+/* 控えへ置く。入る枠がなければ false */
+const seat=(A,c)=>{let b=A.bench.find(x=>C[x.k].n==C[c.k].n);if(!b){if(A.bench.length>=6)return false;A.bench.push(b={k:c.k,c:[]})}b.c.push(clean(c));return true};
 const addFan=(S,s,n)=>{n=Math.min(n,S.bank);S.bank-=n;S.s[s].fan+=n;return n};
+const val=c=>C[c.k].p+c.up/2,two=A=>{if(A.deck.length<2)return false;const [a,b]=A.deck.splice(0,2),hi=val(b)>val(a)?b:a;A.deck.unshift(hi);A.deck.push(hi==a?b:a);return true};
+/* めくった時の出来事。えらぶ所は自動（強い札を上、いらない札を外す） */
+function reveal(S,s,c,no){const A=S.s[s],D=S.s[1-s],o=C[c.k],v=o.v;c.fix=fixed(A,c);switch(o.fx){
+ case'look2':if(two(A))no.push('強い方を山の上に残した');break;
+ case'sort3':if(A.deck.length>1){A.deck.unshift(...A.deck.splice(0,3).sort((a,b)=>val(b)-val(a)));no.push('山の上を強い順にした')}break;
+ case'sink':if(A.deck.length>1){let i=0;A.deck.forEach((x,j)=>{if(val(x)<val(A.deck[i]))i=j});const x=A.deck.splice(i,1)[0];A.deck.push(x);no.push(C[x.k].n+'を底へ')}break;
+ case'out':case'out3':{const h=o.fx=='out3',n=h?1:v;let i=0;for(;i<n&&A.bench.length>=3;i++){const x=pull(A,x=>!isAura(x.k)&&(!h||C[x.k].p<=3),less1);if(!x)break;A.ex.push(x)}if(i)no.push(`控えを${i}枚、使い終わりへ`);break}
+ case'star':{let i=0;for(;i<2;i++){const x=pull(A,x=>C[x.k].n=='シラス',less1);if(!x)break;A.deck.unshift(x)}if(i)no.push(`シラス${i}枚を山の上へ`);break}
+ case'back2':case'backB':{const x=pull(A,x=>o.fx=='back2'?C[x.k].p==2:C[x.k].lv=='B',(x,b,m,n)=>isAura(x.k)!=isAura(m.k)?!isAura(x.k):strong(x,b,m));if(x){A.deck.unshift(x);no.push(C[x.k].n+'を山の上へ')}break}
+ case'ghost':{const x=D.deck.shift();if(x){D.ex.push(clean(x));no.push(`相手の${C[x.k].n}を使い終わりへ`)}break}
+ case'siren':{const x=pull(D,x=>isAura(x.k),strong);if(x){D.ex.push(x);no.push(`相手の控えの${C[x.k].n}を外した`)}break}
+ case'ufo':{let i=0;for(;i<2;i++){const k=fromPile(S,'A');if(!k)break;A.gain.push(k);A.deck.push(mk(k))}if(i)no.push(`強さAを${i}枚もらった`);break}
+ case'vil':{const k=fromPile(S,'A');if(k){A.gain.push(k);A.deck.unshift(mk(k));no.push(C[k].n+'をもらった')}break}
+ case'holo':{const k=fromPile(S,'B');if(k){D.gain.push(k);D.deck.unshift(mk(k));no.push(`相手は${C[k].n}をもらった`)}break}
+ case'sub':{const x=A.deck.pop();if(x){A.ex.push(clean(x));no.push(C[x.k].n+'を使い終わりへ')}break}
+ case'fanL':if(A.deck.length<=1&&addFan(S,s,v))no.push(`おまけ +${v}点`);break;
+ case'fanT':if(A.tr<=3&&addFan(S,s,v))no.push(`おまけ +${v}点`)}}
+const tally=S=>{const a=1-S.hold;S.sum=0;for(const c of S.atk){c.v=pow(S,a,c,false);S.sum+=c.v}};
 /* 1手進める。返り値は起きたこと */
 function step(S){
  if(S.win!=null)return{t:'end'};
- if(!S.stack.length){const s=S.hold,c=S.s[s].deck.shift();if(!c){S.win=1-s;return{t:'end',s:1-s,why:'out'}}S.stack=[c];c.v=C[c.k].p;return{t:'open',s,c}}
- const a=1-S.hold,A=S.s[a],D=S.s[S.hold];
+ if(!S.stack.length){const s=S.hold,c=S.s[s].deck.shift(),no=[];if(!c){S.win=1-s;return{t:'end',s:1-s,why:'out'}}S.stack=[c];reveal(S,s,c,no);c.up=0;return{t:'open',s,c,no}}
+ const h=S.hold,a=1-h,A=S.s[a],D=S.s[h];
  if(S.atk.length&&S.sum>=defPow(S)){
-  const old=S.stack,top=old[old.length-1],h=S.hold,no=[],tc=C[top.k],n=S.atk[S.atk.length-1],nc=C[n.k];
+  const old=S.stack,top=old[old.length-1],no=[],tc=C[top.k],n=S.atk[S.atk.length-1],nc=C[n.k];
+  S.stack=S.atk;S.atk=[];S.sum=0;S.hold=a;S.stack.forEach(c=>c.up=0);
   /* 奪われた側：旗の札の効果 → 札を控えへ。入る枠がなければその場で負け */
-  if(tc.fx=='rally'){D.deck.forEach(x=>x.up+=tc.v);no.push(`山の札が ${sg(tc.v)}`)}
-  if(tc.fx=='fanL'&&addFan(S,h,tc.v))no.push(`おまけ +${tc.v}点`);
-  for(let i=0;i<old.length;i++){const c=old[i];c.up=0;
-   if(c==top&&tc.fx=='back'&&!c.used){c.used=true;D.deck.push(c);no.push(tc.n+'は山の底へ');continue}
-   if(c==top&&tc.fx=='gone'){D.ex.push(c);no.push(tc.n+'は外れた');continue}
-   let b=D.bench.find(x=>x.k==c.k);
-   if(!b){if(D.bench.length>=6){S.win=a;S.over=old.slice(i);S.stack=S.atk;S.atk=[];S.sum=0;S.hold=a;return{t:'end',s:a,why:'full',c:n}}D.bench.push(b={k:c.k,c:[]})}
-   b.c.push(c)}
-  S.stack=S.atk;S.atk=[];S.sum=0;S.hold=a;
+  if(tc.fx=='pod'){D.lost.push(top.k);const k=fromPile(S,'B');if(k){D.gain.push(k);D.ex.push(mk(k))}no.push(`${tc.n}と別れ${k?`、${C[k].n}をもらった`:'た'}`)}
+  if(tc.fx=='prince'){D.ex.push(clean(top));no.push(tc.n+'は使い終わりへ')}
+  if(tc.fx=='seer'&&D.deck.length>1){let i=0;D.deck.forEach((x,j)=>{if(val(x)>val(D.deck[i]))i=j});const x=D.deck.splice(i,1)[0];D.deck.unshift(x);no.push(C[x.k].n+'を山の上へ')}
+  if(tc.fx=='nextA'&&D.deck.length){D.deck[0].up+=tc.v;no.push(`次の札が ${sg(tc.v)}`)}
+  if(tc.fx=='pilot'&&two(D))no.push('強い方を山の上に残した');
+  for(let i=0;i<old.length;i++){const c=old[i];if(c==top&&(tc.fx=='pod'||tc.fx=='prince'))continue;if(!seat(D,c)){S.win=a;S.over=old.slice(i).filter(c=>c!=top||tc.fx!='pod'&&tc.fx!='prince');return{t:'end',s:a,why:'full',c:n}}}
   /* 奪った側：旗を取った札の効果 */
-  const v=nc.v;
-  if(nc.fx=='ex'){let i=0;for(;i<v;i++){const c=unbench(S,a,true);if(!c)break;c.up=0;A.ex.push(c)}if(i)no.push(`控えを${i}枚外した`)}
-  if(nc.fx=='ret'&&!n.used&&A.bench.length){n.used=true;const c=unbench(S,a,false);A.deck.push(c);no.push(C[c.k].n+'が山の底へ')}
-  if(nc.fx=='fan'&&addFan(S,a,v))no.push(`おまけ +${v}点`);
-  if(nc.fx=='mill'&&D.deck.length){const c=D.deck.splice(0,v);D.ex.push(...c);no.push(`相手の山の${C[c[0].k].n}を外した`)}
-  if(nc.fx=='next'&&A.deck.length){A.deck[0].up+=v;no.push(`次の札が ${sg(v)}`)}
-  if(nc.fx=='best'&&A.deck.length>1){let m=0;for(let i=1;i<3&&i<A.deck.length;i++)if(C[A.deck[i].k].p+A.deck[i].up>C[A.deck[m].k].p+A.deck[m].up)m=i;A.deck.unshift(A.deck.splice(m,1)[0]);no.push('強い札を上にした')}
-  if(tc.fx=='thorn'){n.up-=tc.v;no.push(`とげで ${sg(-tc.v)}`)}
+  if(nc.fx=='fan'&&addFan(S,a,nc.v))no.push(`おまけ +${nc.v}点`);
+  if(nc.fx=='cow'&&D.deck.length){const x=D.deck.shift();if(!seat(D,x)){S.win=a;S.over=[x];return{t:'end',s:a,why:'full',c:n}}no.push(`相手の${C[x.k].n}が控えへ`)}
   return{t:'take',s:a,c:n,no}}
- if(!A.deck.length){S.win=S.hold;return{t:'end',s:S.hold,why:'out'}}
- const c=A.deck.shift();S.flips++;c.v=pow(S,a,c,false);S.atk.push(c);S.sum+=c.v;return{t:'flip',s:a,c}}
+ if(!A.deck.length){S.win=h;return{t:'end',s:h,why:'out'}}
+ const c=A.deck.shift(),no=[];S.flips++;S.atk.push(c);reveal(S,a,c,no);tally(S);return{t:'flip',s:a,c,no}}
 const run=(S,see)=>{while(S.win==null){const e=step(S);if(see)see(S,e)}return S};
 const sim=(a,b,f)=>run(newMatch(a,b,f)).win;
 /* ---- 共有の山。港＋残り6つの仲間から5つ＝220枚。取らない札・外した札は捨て場へ、足りなくなったら混ぜて山の下へ ---- */
-const pools=(g=U)=>{const sets=['港',...g.shuffle(Object.keys(SETS).slice(1)).slice(0,5)],P={sets,pile:{},dis:{A:[],B:[],C:[]},flat:{A:[],B:[],C:[]},box:[]};
+const pools=(g=U)=>{const sets=['港',...g.shuffle(Object.keys(SETS).slice(1)).slice(0,5)],P={sets,bank:FANS,pile:{},dis:{A:[],B:[],C:[]},flat:{A:[],B:[],C:[]},box:[]};
  for(const k in C)if(sets.includes(C[k].set))for(let i=0;i<C[k].q;i++)P.flat[C[k].lv].push(k);for(const l in P.flat)P.pile[l]=g.shuffle(P.flat[l]);return P};
 const deal=(P,l,n=5,g=U)=>{if(P.pile[l].length<n){P.pile[l].push(...g.shuffle(P.dis[l]));P.dis[l]=[]}return P.pile[l].splice(0,n)};
 /* 全員が同時に選べるように、席順で1枚ずつ、先に5枚、次に引き直し用の5枚を配っておく。used しなかった引き直し用は山の上へ戻す */
@@ -193,13 +221,22 @@ const redraw=(o,pre,keep)=>{const got=o.filter((_,i)=>i==keep),rest=o.filter((_,
 /* 選んだ結果を札の山と手札に反映する。おかしな値は、どの端末でも同じ安全な手に直す。返り値は使わなかった引き直し用の札 */
 const has=(a,b)=>{const x=a.slice();return b.every(k=>{const i=x.indexOf(k);if(i<0)return false;x.splice(i,1);return true})};
 function cutTo(P,p,all,d){d=Array.isArray(d)&&d.length&&has(all,d)?d:all;toss(P,less(all,d));p.deck=d.slice()}
+/* もう1枚もらえる札（ミミック・カジキ）の支払い。xs=[{by:札,cut:[別れる札]}]。払えない物は無かったことにする */
+const need=k=>C[k].fx=='shape'?1:C[k].fx=='geek'?2:0;
+function pay(deck,got,xs){let d=deck.slice(),n=0;const cut=[],left=got.slice();for(const x of Array.isArray(xs)?xs:[]){const i=x?left.indexOf(x.by):-1;if(i<0||!need(x.by)||!Array.isArray(x.cut)||x.cut.length!=need(x.by)||!has(d,x.cut)||C[x.by].fx=='geek'&&x.cut.some(k=>C[k].set!='沖'))continue;left.splice(i,1);d=less(d,x.cut);cut.push(...x.cut);n++}return{d,n,cut}}
 function take(P,p,cap,o,pre,v){v=v&&typeof v=='object'?v:{};const re=!!v.re&&pre.length>0,z=re?redraw(o,pre,cap==2&&o[v.keep]?v.keep:-1):{got:[],used:0,cur:o};
- let pk=[...new Set(Array.isArray(v.pick)?v.pick:[])].filter(i=>z.cur[i]).slice(0,cap-z.got.length);if(!pk.length&&!z.got.length)pk=[0];
- const got=[...z.got,...pk.map(i=>z.cur[i])];toss(P,less([...o,...pre.slice(0,z.used)],got));cutTo(P,p,[...p.deck,...got],v.deck);return pre.slice(z.used)}
+ let pk=[...new Set(Array.isArray(v.pick)?v.pick:[])].filter(i=>z.cur[i]);const e=pay(p.deck,[...z.got,...pk.map(i=>z.cur[i])],v.xs);pk=pk.slice(0,cap+e.n-z.got.length);if(!pk.length&&!z.got.length)pk=[0];
+ const got=[...z.got,...pk.map(i=>z.cur[i])];toss(P,less([...o,...pre.slice(0,z.used)],got));toss(P,e.cut);
+ for(const k of got)if(C[k].fx=='clone'){const f=Math.min(C[k].v,P.bank);P.bank-=f;p.fan=(p.fan||0)+f}
+ cutTo(P,p,[...e.d,...got],v.deck);return pre.slice(z.used)}
+/* 試合の用意。もらう札は、いまの山の上から順に使う */
+function arm(P,a,b,first,g){for(const l of ['A','B'])if(P.pile[l].length<40){P.pile[l].push(...g.shuffle(P.dis[l]));P.dis[l]=[]}return newMatch(a.deck,b.deck,first,a.tro.length,b.tro.length,P.bank,g,{A:P.pile.A.slice(0,40),B:P.pile.B.slice(0,40)})}
+/* 試合の後。もらった札はデッキに残り、別れた札は捨て場へ */
+function done(P,S,a,b){P.bank=S.bank;for(const l of ['A','B'])P.pile[l].splice(0,S.use[l]);[a,b].forEach((p,i)=>{const x=S.s[i];p.fan+=x.fan;p.deck=less([...p.deck,...x.gain],x.lost);toss(P,x.lost)})}
 const toss=(P,ks)=>ks.forEach(k=>C[k].lv=='0'?P.box.push(k):P.dis[C[k].lv].push(k));
 const less=(a,b)=>{const x=a.slice();b.forEach(k=>x.splice(x.indexOf(k),1));return x}; // a から b を引いた残り
 /* ---- CPUの頭：自分の札だけを見て、ありそうな相手と頭の中で試す ---- */
-const names=d=>new Set(d).size;
+const names=d=>new Set(d.map(k=>C[k].n)).size;
 function typical(P,r){let d=U.shuffle(START).slice(0,Math.max(0,5-r));for(let i=0;i<=r;i++){const [l,n]=PLAN[i][R(PLAN[i].length)];for(let j=0;j<n;j++)d.push(P.flat[l][R(P.flat[l].length)])}
  while(names(d)>8)d.splice(d.indexOf(d.reduce((m,k)=>C[k].p<C[m].p?k:m)),1);return d}
 /* 勝率＋おまけの点の値打ち（この先の勝ち星の平均点で割る） */
@@ -208,19 +245,22 @@ function prunes(d){const out=[d];let x=d.slice();for(let i=0;i<6&&names(x)>3;i++
  const v=k=>C[k].p+c[k]*1.5+(C[k].lv=='0'?-3:0)+(isAura(k)?2:0)+(C[k].fx?1:0);const m=x.reduce((a,b)=>v(b)<v(a)?b:a);x=x.filter(k=>k!=m);out.push(x)}return out}
 const bestCut=(d,refs,n,r,tr)=>{let b=null;prunes(d).forEach(p=>{const v=rate(p,refs,n,r,tr);if(!b||v>b.r)b={deck:p,r:v}});return b};
 function think(refs,deck,offer,cap,r,q=1,tr=0){const c=[],add=i=>{const d=[...deck,...i.map(j=>offer[j])],p=prunes(d).find(x=>names(x)<=7)||d;c.push({i,d,r:rate(p,refs,Math.ceil(24*q),r,tr)})};
+ const luck=x=>x.i.reduce((a,i)=>a+(need(offer[i])==1?.05:0),0);
  for(let i=0;i<offer.length;i++)if(cap==1)add([i]);else for(let j=i+1;j<offer.length;j++)add([i,j]);
- c.sort((a,b)=>b.r-a.r);let best=null;c.slice(0,3).forEach(x=>{const b=bestCut(x.d,refs,Math.ceil(36*q),r,tr);if(!best||b.r>best.r)best={i:x.i,...b}});
+ c.forEach(x=>x.r+=luck(x));c.sort((a,b)=>b.r-a.r);let best=null;c.slice(0,3).forEach(x=>{const b=bestCut(x.d,refs,Math.ceil(36*q),r,tr);if(!best||b.r>best.r)best={i:x.i,...b}});
  const s=offer.map((_,i)=>{const z=c.filter(x=>x.i.includes(i));return z.reduce((a,x)=>a+x.r,0)/z.length});best.one=s.indexOf(Math.max(...s));return best}
 /* 強さ：3つよい=よく試す。2ふつう=少しだけ試す。1よわい=数字の大きさと好みで選び、札をあまり外さない */
-const Q={2:.3,3:1.3};
-function cpuPlan(P,deck,r,lv,tr=0){const n=PLAN[r].length;if(n<2)return 0;if(lv<3)return R(n);const q=Q[lv],refs=Array.from({length:12},()=>typical(P,r));let op=0,m=-1;
+const Q={2:.5,3:1.5};
+function cpuPlan(P,deck,r,lv,tr=0){const n=PLAN[r].length;if(n<2)return 0;if(lv<2)return R(n);const q=Q[lv],refs=Array.from({length:12},()=>typical(P,r));let op=0,m=-1;
  PLAN[r].forEach((o,i)=>{let t=0;const f=P.flat[o[0]];for(let h=0;h<4;h++){let b=0;for(let j=0;j<3;j++){const d=[...deck,...Array.from({length:o[1]},()=>f[R(f.length)])],p=prunes(d).find(x=>names(x)<=7)||d;b=Math.max(b,rate(p,refs,Math.ceil(16*q),r,tr))}t+=b}if(t>m){m=t;op=i}});return op}
 /* 自分に配られた5枚を見て決める。引き直し用の札は、引き直すと決めてから見る。返り値 {re,keep,pick,deck} */
 function cpuPick(P,deck,r,cap,o,pre,lv,tr=0){
- if(lv==1){const pick=o.map((k,i)=>[C[k].p+U.random()*5,i]).sort((a,b)=>b[0]-a[0]).slice(0,cap).map(x=>x[1]);let d=[...deck,...pick.map(i=>o[i])];while(names(d)>8){const m=d.reduce((m,k)=>C[k].p<C[m].p?k:m);d=d.filter(k=>k!=m)}return{re:0,keep:-1,pick,deck:d}}
+ if(lv==1){const pick=o.map((k,i)=>[C[k].p+U.random()*9,i]).sort((a,b)=>b[0]-a[0]).slice(0,cap).map(x=>x[1]);let d=[...deck,...pick.map(i=>o[i])];while(names(d)>9){const m=d.reduce((m,k)=>C[k].p<C[m].p?k:m);d=d.filter(k=>k!=m)}return{re:0,keep:-1,pick,deck:d}}
  const q=Q[lv],refs=Array.from({length:12},()=>typical(P,r));let b=think(refs,deck,o,cap,r,q,tr),re=0,keep=-1,got=[],cur=o;
  if(b.r<.5&&pre.length){re=1;if(cap==2)keep=b.one;({got,cur}=redraw(o,pre,keep));b=think(refs,[...deck,...got],cur,cap-got.length,r,q,tr)} // 引き直しは1回だけ。2枚もらえる回は1枚を手元に残せる
- return{re,keep,pick:b.i,deck:b.deck}}
+ const pick=b.i.slice(),xs=[];let d=deck.slice();for(let i=0;i<pick.length;i++){const k=cur[pick[i]],n=need(k);if(!n)continue;const w=d.filter(x=>n==1||C[x].set=='沖').sort((x,y)=>C[x].p-C[y].p||(C[x].lv=='0'?-1:1)).slice(0,n),rest=cur.map((_,j)=>j).filter(j=>!pick.includes(j)).sort((x,y)=>C[cur[y]].p-C[cur[x]].p);
+  if(w.length==n&&rest.length&&w.every(x=>C[x].p<=2+(n==2))){xs.push({by:k,cut:w});d=less(d,w);pick.push(rest[0])}}
+ return xs.length?{re,keep,pick,xs,deck:bestCut([...d,...got,...pick.map(i=>cur[i])],refs,Math.ceil(36*q),r,tr).deck}:{re,keep,pick:b.i,deck:b.deck}}
 const cpuCut=(P,d,lv,tr)=>lv==1?d:bestCut(d,Array.from({length:12},()=>typical(P,6)),Math.ceil(40*Q[lv]),6,tr).deck;
 /* ひとり分を続けて行う（札の強さの点検用） */
 function cpuTurn(P,deck,r,lv,tr=0,log){const [l,cap]=PLAN[r][cpuPlan(P,deck,r,lv,tr)],{o,pre}=dealAll(P,[l]),v=cpuPick(P,deck,r,cap,o[0],pre[0],lv,tr),z=v.re?redraw(o[0],pre[0],v.keep):{got:[],used:0,cur:o[0]},p={deck};if(log)log([...o[0],...pre[0].slice(0,z.used)],[...z.got,...v.pick.map(i=>z.cur[i])],l);P.pile[l].unshift(...take(P,p,cap,o[0],pre[0],v));return p.deck}
@@ -233,15 +273,15 @@ const starter=(x,y,g=U)=>lastT(x)==lastT(y)?g.rnd(2):lastT(x)>lastT(y)?0:1;
 
 const FLAG='<svg viewBox="0 0 20 20"><path d="M4 1V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 2L18 6.5 5 11Z" fill="var(--gold)"/></svg>';
 SEA.add({id:'charenja',name:'チャーレンジャーズ！',kind:'card',icon:'shark',color:'var(--teal)',people:'1〜8人',min:2,max:8,total:4,ok:n=>n%2==0,
-rules:['全7回戦。毎回、全員が同時に5枚の中から1〜2枚もらい、いらない札を外してから1対1で戦います。引き直しは1回だけ。','試合は自動。力の合計が守り札と同じか上になるまでめくり、旗を奪います。守りの力は一番上の1枚だけ。','旗を奪われた側の札は控えへ。控えは6枠で、同じ名前は1枠に重なります。入る枠がないと負け。','山が尽きて旗を奪えないときも負け。勝つと勝ち星を1つもらえます。','勝ち星の点は2〜10点で、後の回ほど大きい。4人以上では相手の点は最後まで見えません。','最後は点の上位2人が決勝で戦い、勝った方が優勝。2人のときは決勝なしで、11点差がついたら終わり。'],
-_t:{C,SETS,START,PLAN,TRO,FANS,setText,newMatch,step,run,sim,typical,think,cpuTurn,cpuPlan,cpuPick,dealAll,take,use:g=>U=g,pools,deal,toss,less,pairs,pts,lastT,rankOf,starter,defPow,rate,prunes,bestCut},
+rules:['札の名前の右の（ ）は、元になった本家の札の名前です。','全7回戦。毎回、全員が同時に5枚の中から1〜2枚もらい、いらない札を外してから1対1で戦います。引き直しは1回だけ。','試合は自動。力の合計が守り札と同じか上になるまでめくり、旗を奪います。守りの力は一番上の1枚だけ。','旗を奪われた側の札は控えへ。控えは6枠で、同じ名前は1枠に重なります。入る枠がないと負け。','山が尽きて旗を奪えないときも負け。勝つと勝ち星を1つもらえます。','勝ち星の点は2〜10点で、後の回ほど大きい。4人以上では相手の点は最後まで見えません。','最後は点の上位2人が決勝で戦い、勝った方が優勝。2人のときは決勝なしで、11点差がついたら終わり。'],
+_t:{C,SETS,START,PLAN,TRO,FANS,setText,newMatch,step,run,sim,typical,think,cpuTurn,cpuPlan,cpuPick,dealAll,take,pay,arm,done,cards,seat,pow,mk,use:g=>U=g,pools,deal,toss,less,pairs,pts,lastT,rankOf,starter,defPow,rate,prunes,bestCut},
 async start(ctx){
-U=ctx.u;const {root,icon,el,plHTML,sfx}=ctx,n=ctx.n,ps=ctx.players().map(p=>({...p,deck:START.slice(),tro:[],fan:0})),me=ps[ctx.me],P=pools(ctx),TR=TRO.map(ctx.shuffle),open=n==2;let bank=FANS;
+U=ctx.u;const {root,icon,el,plHTML,sfx}=ctx,n=ctx.n,ps=ctx.players().map(p=>({...p,deck:START.slice(),tro:[],fan:0})),me=ps[ctx.me],P=pools(ctx),TR=TRO.map(ctx.shuffle),open=n==2;
 const quick=()=>ctx.auto||ctx.ff; // 試験中と、開き直して追いつく間は、見せる所を飛ばす
-const probe=(k,d)=>ctx.probe&&ctx.probe(k,d);ctx.debug={P,ps,TR,get bank(){return bank}};
+const probe=(k,d)=>ctx.probe&&ctx.probe(k,d);ctx.debug={P,ps,TR,get bank(){return P.bank}};
 root.innerHTML=`<style id="css-charenja">${CSS}</style>`;const box=el('<div style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative"></div>');root.append(box);
-const until=f=>new Promise(f),face=k=>icon(C[k].ic,C[k].col);
-const item=(k,cls='',extra='')=>`<button class="charenja-it ${cls}" data-k="${k}">${face(k)}<span><b>${C[k].n}${extra}</b>${C[k].set?`<q>${C[k].set}</q>`:''}<small>${C[k].t}</small></span><em>${C[k].p}</em></button>`;
+const until=f=>new Promise(f),nm=k=>`${C[k].n}<s class="charenja-o">（${C[k].o}）</s>`,face=k=>icon(C[k].ic,C[k].col);
+const item=(k,cls='',extra='')=>`<button class="charenja-it ${cls}" data-k="${k}">${face(k)}<span><b>${nm(k)}${extra}</b><small>${C[k].t}</small><q>${C[k].set}（${SETS[C[k].set][1]}）</q></span><em>${C[k].p}</em></button>`;
 const head=(r,foe)=>`<div class="charenja-top"><span>${r<7?`第${r+1}回戦／全7回`:'決勝のまえに'}</span><span style="display:flex;align-items:center;gap:6px">つぎの相手 ${plHTML(foe)}</span></div>`;
 const LVT={A:'弱めの札（力3まで）',B:'中くらいの札（力5まで）',C:'強い札（力10まで）'};
 /* 全員が自分の端末で同時に決める。決め終わった人には、まだの人の名前を見せる。view=自分の画面だけの前の用事（終わってから選ぶ） */
@@ -253,29 +293,31 @@ async function all(who,ui,cpu,view){const left=new Set(who);let mine=!who.includ
 const planUI=(r,foe)=>until(done=>{box.innerHTML=head(r,foe)+`<div class="charenja-lead">どちらの山からもらう？<small>先に決めてから5枚めくります</small></div><div class="charenja-plan">${PLAN[r].map(([a,c],i)=>`<button data-p="${i}"><em>${a}</em><span><b>${c}枚もらう</b><small>${LVT[a]}</small></span></button>`).join('')}</div>`;
   box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sfx('select');done(+b.dataset.p)})});
 /* 札を取る。返り値 {re,keep,pick,deck} */
-async function draft(r,foe,l,cap,o,pre){let re=0,keep=-1,sel=[],got=[];
+async function draft(r,foe,l,cap,o,pre){let re=0,keep=-1,sel=[],got=[],xs=[];const canPay=ks=>{let d=me.deck.slice(),n=0;for(const k of ks){const q=need(k),w=d.filter(x=>q==1||C[x].set=='沖').slice(0,q);if(q&&w.length==q){d=less(d,w);n++}}return n},lim=()=>cap+canPay([...got,...sel.map(i=>o[i])])-got.length;
  await until(done=>{const draw=()=>{box.innerHTML=head(r,foe)+`<div class="charenja-lead"></div><div class="charenja-list">${got.map(k=>item(k,'on got')).join('')}${o.map((k,i)=>item(k).replace('data-k',`data-i="${i}" data-k`)).join('')}</div>
  <div class="charenja-foot row"><button class="btn sub" data-re></button><button class="btn" data-ok></button></div>`;
   const bs=[...box.querySelectorAll('[data-i]')],A=box.querySelector('[data-re]'),B=box.querySelector('[data-ok]');
   const upd=()=>{const t=got.length+sel.length;bs.forEach(x=>{x.classList.toggle('on',sel.includes(+x.dataset.i));x.setAttribute('aria-pressed',sel.includes(+x.dataset.i))});
-   box.querySelector('.charenja-lead').innerHTML=`${cap==1?'もらう札を1枚えらぶ':got.length?'もう1枚えらべます':'もらう札を2枚までえらぶ'}<small>強さ${l}の札。右の数字が力です</small>`;
+   box.querySelector('.charenja-lead').innerHTML=`${lim()+got.length>cap?`さらに${lim()+got.length-cap}枚もらえます`:cap==1?'もらう札を1枚えらぶ':got.length?'もう1枚えらべます':'もらう札を2枚までえらぶ'}<small>${lim()+got.length>cap?'余分にもらう時は、デッキの札と別れます':`強さ${l}の札。右の数字が力、（ ）は本家の名前`}</small>`;
    A.disabled=re||t>=cap||!pre.length;A.textContent=re?'引き直しずみ':!pre.length?'山に札がありません':sel.length&&t<cap?'1枚残して引き直す':'引き直す';B.disabled=!t;B.textContent=t?t+'枚もらう':'もらう'};
   A.onclick=()=>{sfx('play');re=1;keep=sel.length?sel[0]:-1;({got,cur:o}=redraw(o,pre,keep));sel=[];draw()};
-  B.onclick=()=>{sfx('play');done()};
-  bs.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;sfx('select');if(sel.includes(i))sel=sel.filter(x=>x!=i);else{sel.push(i);if(sel.length>cap-got.length)sel.shift()}upd()});upd()};draw()});
- return{re,keep,pick:sel,deck:await trim(r,foe,[...me.deck,...got,...sel.map(i=>o[i])])}}
+  B.onclick=async()=>{sfx('play');xs=[];const all=[...got,...sel.map(i=>o[i])];let d=me.deck.slice(),over=all.length-cap;
+   for(const k of all){if(over<=0)break;const q=need(k),cut=[];if(!q)continue;for(let c=0;c<q;c++){const ch=[...new Set(d.filter(x=>q==1||C[x].set=='沖'))].sort((a,b)=>C[a].p-C[b].p);if(!ch.length)break;const v=await ctx.ask(`${C[k].n}の力で別れる札${q>1?`（${c+1}/${q}）`:''}`,[...ch.map(x=>({t:`${C[x].n}（${C[x].o}）　力${C[x].p}`,v:x})),{t:'えらび直す',v:'',sub:true}]);if(!v)return;cut.push(v);d=less(d,[v])}if(cut.length==q){xs.push({by:k,cut});over--}}
+   if(over>0)return;done()};
+  bs.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;sfx('select');if(sel.includes(i))sel=sel.filter(x=>x!=i);else{sel.push(i);while(sel.length>lim()){const j=sel.findIndex((x,j)=>j<sel.length-1&&!need(o[x]));sel.splice(j<0?0:j,1)}}while(sel.length>lim())sel.pop();upd()});upd()};draw()});
+ return{re,keep,pick:sel,xs,deck:await trim(r,foe,[...pay(me.deck,[...got,...sel.map(i=>o[i])],xs).d,...got,...sel.map(i=>o[i])])}}
 /* いらない札を外す。残した札を返す */
 async function trim(r,foe,deck){
  const cnt={};deck.forEach(k=>cnt[k]=(cnt[k]||0)+1);const keep={...cnt},ks=Object.keys(cnt).sort((a,b)=>C[a].p-C[b].p);
  await until(done=>{box.innerHTML=head(r,foe)+`<div class="charenja-lead">いらない札を押して外す<small data-s></small></div><div class="charenja-list two">${ks.map(k=>item(k)).join('')}</div><div class="charenja-foot row"><button class="btn" data-ok>この札で戦う</button></div>`;
-  const upd=()=>{const kinds=ks.filter(k=>keep[k]).length,t=ks.reduce((s,k)=>s+keep[k],0);box.querySelector('[data-s]').textContent=`${t}枚・${kinds}種類（控えに入るのは6種類まで）`;box.querySelector('[data-ok]').disabled=!t;
-   box.querySelectorAll('.charenja-it').forEach(b=>{const k=b.dataset.k;b.classList.toggle('cut',!keep[k]);b.querySelector('b').textContent=C[k].n+(cnt[k]>1?` ${keep[k]}/${cnt[k]}枚`:'')})};
+  const upd=()=>{const kinds=new Set(ks.filter(k=>keep[k]).map(k=>C[k].n)).size,t=ks.reduce((s,k)=>s+keep[k],0);box.querySelector('[data-s]').textContent=`${t}枚・${kinds}種類（控えに入るのは6種類まで）`;box.querySelector('[data-ok]').disabled=!t;
+   box.querySelectorAll('.charenja-it').forEach(b=>{const k=b.dataset.k;b.classList.toggle('cut',!keep[k]);b.querySelector('b').innerHTML=nm(k)+(cnt[k]>1?` ${keep[k]}/${cnt[k]}枚`:'')})};
   box.querySelectorAll('.charenja-it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;sfx('select');keep[k]=keep[k]?keep[k]-1:cnt[k];upd()});
   box.querySelector('[data-ok]').onclick=()=>{sfx('play');done()};upd()});
  return ks.flatMap(k=>Array(keep[k]).fill(k))}
 /* 試合の用意と、終わったあとのおまけの点 */
-const begin=(x,y)=>newMatch(x.deck,y.deck,starter(x,y,ctx),x.tro.length,y.tro.length,bank,ctx);
-const settle=(x,y,S)=>{bank=S.bank;x.fan+=S.s[0].fan;y.fan+=S.s[1].fan};
+const begin=(x,y)=>arm(P,x,y,starter(x,y,ctx),ctx);
+const settle=(x,y,S)=>done(P,S,x,y);
 /* 終わった試合を、始めの形 S から自分の端末だけで再生する。y が自分なら下、x が自分なら上下を入れ替えて自分を下に */
 async function show(S,x,y,title,tv){
  const who=[x,y],at=x.me?[1,0]:[0,1];let fast=false,skip=false,wake=null;
@@ -288,16 +330,16 @@ async function show(S,x,y,title,tv){
   ln[i].classList.toggle('def',d&&S.stack.length>0);const w=ln[i].clientWidth-110,h=Math.min(ln[i].clientHeight-12,104)*.75,ov=cs.length>1?Math.min(4,(w-h)/(cs.length-1)-h):0;
   ln[i].children[0].innerHTML=cs.map(c=>`<div class="charenja-c ${c==neu?'in':''}" style="--ov:${ov}px"><i>${d?defPow(S):c.v}</i>${face(c.k)}<span>${C[c.k].n}</span></div>`).join('');
   ln[i].children[1].innerHTML=S.stack.length?(d?`${FLAG}守り<b>${defPow(S)}</b>`:`攻め<b>${S.sum}</b>`):''}};
- box.onclick=e=>{const b=e.target.closest('.charenja-slot.f');if(b)tell(C[b.dataset.k].n+' '+C[b.dataset.k].p,C[b.dataset.k].t)};
+ box.onclick=e=>{const b=e.target.closest('.charenja-slot.f');if(b)tell(nm(b.dataset.k)+' '+C[b.dataset.k].p,C[b.dataset.k].t)};
  q('[data-f]')[0].onclick=e=>{sfx('select');fast=!fast;e.target.textContent=fast?'ふつうの速さ':'はやく'};
  q('[data-k]')[0].onclick=()=>{sfx('select');skip=true;if(wake)wake()};
  const pause=ms=>skip?null:new Promise(r=>{wake=r;ctx.later(r,fast?ms/3:ms)});
  paint();tell('試合開始',`先に旗を持つのは ${who[S.hold].name}`);await pause(900);let e;
  do{e=step(S);if(ctx.dead)return;if(skip&&S.win==null)continue;
-  const nm=who[e.s].name,b=e.c&&C[e.c.k];paint(e.t=='take'?null:e.c);
-  if(e.t=='open'){sfx('play');tell(`${nm}が旗を持った`,`${b.n}：${b.t}`);await pause(1000)}
-  else if(e.t=='flip'){sfx('select');tell(`${nm}の攻め：${b.n} 力${e.c.v}`,b.t);await pause(800)}
-  else if(e.t=='take'){sfx('turn');tell(`${nm}が旗を奪った！`,e.no.join('・')||'相手の札は控えへ');await pause(850)}
+  const pn=who[e.s].name,b=e.c&&C[e.c.k];paint(e.t=='take'?null:e.c);
+  if(e.t=='open'){sfx('play');tell(`${pn}が旗を持った：${nm(e.c.k)}`,e.no.join('・')||b.t);await pause(1000)}
+  else if(e.t=='flip'){sfx('select');tell(`${pn}の攻め：${nm(e.c.k)} 力${e.c.v}`,e.no.join('・')||b.t);await pause(800)}
+  else if(e.t=='take'){sfx('turn');tell(`${pn}が旗を奪った！`,e.no.join('・')||'相手の札は控えへ');await pause(850)}
  }while(S.win==null);
  const w=who[S.win],l=who[1-S.win],mine=x.me||y.me;sfx(w.me?'win':mine?'bad':'good');
  tell(`${w.name}の勝ち！${tv?`　${w.me||open?`勝ち星 +${tv}点`:'勝ち星 +1'}`:''}`,e.why=='full'?`${l.name}の控えが6枠をこえた`:`${l.name}の山が尽きた`);
