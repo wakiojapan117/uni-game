@@ -57,3 +57,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .netbar{position:absolute;left:52px;right:52px;top:calc(env(safe-area-inset-top) + 4px);min-height:44px;z-index:30;background:#110f2df2;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:14px;padding:0 6px 0 12px;animation:fade .2s both}.netbar button{min-height:36px;padding:0 12px;border-radius:10px;background:var(--cream);color:var(--ink);font-weight:700}
 .room.in .btn{font-size:15px;padding:8px 6px;min-height:46px}.room.in~h2{color:var(--cream)!important}
 .netbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.netbar button{flex:none;white-space:nowrap}
+/* 白い見た目：画面の中に .lite があるゲームだけ */
+body:has(.lite){background:#e4ebf0;color:#2f3640;--ink:#2f3640;--cream:#fff;--plum:#f1f5f9;--mist:#51607a;--sand:#b4492a;--sub:#51607a;--sh:0 1px 2px #3f547329,0 6px 16px #3f547321;font-family:"LINE Seed JP","Zen Maru Gothic","Hiragino Sans",sans-serif}
+body:has(.lite) #sea{background:linear-gradient(#e3eaf3,#e7edf2)}body:has(.lite) #sea>*,body:has(.lite) #sea::after{display:none}
+body:has(.lite) .bar b{font-size:15px;color:var(--sub)}body:has(.lite) .bar button{background:#fff;box-shadow:var(--sh)}body:has(.lite) .bar button:active{background:#dbe4ec}
+body:has(.lite) .btn{background:#2f3640;color:#fff;border-radius:16px}body:has(.lite) .btn:active{background:#4a5566}body:has(.lite) .btn.sub{background:#fff;color:#2f3640;box-shadow:var(--sh)}body:has(.lite) .btn.sub:active{background:#dbe4ec}
+body:has(.lite) .veil{background:#3f547366}body:has(.lite) .rank{background:#fff}body:has(.lite) .rank.me{background:#fbe3da}body:has(.lite) .seg button{background:#fff}body:has(.lite) .seg button.on{background:#2f3640;color:#fff}
+body:has(.lite) .pl i svg{color:#fff!important}body:has(.lite) .pl.on i{box-shadow:0 0 0 2px #fff,0 0 0 4px #ea7751}
