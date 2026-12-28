@@ -72,7 +72,7 @@ export class Sim {
   }
   polite() { return this.phase !== 'play' || this.until - this.t > MODES.snd.time * 1000 - 10000 && this.list.some(p => p.team === this.att && !p.bot && p.fl & 1) } // the first 10 s belong to the people in the team
   fetcher() { if (this.bomb.by || this.bomb.site >= 0 || this.polite()) return 0; const c = this.bomb; let b = 0, l = 1e9; for (const p of this.list) { if (p.team !== this.att || !(p.fl & 1) || !p.bot) continue; const d = Math.hypot(p.x - c.x, p.z - c.z, 2 * (p.y - (c.y || 0))); if (d < l) { l = d; b = p.id } } return b } // one bot goes for the bomb, the others go on
-  end(team, why) { this.rec?.end(team, why); const last = this.lk; this.phase = 'over'; this.until = this.t + (last ? 14500 : 9000); this.win = team; this.all({ k: 'end', win: team, why, score: this.score, last }); this.roster(); this.state() }
+  end(team, why, fx) { this.rec?.end(team, why); const last = fx ? null : this.lk; this.phase = 'over'; this.until = this.t + (last || fx ? 14500 : 9000); this.win = team; this.all({ k: 'end', win: team, why, score: this.score, last, fx }); this.roster(); this.state() }
   side(team) { return this.mode === 'snd' ? (team === this.att ? 0 : 1) : team }
   // which camp a player comes back in: away from the enemies and out of their sight, near own flags, not where somebody has just been shot, never twice in a row where he died at once
   campOf(p, foe) {
