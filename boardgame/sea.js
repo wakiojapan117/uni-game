@@ -18,6 +18,7 @@ horse:'<path d="M58 8C74 8 80 20 78 30L92 36 90 42 72 42C80 56 76 72 62 78 56 82
 ship:'<path d="M8 62H92L80 84H22ZM46 58V12L20 56ZM52 20V56H80Z"/>',
 wave:'<path d="M4 62Q18 40 32 58T60 58 96 46V84H4Z"/>',
 pearl:'<circle cx="50" cy="50" r="30"/><circle cx="40" cy="40" r="8" fill="#fff8"/>',
+skull:'<path fill-rule="evenodd" d="M50 10C76 10 90 26 90 46 90 60 82 68 72 71V84Q72 90 66 90H34Q28 90 28 84V71C18 68 10 60 10 46 10 26 24 10 50 10ZM33 38A11 12 0 1 0 33 62 11 12 0 1 0 33 38ZM67 38A11 12 0 1 0 67 62 11 12 0 1 0 67 38ZM50 60L44 71H56ZM40 78V90H43V78ZM48.500 78V90H51.500V78ZM57 78V90H60V78Z"/>',
 anchor:'<path d="M50 30V86M30 42H70M14 60Q18 86 50 88 82 86 86 60" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><circle cx="50" cy="19" r="10" fill="none" stroke="currentColor" stroke-width="8"/>'};
 const icon=(n,c)=>`<svg viewBox="0 0 100 100" fill="currentColor" style="color:${c||'currentColor'}" aria-hidden="true">${P[n]||P.fish}</svg>`;
 /* 音：冷たく短い和音。低い音は使わない */
