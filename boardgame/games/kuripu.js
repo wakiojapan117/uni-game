@@ -6,7 +6,7 @@ const TN=['サンゴ','砂浜','岩場','海藻','深海'],TC=['#f6c3b3','#f3e2b
 const XY=[],C3=[];for(let c=0;c<W;c++)for(let r=0;r<HH;r++){XY.push({x:SQ*S*(r+(c&1)/2),y:1.5*S*c});const z=r-(c-(c&1))/2;C3.push([c,-c-z,z])}
 const D=C3.map(a=>C3.map(b=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[2]-b[2])))),NB=D.map(d=>d.map((x,j)=>x==1?j:-1).filter(j=>j>=0));
 // 盤の絵はBlenderで描いた部品（img/kuripu/）を並べる。カメラの傾き34度のぶん、縦を縮めて置く
-const br=t=>t.replace(/から(?=\d)|・|、/g,'$&<wbr>'),KY=Math.cos(34*Math.PI/180),IMG=n=>`img/kuripu/${n}.webp?v=12282048`,PC=['#ea7751','#2b93a3','#8877bc','#3e444d','#c4648a'];
+const br=t=>t.replace(/から(?=\d)|・(?!サメ)|サメ(?=ど)|、/g,'$&<wbr>'),KY=Math.cos(34*Math.PI/180),IMG=n=>`img/kuripu/${n}.webp?v=12282048`,PC=['#ea7751','#2b93a3','#8877bc','#3e444d','#c4648a'];
 /* 108マスの集合を 32bit×4 で持つ */
 const bs=()=>new Int32Array(4),put=(m,i)=>m[i>>5]|=1<<(i&31),has=(m,i)=>m[i>>5]>>>(i&31)&1;
 const pc=v=>{v-=v>>>1&0x55555555;v=(v&0x33333333)+(v>>>2&0x33333333);return Math.imul(v+(v>>>4)&0xf0f0f0f,0x1010101)>>>24};
