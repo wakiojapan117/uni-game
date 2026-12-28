@@ -27,20 +27,19 @@ function armsForward(p, pump) {
   p[15] = 90 + pump * 6; p[16] = 8; p[17] = 0; p[18] = 4;
 }
 
-// 0.00..1.17s: standby with hands behind head
-function part0(p, t) {
+// 0.00..1.38s: standby with hands behind head (hold still until the beat drops!)
+function part0(p) {
   zero(p);
   armsHead(p);
-  const prep = ez((t - 1.0) / 0.17);
-  p[19] = 4 + prep * 10; p[20] = 4 + prep * 4; p[22] = 6 + prep * 16;
-  p[23] = 4 + prep * 10; p[24] = 4 + prep * 4; p[26] = 6 + prep * 16;
+  p[19] = 2; p[20] = 4; p[22] = 4;
+  p[23] = 2; p[24] = 4; p[26] = 4;
 }
 
-// 1.17..4.95s: hands behind head + twisted X-cross & outer kick steps (8 steps, BPM 130)
+// 1.38..5.10s: hands behind head + twisted X-cross & outer kick steps (8 steps, BPM 130)
 function part1(p, t) {
   zero(p);
   armsHead(p);
-  const lt = t - 1.17, dur = 0.4615, idx = Math.floor(lt / dur), u = (lt % dur) / dur;
+  const lt = t - 1.38, dur = 0.4615, idx = Math.floor(lt / dur), u = (lt % dur) / dur;
   const pattern = [1, -1, -1, 1, 1, -1, -1, 1];
   const dir = pattern[idx % 8];
   const out = sin(clamp(u / 0.5, 0, 1) * Math.PI);
@@ -258,11 +257,11 @@ function part11(p, t) {
 export function dance(t, T) {
   const ct = clamp(t, 0, DANCE6_MS / 1000);
 
-  if (ct < 1.12) { part0(T, ct); return; }
-  if (ct < 1.17) { part0(A, ct); part1(B, 1.17); mixTo(T, A, B, ez((ct - 1.12) / 0.05)); return; }
+  if (ct < 1.35) { part0(T); return; }
+  if (ct < 1.38) { part0(A); part1(B, 1.38); mixTo(T, A, B, ez((ct - 1.35) / 0.03)); return; }
 
-  if (ct < 4.85) { part1(T, ct); return; }
-  if (ct < 4.95) { part1(A, ct); part2(B, 4.95); mixTo(T, A, B, ez((ct - 4.85) / 0.10)); return; }
+  if (ct < 4.95) { part1(T, ct); return; }
+  if (ct < 5.05) { part1(A, ct); part2(B, 5.05); mixTo(T, A, B, ez((ct - 4.95) / 0.10)); return; }
 
   if (ct < 8.45) { part2(T, ct); return; }
   if (ct < 8.55) { part2(A, ct); part3(B, 8.55); mixTo(T, A, B, ez((ct - 8.45) / 0.10)); return; }

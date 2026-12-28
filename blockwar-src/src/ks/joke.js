@@ -105,7 +105,7 @@ const INFO = new Map(); let show = null, self = null, ghost = null, hold = null,
 const dances = q => (q.st & ST.stun) && !(q.st & ST.crate) && q.sv >= 1 && q.sv < FN.length;
 const now = G => G.srv() - 80, live = G => show && G.srv() < show.t + SHOWN && !G.rep();
 function step(G, i, a) { if (G.rep()) return; const n = Math.floor((now(G) + 80 - i.t) / 1000 / LEN[i.kind]); if (n > (i.n ?? -1)) { if (n - (i.n ?? -1) < 5 || i.n === undefined && n < 5) beat(G, i.kind, n, a); i.n = n } }
-const time = (G, id, kind) => { const i = INFO.get(id); return i?.kind === kind && !G.rep() ? Math.max(0, (now(G) - i.t) / 1000) : null };
+const time = (G, id, kind) => { const i = INFO.get(id); if (i?.kind !== kind || G.rep()) return null; if (kind === 6 && bgm6 && !bgm6.paused && bgm6.currentTime > 0 && bgm6Key === id + ':' + i.t) return bgm6.currentTime; return Math.max(0, (now(G) - i.t) / 1000) };
 const me = G => G.P.alive && !G.rep() && dances({ st: G.kv.st, sv: G.kv.sv }) ? G.kv.sv : 0;
 
 // ---------- own knife
@@ -154,7 +154,7 @@ export const view = {
   knife: {
     test: { pose, unpose, soldier, get show() { return show }, get self() { return self }, get ghost() { return ghost }, get hold() { return hold }, INFO }, // for tests only
     init(G) {
-      const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); const { el } = G, k = G.$('#ksh'), t = el('div'), h = el('div'), a = el('div'), h3 = el('h3'), p = el('p'), n = el('span'), tb = el('b'), ts = el('span'); t.id = 'kjt'; h.id = 'kjh'; a.id = 'kja'; [...'本日の主役'].forEach((c, i) => { const e = el('i', '', c); e.style.setProperty('--i', i); h3.append(e) }); p.append(n); a.append(el('em', '', '生中継'), h3, p); t.append(tb, ts); k.append(a, t, h); dom = { t, tb, ts, h, air: a, n }
+      const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); if (!bgm6) { bgm6 = new Audio(BGM6); bgm6.preload = 'auto' } const { el } = G, k = G.$('#ksh'), t = el('div'), h = el('div'), a = el('div'), h3 = el('h3'), p = el('p'), n = el('span'), tb = el('b'), ts = el('span'); t.id = 'kjt'; h.id = 'kjh'; a.id = 'kja'; [...'本日の主役'].forEach((c, i) => { const e = el('i', '', c); e.style.setProperty('--i', i); h3.append(e) }); p.append(n); a.append(el('em', '', '生中継'), h3, p); t.append(tb, ts); k.append(a, t, h); dom = { t, tb, ts, h, air: a, n }
     },
     start(G) { if (hold) return hold.at ? 0 : away(G); G.K.aim = G.K.fire = false; G.P.reload = 0; hold = { t: performance.now(), o: null, at: 0 }; G.noise(null, .22, .1, 2500, 6500, 'bandpass'); G.tone(1700, 2600, .16, .09, 'triangle') },
     key(G, a, down) {
