@@ -1,6 +1,6 @@
-import * as THREE from 'three'; import { ST } from './list.js'; import { model } from './view.js'; import { rayMap } from '../map.js'; import { soldier, boxGeo, blocky } from '../view.js'; import { paint } from '../skins.js';
+import * as THREE from 'three'; import { ST } from './list.js'; import { model } from './view.js'; import { rayMap } from '../map.js'; import { soldier, boxGeo, blocky } from '../view.js'; import { paint } from '../skins.js'; import { dance } from './dance.js';
 const U = .06, RAD = Math.PI / 180, V = 38, FALL = 5, STAR = 5, SHOWN = 3000, DK = 0x262c35, OR = 0xe8662a, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, ez = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u) }, back = u => { u = clamp(u, 0, 1) - 1; return 1 + u * u * (2.7 * u + 1.7) };
-const NAME = [, 'ブレイクダンスさせられている！', '写真みたいに固められている！', 'マッチョポーズさせられている！', 'ロボットダンスさせられている！', '本日の主役！みんなが見ている！'], SHORT = [, 'ブレイクダンス', '写真', 'マッチョポーズ', 'ロボットダンス', '本日の主役'];
+const NAME = [, 'ブレイクダンスさせられている！', '写真みたいに固められている！', 'マッチョポーズさせられている！', 'ロボットダンスさせられている！', '本日の主役！みんなが見ている！', 'ノリノリで踊らされている！'], SHORT = [, 'ブレイクダンス', '写真', 'マッチョポーズ', 'ロボットダンス', '本日の主役', 'ノリノリダンス'];
 
 // ---------- the dancer's own limbs: the soldier's arms are one piece with the gun, so they are hidden and two free arms and two legs with knees take their place ----------
 const GEO = {}, MAT = () => MAT.m ||= blocky(true, { userData: { cell: U } });
@@ -48,7 +48,7 @@ function star(t) { // hush during the drum roll, jump, lunges, whirl, kneel; whe
   if (t < 2.05) { const i = Math.floor((t - 1.25) / .2), u = (t - 1.25) / .2 - i; mix(i ? LUN[(i - 1) % 2] : TADA, LUN[i % 2], ez(u / .55)); return }
   if (t < 2.55) { const u = t - 2.05; mix(TADA, STAND, 0); T[0] = -u * 1440; T[12] = T[16] = 165; T[23] = 60; T[26] = 110; T[20] = 0; T[24] = 8; return } if (t < 3.1) { mix(TADA, KNEEL, back((t - 2.55) / .2)); return } breaker(Math.min(4.99, t - 3.1 + 1.35 + (t > 4.4 ? .2 : 0)))
 }
-const FN = [, t => breaker(t % 5), photo, flex, robo, star], SOFT = [, 20, 40, 26, 60, 24];
+const FN = [, t => breaker(t % 5), photo, flex, robo, star, t => dance(t, T)], SOFT = [, 20, 40, 26, 60, 24, 28];
 
 const v3 = new THREE.Vector3(), qx = new THREE.Quaternion(), YY = new THREE.Vector3(0, 1, 0), ey = new THREE.Euler(0, 0, 0, 'YXZ'), PV = new THREE.Vector3(0, 11 * U, 0);
 const turn = (g, a, b, c, keep) => { ey.set(a * RAD, b * RAD, c * RAD, 'YXZ'); g.quaternion.setFromEuler(ey); if (keep) { v3.copy(PV).applyQuaternion(g.quaternion); g.position.copy(PV).sub(v3) } };
@@ -76,7 +76,7 @@ export function unpose(D) { // everything back as soldier() made it; people() se
 }
 
 // ---------- music: small loops made of tones, one call for each step. at = where it comes from, null = everywhere
-const LEN = [, .136, .15, .15, .155, .125], N = n => 55 * 2 ** (n / 12);
+const LEN = [, .136, .15, .15, .155, .125, .23], N = n => 55 * 2 ** (n / 12);
 const kick = (G, v, a) => G.tone(150, 42, .13, v, 'sine', 0, a), snare = (G, v, a) => { G.noise(a, v * .8, .12, 5200, 1500, 'bandpass'); G.tone(210, 120, .08, v * .5, 'triangle', 0, a) }, hat = (G, v, a) => G.noise(a, v, .035, 9500, 7000, 'highpass'), brass = (G, n, l, v, a) => { for (const d of [.997, 1.003]) G.tone(N(n) * d, N(n) * d, l, v, 'sawtooth', 0, a) };
 const BASS = [0, , 0, 3, , 0, , 7, 0, , 10, , 7, 5, 3, ], ARP = [24, 31, 27, 36, 22, 34, 29, 24], TUNE = [24, , 28, 31, , 28, 33, , 31, , 36, 31, 28, , 26, 28];
 function beat(G, k, i, a) {
@@ -86,11 +86,12 @@ function beat(G, k, i, a) {
   if (k === 3) { const p = i % 8, q = [12, 17, 15, 19][(i >> 3) % 4]; if (!p) { kick(G, .9, a); G.tone(98, 65, .5, .4, 'triangle', 0, a); G.noise(a, .3, .3, 2600, 700) } if (p === 2) { for (const n of [0, 4, 7, 12]) brass(G, q + n, .75, .07, a); G.tone(170, 88, .3, .16, 'sawtooth', 0, a) } if (p === 4 || p === 6 || p === 7) snare(G, .3, a); if (p === 4 || p === 6) kick(G, .4, a) }
   if (k === 4) { const e = i >> 1; if (i % 2 === 0) { G.tone(e % 2 ? 620 : 260, e % 2 ? 270 : 640, .09, .16, 'square', 0, a); G.noise(a, .3, .05, 3000, 1400, 'bandpass'); kick(G, .4, a) } else { G.tone(1250, 1180, .03, .12, 'square', 0, a); hat(G, .12, a) } G.tone(N(ARP[i % 8]), N(ARP[i % 8]), .06, .13, 'square', 0, a); if (i % 8 === 4) snare(G, .35, a) }
   if (k === 5) { if (i < 7) { for (const j of [0, .031, .062, .093]) G.tone(190 + 14 * i, 130, .05, .09 + .025 * i, 'triangle', j, a); G.noise(a, .12 + .05 * i, .12, 2600, 1800, 'bandpass'); return } const j = i - 7; if (!j) { G.noise(a, .7, 1.3, 9000, 3500, 'highpass'); kick(G, .9, a) } if (j < 4) return [24, 28, 31, 36].slice(0, j + 1).forEach(n => brass(G, n, j === 3 ? .5 : .12, .06, a)); if (j % 4 === 0) kick(G, .7, a); if (j % 4 === 2) hat(G, .3, a); if (j % 8 === 4) snare(G, .5, a); if (TUNE[j % 16] !== undefined) brass(G, TUNE[j % 16], .13, .07, a); G.tone(N((j >> 3) % 2 ? 5 : 0) * 2, N(0) * 2, .1, j % 2 ? .22 : .08, 'square', 0, a) }
+  if (k === 6) { const q = i % 8, bn = [12, , 12, 15, 17, , 19, 17][q]; if (q % 2 === 0) kick(G, .72, a); if (q === 2 || q === 6) snare(G, .55, a); if (q % 2 === 1) hat(G, .18, a); if (bn !== undefined) G.tone(N(bn), N(bn) * .99, .18, .22, 'sawtooth', 0, a) }
 }
 
 // ---------- who dances: told by the host; states in the snapshots decide whether he still does
 const INFO = new Map(); let show = null, self = null, ghost = null, hold = null, dom = null, stage = null, mark = null, stuck = 0, hint = '';
-const dances = q => (q.st & ST.stun) && !(q.st & ST.crate) && q.sv >= 1 && q.sv <= STAR;
+const dances = q => (q.st & ST.stun) && !(q.st & ST.crate) && q.sv >= 1 && q.sv < FN.length;
 const now = G => G.srv() - 80, live = G => show && G.srv() < show.t + SHOWN && !G.rep();
 function step(G, i, a) { if (G.rep()) return; const n = Math.floor((now(G) + 80 - i.t) / 1000 / LEN[i.kind]); if (n > (i.n ?? -1)) { if (n - (i.n ?? -1) < 5 || i.n === undefined && n < 5) beat(G, i.kind, n, a); i.n = n } }
 const time = (G, id, kind) => { const i = INFO.get(id); return i?.kind === kind && !G.rep() ? Math.max(0, (now(G) - i.t) / 1000) : null };
