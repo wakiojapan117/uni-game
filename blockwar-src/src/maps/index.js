@@ -1,3 +1,4 @@
+import observatory2 from './observatory2.js';
 import relay from './relay.js'; import inn from './inn.js'; import neon from './neon.js'; import rail from './rail.js'; import dome from './dome.js';
 import { grey, three } from './grey.mjs'; import { p1, p2, p3 } from './lab_domes.mjs';
 const K2 = [['L', -12, 3.4], ['L', 12, 3.4], ['R', -12, 3.4], ['R', 12, 3.4]], KR = K2.slice(2), COV = [[-7, -14, -3, -11], [-2.4, -12, -.6, -9.6, 1.1], [3, 11, 7, 14], [.6, 9.6, 2.4, 12, 1.1], [-9, 2, -6, 6, 1.1], [6, -6, 9, -2, 1.1], [-2, -4.4, 2, -3, 2.4], [-2, 3, 2, 4.4, 2.4], [22, -10, 24.6, -7], [24, 7, 26.6, 10], [22, -1, 25, .6, 1.1]];
@@ -8,6 +9,7 @@ import { R1 } from './rooms.mjs';
 import { PORT, PORTA, PORTC } from './port.mjs';
 import { DIGM, DIG3M, DIG2M, AIRM, AIRM15, AIRM3 } from './proto.mjs';
 export const MAPS = [
+  observatory2,
   AIRM3, AIRM15, AIRM, DIG3M, DIG2M, DIGM,
   PORT, PORTA, PORTC,
   relay, inn, neon, rail, dome, // the five maps of the first app
