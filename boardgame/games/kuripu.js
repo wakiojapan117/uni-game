@@ -1,16 +1,12 @@
 /* クーリプティッド：海図とヒントから、幻の生き物のいる1マスを当てる */
 (()=>{
 const W=12,HH=9,N=108,S=20,SQ=Math.sqrt(3);
-const TN=['サンゴ礁','砂地','岩場','海藻の森','深い海'],ZN=['クラゲ','サメ'],LN=['沈没船','いかり'],CN=['赤い','黄色い','青い','緑の'];
+const TN=['サンゴ礁','砂地','岩場','海藻の森','深い海'],TC=['#f6c3b3','#f3e2bd','#c6d0db','#9fd3c8','#8babc9'],ZN=['クラゲ','サメ'],LN=['沈没船','いかり'],CN=['赤い','黄色い','青い','緑の'],CC=['#d8685c','#ebc062','#5c93cc','#6dae7c'];
 // 縦長に回して置く：c が下方向、r が横方向
 const XY=[],C3=[];for(let c=0;c<W;c++)for(let r=0;r<HH;r++){XY.push({x:SQ*S*(r+(c&1)/2),y:1.5*S*c});const z=r-(c-(c&1))/2;C3.push([c,-c-z,z])}
 const D=C3.map(a=>C3.map(b=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[2]-b[2])))),NB=D.map(d=>d.map((x,j)=>x==1?j:-1).filter(j=>j>=0));
 // 盤の絵はBlenderで描いた部品（img/kuripu/）を並べる。カメラの傾き34度のぶん、縦を縮めて置く
-const KY=Math.cos(34*Math.PI/180);
-// 盤の色（お試し中）。t=地形 c=目印 p=プレイヤー。絵は img/kuripu(番号)/ に同じ名前で入っている。自分の画面だけの設定
-const IRO=[{n:'今の色',t:['#f6c3b3','#f3e2bd','#c6d0db','#9fd3c8','#8babc9'],c:['#d8685c','#ebc062','#5c93cc','#6dae7c'],p:['#ea7751','#2b93a3','#8877bc','#3e444d','#c4648a']},{n:'霧の海',t:['#dcc9cd', '#f2ede1', '#c6d1dc', '#9bc0c4', '#7391ad'],c:['#c26a60', '#d9b36a', '#4f7fae', '#6e9f86'],p:['#d9805f', '#2f7f8e', '#9490c0', '#3a4654', '#b9788f']},{n:'砂浜',t:['#d9ae9b', '#f1e9da', '#cfc8bd', '#aebda6', '#8c9fae'],c:['#b9594a', '#d3a650', '#56809f', '#7a9468'],p:['#c96f4e', '#5e8c8a', '#8f7f9c', '#4a4744', '#d8b98a']},{n:'夕なぎ',t:['#ddb4bb', '#f2e7e1', '#cbc6d6', '#a9b5d3', '#7f86b0'],c:['#c9606a', '#ddb26c', '#4c74b0', '#6fa08e'],p:['#d97f6c', '#5a93a8', '#7a62a0', '#3f3f5c', '#c0709a']}];
-let iro=0,TC,CC,PC;const setIro=k=>{iro=IRO[k]?k:0;({t:TC,c:CC,p:PC}=IRO[iro]);try{localStorage.setItem('kuripu_iro',iro)}catch{}},IMG=n=>`img/kuripu${iro||''}/${n}.webp`;
-{let k=0;try{k=+localStorage.getItem('kuripu_iro')||0}catch{}setIro(k)}
+const KY=Math.cos(34*Math.PI/180),IMG=n=>`img/kuripu/${n}.webp`,PC=['#ea7751','#2b93a3','#8877bc','#3e444d','#c4648a'];
 /* 108マスの集合を 32bit×4 で持つ */
 const bs=()=>new Int32Array(4),put=(m,i)=>m[i>>5]|=1<<(i&31),has=(m,i)=>m[i>>5]>>>(i&31)&1;
 const pc=v=>{v-=v>>>1&0x55555555;v=(v&0x33333333)+(v>>>2&0x33333333);return Math.imul(v+(v>>>4)&0xf0f0f0f,0x1010101)>>>24};
@@ -60,7 +56,6 @@ body:has(.kuripu-bd) .bar b{font-size:15px;color:var(--sub)}body:has(.kuripu-bd)
 body:has(.kuripu-bd) .btn{background:#2f3640;color:#fff;border-radius:16px}body:has(.kuripu-bd) .btn:active{background:#4a5566}body:has(.kuripu-bd) .btn.sub{background:#fff;color:#2f3640;box-shadow:var(--sh)}body:has(.kuripu-bd) .btn.sub:active{background:#dbe4ec}
 body:has(.kuripu-bd) .veil{background:#3f547366}body:has(.kuripu-bd) .rank{background:#fff}body:has(.kuripu-bd) .rank.me{background:#fbe3da}body:has(.kuripu-bd) .seg button{background:#fff}body:has(.kuripu-bd) .seg button.on{background:#2f3640;color:#fff}
 body:has(.kuripu-bd) .pl i svg{color:#fff!important}body:has(.kuripu-bd) .pl.on i{box-shadow:0 0 0 2px #fff,0 0 0 4px #ea7751}
-.kuripu-iro{position:absolute;right:62px;top:-48px;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;grid-template-columns:12px 12px;gap:2px;place-content:center;transition:background .12s}.kuripu-iro:active{background:#dbe4ec}.kuripu-iro i{width:12px;height:12px;border-radius:4px}body:has(.kuripu-bd) .kuripu-tst{background:#2f3640;color:#fff;font-size:17px;top:auto;bottom:210px}
 .kuripu-msg{flex:none;height:48px;margin:0 0 6px;display:grid;place-content:center;text-align:center;font-weight:800;font-size:17px;line-height:1.35;text-wrap:balance}.kuripu-msg b{font-size:23px;line-height:1.2;font-weight:800}.kuripu-msg span{font-size:14px;color:var(--sub);font-weight:700}
 .kuripu-hint span,.kuripu-end span,.kuripu-list button{text-wrap:balance}.kuripu-top{flex:none;display:flex;gap:8px;align-items:stretch}.kuripu-top button{flex:none;width:64px;border-radius:18px;background:#fff;box-shadow:var(--sh);font-weight:700;font-size:12.5px;line-height:1.3;transition:background .12s}.kuripu-top button:active{background:#dbe4ec}
 .kuripu-hint{flex:1;min-height:58px;display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:6px 14px 6px 8px;box-shadow:var(--sh);font-weight:800;font-size:15.5px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}.kuripu-hint small{display:block;font-size:12px;font-weight:700;color:var(--sub);line-height:1.4}.kuripu-hint i{flex:none;width:44px;height:44px;border-radius:50%;background:#e9eff5 center 46%/var(--z,150px) no-repeat}
@@ -130,7 +125,7 @@ return b?{k:'ask',i:b.i,q:b.q}:{k:'search',i:top}}
 const root=ctx.root,TX=8.5*SQ*S/2,TY=16.5*S/2*KY+4.7,bw=358,bh=348,bx=TX-bw/2,by=TY-bh/2+3;
 // ヒントの絵。文に出てくる最初の物を1つ見せる
 const hintPic=t=>{const k=[['クラゲ','jelly'],['サメ','shark'],['沈没船','s1'],['いかり','a1'],...TN.map((x,i)=>[x,'t'+i]),...CN.map((x,i)=>[x+'目印','c'+i])].map(([w,n])=>[t.indexOf(w),n]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0])[0];return k&&k[1][0]=='c'?`background:${CC[k[1][1]]};transform:scale(.62)`:k?`background-image:url(${IMG(k[1])});--z:${k[1][0]=='t'?112:158}px`:''};
-root.innerHTML=`<style id="css-kuripu">${CSS}</style><button class="kuripu-iro" data-k="iro" aria-label="盤の色を変える"></button><div class="kuripu-msg"></div><div class="kuripu-top"><div class="kuripu-hint"><i></i><span><small>あなたのヒント</small>${own[me].s.replace('、','、<wbr>')}</span></div><button data-k="list">条件<br>一覧</button></div><div class="kuripu-bd"><svg viewBox="${bx} ${by} ${bw} ${bh}"><g data-s></g><g data-d transform="scale(1 ${KY})"></g><g data-l></g><g data-r transform="scale(1 ${KY})"></g><g data-p></g></svg></div><div class="kuripu-pls"></div><div class="kuripu-info"></div><div class="kuripu-act"></div>`;
+root.innerHTML=`<style id="css-kuripu">${CSS}</style><div class="kuripu-msg"></div><div class="kuripu-top"><div class="kuripu-hint"><i style="${hintPic(own[me].s)}"></i><span><small>あなたのヒント</small>${own[me].s.replace('、','、<wbr>')}</span></div><button data-k="list">条件<br>一覧</button></div><div class="kuripu-bd"><svg viewBox="${bx} ${by} ${bw} ${bh}"><g data-s></g><g data-d transform="scale(1 ${KY})"></g><g data-l></g><g data-r transform="scale(1 ${KY})"></g><g data-p></g></svg></div><div class="kuripu-pls"></div><div class="kuripu-info"></div><div class="kuripu-act"></div>`;
 const $=s=>root.querySelector(s),svg=$('svg');if(n==5)$('.kuripu-pls').classList.add('four');
 const cor=(i,k,s=S)=>{const a=Math.PI/180*(60*k-90);return[XY[i].x+s*Math.cos(a),XY[i].y+s*Math.sin(a)]},pts=(i,s)=>[0,1,2,3,4,5].map(k=>cor(i,k,s).map(v=>v.toFixed(1)).join()).join(' ');
 const pic=(name,x,y,s,c,o='')=>`<g transform="translate(${x-s/2} ${y-s/2}) scale(${s/100})" style="color:${c}" fill="currentColor" ${o}>${SEA.P[name]}</g>`;
@@ -139,15 +134,12 @@ const rim=(inn,s)=>{let d='';for(let i=0;i<N;i++)if(inn(i))for(let k=0;k<6;k++){
 d+=`M${p.map(v=>v.toFixed(1))}L${q.map(v=>v.toFixed(1))}`;
 for(const [kk,pt] of [[k-1,p],[k+1,q]]){const b=Math.PI/180*(60*kk-60),X=XY[i].x+SQ*S*Math.cos(b),Y=XY[i].y+SQ*S*Math.sin(b),m=NB[i].find(j=>Math.hypot(XY[j].x-X,XY[j].y-Y)<2);if(m!=null&&inn(m)){const c=kk<k?cor(i,k):cor(i,k+1),v=[XY[m].x-XY[i].x,XY[m].y-XY[i].y],l=Math.hypot(...v),h=(S-s)*SQ/2;d+=`M${pt.map(v=>v.toFixed(1))}L${(pt[0]+v[0]/l*h).toFixed(1)},${(pt[1]+v[1]/l*h).toFixed(1)}`}}}return d};
 const im=(k,x,y,z=1,o='')=>`<image href="${IMG(k)}" x="${(x-40*z).toFixed(1)}" y="${(y-40*z).toFixed(1)}" width="${80*z}" height="${80*z}" ${o}/>`,Y=i=>XY[i].y*KY,busy=i=>g.L.includes(i)||g.zs.includes(i)||g.zb.includes(i);
-function base(){
-$('.kuripu-iro').innerHTML=TC.slice(0,5).filter((_,i)=>i!=1).map(c=>`<i style="background:${c}"></i>`).join('');$('.kuripu-hint i').style.cssText=hintPic(own[me].s);
 $('[data-s]').innerHTML=`<image href="${IMG('tray')}" x="${TX-191.2}" y="${TY-183.6}" width="382.4" height="367.2"/>`+XY.map((c,i)=>im((busy(i)?'u':'t')+g.t[i],c.x,Y(i))).join('');
-$('[data-l]').innerHTML=lines()+g.zs.map(i=>beast('jelly',i)).join('')+g.zb.map(i=>beast('shark',i)).join('')+g.L.map((i,k)=>im((k<g.K?'s':'a')+k%g.K,XY[i].x,Y(i),1,`data-mark="${k}"`)).join('')}
 const za=rim(i=>g.A.includes(i),17.2),zb=rim(i=>g.B.includes(i),17.2);
 // クラゲとサメは、目印のあるマスでは左上へ小さく寄せる
 const beast=(k,i)=>{const L=g.L.includes(i);return im(k,XY[i].x-(L?9:0),Y(i)-(L?8:0),L?.66:1)};
-const lines=()=>`<g transform="scale(1 ${KY})" fill="none" stroke-linecap="round"><path transform="translate(-1 1.6)" d="${za}" stroke="#3f5473" stroke-opacity=".34" stroke-width="3.4"/><path d="${za}" stroke="#fff" stroke-width="3"/><path d="${zb}" stroke="#33475f" stroke-width="3.1" stroke-dasharray="3.6 4.4"/></g>`;
-base();
+$('[data-l]').innerHTML=`<g transform="scale(1 ${KY})" fill="none" stroke-linecap="round"><path transform="translate(-1 1.6)" d="${za}" stroke="#3f5473" stroke-opacity=".34" stroke-width="3.4"/><path d="${za}" stroke="#fff" stroke-width="3"/><path d="${zb}" stroke="#33475f" stroke-width="3.1" stroke-dasharray="3.6 4.4"/></g>`+
+g.zs.map(i=>beast('jelly',i)).join('')+g.zb.map(i=>beast('shark',i)).join('')+g.L.map((i,k)=>im((k<g.K?'s':'a')+k%g.K,XY[i].x,Y(i),1,`data-mark="${k}"`)).join('');
 const token=(m,x,y,z)=>`<g class="${m==fresh?'kuripu-new':''}">${im((m.yes?'o':'x')+m.p%5,x,y,z)}</g>`;
 const POS=[[],[[0,1]],[[-7.5,1],[7.5,1]],[[-7.5,5],[7.5,5],[0,-5]],[[-7.5,5],[7.5,5],[-7.5,-5],[7.5,-5]],[[-8,6],[8,6],[-8,-6],[8,-6],[0,0]]],COR=[[8,6.5],[-8,6.5],[8,-6],[-8,-6],[0,0]];
 function board(){let s='';
@@ -179,7 +171,7 @@ s.innerHTML=`<h3>相手のヒントの候補</h3><div class="seg">${view.slice(1
 s.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{q=+b.dataset.q;sfx('select');draw()});s.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=+b.dataset.c,top=s.querySelector('.kuripu-list').scrollTop;strike[q].has(c)?strike[q].delete(c):strike[q].add(c);draw();s.querySelector('.kuripu-list').scrollTop=top});
 s.querySelector('[data-a]').onclick=()=>{autoMemo=!autoMemo;draw()};s.querySelector('[data-x]').onclick=()=>{v.remove();paint()}};draw();document.body.append(v)}
 ctx.on(root,'click',e=>{const b=e.target.closest('button');if(!b||b.disabled||ended)return;const d=b.dataset;if(d.q)return fire({k:'ask',q:+d.q});if(d.m){if(+d.m!=me){sfx('select');memo(+d.m)}return}
-if(d.k=='iro'){setIro((iro+1)%IRO.length);ps.forEach(p=>p.color=PC[p.i%5]);sfx('select');base();paint();const t=el(`<div class="toast kuripu-tst">${iro?iro+'　':''}${IRO[iro].n}</div>`);document.querySelectorAll('.kuripu-tst').forEach(e=>e.remove());document.body.append(t);setTimeout(()=>t.remove(),900)}else if(d.k=='dim'){dim=!dim;sfx('select');paint()}else if(d.k=='list'){sfx('select');terms()}else if(d.k=='memo'){sfx('select');memo()}else if(d.k=='note'){note[sel]=(note[sel]+1)%4;sfx('select');paint()}else if(d.k)fire({k:d.k})});
+if(d.k=='dim'){dim=!dim;sfx('select');paint()}else if(d.k=='list'){sfx('select');terms()}else if(d.k=='memo'){sfx('select');memo()}else if(d.k=='note'){note[sel]=(note[sel]+1)%4;sfx('select');paint()}else if(d.k)fire({k:d.k})});
 ctx.on(svg,'click',e=>{if(ended)return;const m=svg.getScreenCTM();if(!m)return;const x=(e.clientX-m.e)/m.a,y=(e.clientY-m.f)/m.d/KY;let b=-1,bd=24;XY.forEach((c,i)=>{const h=Math.hypot(c.x-x,c.y-y);if(h<bd){bd=h;b=i}});if(b<0)return;sel=b==sel?-1:b;sfx('select');
 if(phase=='cube'&&sel>=0)say(cube[sel]?'四角のあるマスには置けない':truth(me,sel)?'自分のヒントに合うので、ここには置けない':'「四角を置く」で決まり');if(phase=='disc'&&sel>=0)say(cube[sel]?'四角のあるマスには置けない':!truth(me,sel)?'自分のヒントに合わないので、丸は置けない':said(me,sel)?'もう自分の丸がある。別のマスをえらぶ':'「丸を置く」で決まり');if(phase=='turn')say(sel<0?'あなたの番。まずマスを押そう':cube[sel]?'四角のあるマスは、もうえらべない':'あなたの番。聞く相手をえらぶか、答えだと思うならGuess');paint()});
 /* ---- 進行 ---- */
