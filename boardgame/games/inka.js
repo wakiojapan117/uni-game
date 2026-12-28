@@ -15,6 +15,7 @@ const CSS=`
 .inka-b{position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);transform:translate(-50%,-50%)}.inka-b>.d{position:absolute;width:186%;left:-43%;top:50%;transform:translateY(-46%);max-width:none}
 .inka-k{position:absolute;inset:0}.inka-k>img{position:absolute;width:142%;left:-21%;top:50%;transform:translateY(-52%);max-width:none}.inka-k .bk{opacity:0}.inka-k.fl{animation:inka-f .5s cubic-bezier(.4,.1,.5,1) both}.inka-k.fl .fr,.inka-k.fl .in{animation:inka-on .5s both}.inka-k.fl .bk{animation:inka-off .5s both}@keyframes inka-f{0%{transform:translate(46%,-30%) scale(.75)}50%{transform:translateY(-20%) scale(1.06,.08)}100%{transform:none}}@keyframes inka-on{0%,49.9%{opacity:0}50%,100%{opacity:1}}@keyframes inka-off{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 .inka-k .in{position:absolute;inset:0}.inka-k .in b{position:absolute;left:0;right:0;top:62%;text-align:center;font-size:calc(var(--w)*.2);line-height:1;font-weight:800;color:#7d5f24}
+.inka-k .in b small{font-size:.5em;margin-right:.18em;vertical-align:.12em}.inka-k .in b.w{font-size:calc(var(--w)*.115);top:66%}.inka-k .in b.go{animation:inka-n .4s cubic-bezier(.3,1.5,.5,1) both}
 .inka-k.hit{animation:inka-f .5s cubic-bezier(.4,.1,.5,1) both,inka-h .45s .5s both}@keyframes inka-h{25%{transform:translateX(-7px) rotate(-3deg)}50%{transform:translateX(7px) rotate(3deg)}75%{transform:translateX(-4px)}}
 .inka-g{position:absolute;max-width:none;pointer-events:none}.inka-fly{position:fixed;z-index:60;pointer-events:none}
 .inka-re{position:absolute;right:0;top:10px;z-index:3;border-radius:13px;background:#f6d98c;color:#6b4a0c;box-shadow:var(--sh);padding:5px 10px;font-size:13px;font-weight:800;animation:fade .25s both}
@@ -46,8 +47,10 @@ async start(ctx){
  const slots=()=>{path.querySelectorAll('.e').forEach(e=>e.remove());for(let i=path.children.length;i<8;i++)path.append(el('<div class="inka-c e"></div>'))};
  // 道の小さい札：残っている余りだけ、宝石と数で見せる
  const small=c=>{c.e.lastChild.innerHTML=c.left?`<img src="${IMG('g'+c.v%5+'0')}" alt="余り">${c.left}`:'';c.e.classList.toggle('no',!c.left)};
+ // 大きい札の数：分けたあとは、この札に残った余りだけを見せる
+ let cen=null;const remain=(c,t)=>{const b=big.querySelector('.in b');if(cen!==c||!b)return;[...big.querySelectorAll('.inka-g')].slice(c.left).forEach(e=>e.remove());b.innerHTML=c.left?`<small>残り</small>${c.left}`:t;b.className=c.left?'':'w';if(moving()){void b.offsetWidth;b.classList.add('go')}};
  // 大きい札：裏から返して見せる
- const show=(face,inner,hit)=>{const W=big.clientWidth;big.innerHTML=`<img class="d" src="${IMG('dish')}" alt=""><div class="inka-k ${moving()?'fl':''} ${hit&&moving()?'hit':''}"><img class="bk" src="${IMG('cb')}" alt=""><img class="fr" src="${IMG(face)}" alt=""><div class="in">${inner(W)}</div></div>`};
+ const show=(face,inner,hit)=>{cen=null;const W=big.clientWidth;big.innerHTML=`<img class="d" src="${IMG('dish')}" alt=""><div class="inka-k ${moving()?'fl':''} ${hit&&moving()?'hit':''}"><img class="bk" src="${IMG('cb')}" alt=""><img class="fr" src="${IMG(face)}" alt=""><div class="in">${inner(W)}</div></div>`};
  // 宝石を飛ばす。from の宝石を to の皿へ
  const fly=(els,tos)=>{if(!moving())return;els.forEach((e,i)=>{const a=e.getBoundingClientRect(),b=tos[i%tos.length].getBoundingClientRect(),f=e.cloneNode();f.className='inka-fly';f.style.cssText=`left:${a.x}px;top:${a.y}px;width:${a.width}px`;document.body.append(f);e.style.visibility='hidden';const x=b.x-a.x-a.width/2,y=b.y-a.y-a.height/2;f.animate([{transform:'none'},{transform:`translate(${x*.5}px,${y*.5-46}px) scale(1.12)`,offset:.45},{transform:`translate(${x}px,${y}px) scale(.55)`}],{duration:460,delay:i*24,easing:'ease-in-out',fill:'both'});ctx.later(()=>f.remove(),480+i*24)})};
  const draw=()=>{rd.textContent=`${round}回目 / ${ROUNDS}`;top.innerHTML=HZ.map(([ic,nm],i)=>`<div class="inka-hz ${i==hitI?'hit':seen[i]?'on':''}" aria-label="${nm} ${seen[i]?seen[i]+'枚出た':'まだ'}">${icon(ic,seen[i]?'#fff':'#93a0b4')}${i==hitI?'2枚目':seen[i]?'1枚目':'残り'+(3-gone[i])}</div>`).join('');
@@ -82,10 +85,10 @@ async start(ctx){
   while(deck.length){
    const c=deck.pop(),inn=ps.filter(p=>p.in);let e;
    const card=(face,txt)=>{e=el(`<div class="inka-c"><img src="${IMG(face)}" alt=""><span>${txt}</span></div>`);c.e=e;slots();const f=path.querySelector('.e');f?f.replaceWith(e):path.append(e);path.scrollTo({left:e.offsetLeft-path.clientWidth+70,behavior:moving()?'smooth':'auto'})};let sub='';
-   if(c.k=='g'){const each=Math.floor(c.v/inn.length);c.left=c.v%inn.length;show('ct',W=>`<span style="position:absolute;left:50%;top:${c.v<8?35:33}%">${gems(c.v,W*(c.v<4?.1:c.v<8?.082:.062),c.v)}</span><b>${c.v}</b>`);sfx('turn');await ctx.wait(560);
-    inn.forEach(p=>p.bag+=each);loot.push(c);card('ct','');small(c);sfx('play');sub=each?`${inn.length>1?`${inn.length}人で${each}ずつ。`:`ひとりで${each}。`}`:'分けられず、道に残る。';
-    say(each?inn.length>1?`宝${c.v}を山分け`:`宝${c.v}をひとりじめ`:`宝${c.v}`,each?sub+(c.left?`余り${c.left}は道に残ります`:'余りはありません'):'少なくて分けられず、道に残ります');
-    if(each){fly([...big.querySelectorAll('.inka-g')].slice(c.left),inn.map(p=>p.hp));await ctx.wait(420)}}
+   if(c.k=='g'){const each=Math.floor(c.v/inn.length);c.left=c.v%inn.length;show('ct',W=>`<span style="position:absolute;left:50%;top:${c.v<8?35:33}%">${gems(c.v,W*(c.v<4?.1:c.v<8?.082:.062),c.v)}</span><b>${c.v}</b>`);cen=c;sfx('turn');await ctx.wait(560);
+    inn.forEach(p=>p.bag+=each);loot.push(c);card('ct','');small(c);sfx('play');sub=!each?`${c.v}個は道に残る。`:inn.length>1?`${inn.length}人で${each}ずつ（${each*inn.length}個）${c.left?`、残り${c.left}`:''}。`:'';
+    say(each?inn.length>1?`宝${c.v}を山分け`:`宝${c.v}をひとりじめ`:`宝${c.v}`,!each?`${inn.length}人では分けられず、${c.v}個とも道に残ります`:inn.length>1?`${inn.length}人で${each}ずつ（${each*inn.length}個）。${c.left?`残り${c.left}は道に`:'残りなし'}`:`${c.v}個すべて手持ちに入ります`);
+    if(each){fly([...big.querySelectorAll('.inka-g')].slice(c.left),inn.map(p=>p.hp));await ctx.wait(420)}remain(c,'全部分けた')}
    else if(c.k=='r'){show('cr',()=>'');sfx('turn');await ctx.wait(560);relics.push(c);card('cr','');sfx('good');say('秘宝を発見！','ひとりで浮上した人のもの');sub='ひとりで浮上すると、もらえます。'}
    else{crash=seen[c.i]>0;show((crash?'x':'c')+c.i,()=>'',crash);sfx('turn');await ctx.wait(560);seen[c.i]++;card((crash?'x':'c')+c.i,'');c.e.dataset.h=c.i;sfx(crash?'bad':'turn');
     if(crash){hitI=c.i;path.querySelectorAll(`[data-h="${c.i}"]`).forEach(x=>{x.classList.add('x');x.firstChild.src=IMG('x'+c.i)});relics.forEach(x=>x.e.classList.add('no'));gone[c.i]++;pool.splice(pool.findIndex(x=>x.k=='h'&&x.i==c.i),1);say(`${HZ[c.i][1]}が2枚目！`,`残っていた${inn.length>1?inn.length+'人':inn[0].name}は、手持ちを失いました`,true);inn.forEach(p=>{p.bag=0;p.in=false;p.lost=true;tag(p,'失敗')})}
@@ -100,7 +103,7 @@ async start(ctx){
    inn.forEach(p=>tag(p,pick.get(p)?'潜る':'浮上',!pick.get(p)));
    const out=inn.filter(p=>!pick.get(p));
    if(out.length){const sum=loot.reduce((a,c)=>a+c.left,0),each=Math.floor(sum/out.length);let rest=sum-each*out.length;
-    loot.forEach(c=>{const k=Math.min(c.left,rest);if(c.left>k)fly([...c.e.querySelectorAll('span img')],out.map(p=>p.hp));c.left=k;rest-=k;small(c)});
+    loot.forEach(c=>{const k=Math.min(c.left,rest);if(c.left>k)fly([...c.e.querySelectorAll('span img')],out.map(p=>p.hp));const had=c.left;c.left=k;rest-=k;small(c);if(had>k)remain(c,'持ち帰った')});
     let rv=0;if(out.length==1&&relics.length){rv=rsum();out[0].relics+=relics.length;taken+=relics.length;relics.forEach(c=>{c.e.classList.add('no');pool.splice(pool.indexOf(c),1)});relics=[];showRe()}
     const stay=out.length>1&&relics.length;
     out.forEach(p=>{p.safe+=p.bag+each+rv;p.bag=0;p.in=false});T('out',{out});sfx('good');
