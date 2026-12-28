@@ -1,3 +1,4 @@
+import stonevale from './stonevale.js';
 import observatory2 from './observatory2.js';
 import relay from './relay.js'; import inn from './inn.js'; import neon from './neon.js'; import rail from './rail.js'; import dome from './dome.js';
 import { grey, three } from './grey.mjs'; import { p1, p2, p3 } from './lab_domes.mjs';
@@ -9,6 +10,7 @@ import { R1 } from './rooms.mjs';
 import { PORT, PORTA, PORTC } from './port.mjs';
 import { DIGM, DIG3M, DIG2M, AIRM, AIRM15, AIRM3 } from './proto.mjs';
 export const MAPS = [
+  stonevale,
   observatory2,
   AIRM3, AIRM15, AIRM, DIG3M, DIG2M, DIGM,
   PORT, PORTA, PORTC,
