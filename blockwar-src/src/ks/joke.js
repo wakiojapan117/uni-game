@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { ST } from './list.js'; import { model } from './view.js'; import { rayMap } from '../map.js'; import { soldier, boxGeo, blocky } from '../view.js'; import { paint } from '../skins.js'; import { dance } from './dance.js'; import { BGM6 } from './dance6_bgm.js';
+import * as THREE from 'three'; import { ST } from './list.js'; import { model } from './view.js'; import { rayMap } from '../map.js'; import { soldier, boxGeo, blocky } from '../view.js'; import { paint } from '../skins.js'; import { dance } from './dance.js'; import { BGM6 } from './dance6_bgm.js'; import { READ, read as reading } from './mag_pose.js';
 const U = .06, RAD = Math.PI / 180, V = 38, FALL = 5, STAR = 5, SHOWN = 3000, DK = 0x262c35, OR = 0xe8662a, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, ez = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u) }, back = u => { u = clamp(u, 0, 1) - 1; return 1 + u * u * (2.7 * u + 1.7) };
 const NAME = [, 'ブレイクダンスさせられている！', '写真みたいに固められている！', 'マッチョポーズさせられている！', 'ロボットダンスさせられている！', '本日の主役！みんなが見ている！', 'ノリノリで踊らされている！'], SHORT = [, 'ブレイクダンス', '写真', 'マッチョポーズ', 'ロボットダンス', '本日の主役', 'ノリノリダンス'];
 
@@ -41,7 +41,7 @@ const RA = [[0, 90, -90, 90], [0, 90, 90, 90], [0, 0, 0, 90], [90, 0, 0, 90], [9
   mk({ c: [0, 0, 0], n: [0, 45, 0], al: RA[0], ar: RA[1] }), mk({ c: [0, 0, 0], n: [0, -45, 0], al: RA[1], ar: RA[0] }), mk({ c: [0, 40, 0], n: [0, -40, 0], al: RA[2], ar: RA[3], lr: [45, 0, 0, 60] }), mk({ c: [0, -40, 0], n: [0, 40, 0], al: RA[3], ar: RA[2], ll: [45, 0, 0, 60] }),
   mk({ c: [-62, 0, 0], n: [0, 0, 0], al: RA[1], ar: RA[1] }), mk({ c: [-62, 45, 0], n: [30, 0, 0], al: RA[1], ar: RA[1] }), mk({ b: [45], n: [0, -45, 0], al: RA[0], ar: RA[0], ll: [0, 0, 0, 0] }), mk({ b: [-45], n: [0, 45, 0], al: RA[1], ar: RA[4], ll: [45, 0, 0, 60] })];
 function robo(t) { const S = .31, i = Math.floor(t / S), u = (t - i * S) / S; mix(i ? ROBO[(i - 1) % 8] : STAND, ROBO[i % 8], clamp(u / .3, 0, 1)); const j = u > .3 && u < .6 ? sin((u - .3) * 62) * 3.5 * (1 - (u - .3) / .3) : 0; T[14] += j; T[18] += j; T[6] += j * .6 }
-const FN = [, t => breaker(t % 5), photo, flex, robo, t => dance(t, T), t => dance(t, T)], SOFT = [, 20, 40, 26, 60, 24, 28];
+const read = t => reading(t, put, mix, T); const FN = [, t => breaker(t % 5), photo, flex, robo, t => dance(t, T), t => dance(t, T)], SOFT = [, 20, 40, 26, 60, 24, 28], NDANCE = FN.length; FN[READ] = read; SOFT[READ] = 13; // the last one belongs to the magazine (mag.js)
 
 const v3 = new THREE.Vector3(), qx = new THREE.Quaternion(), YY = new THREE.Vector3(0, 1, 0), ey = new THREE.Euler(0, 0, 0, 'YXZ'), PV = new THREE.Vector3(0, 11 * U, 0);
 const turn = (g, a, b, c, keep) => { ey.set(a * RAD, b * RAD, c * RAD, 'YXZ'); g.quaternion.setFromEuler(ey); if (keep) { v3.copy(PV).applyQuaternion(g.quaternion); g.position.copy(PV).sub(v3) } };
@@ -96,7 +96,7 @@ function syncBgm6(G) {
 
 // ---------- who dances: told by the host; states in the snapshots decide whether he still does
 const INFO = new Map(); let show = null, self = null, ghost = null, hold = null, dom = null, stage = null, mark = null, stuck = 0, hint = '';
-const dances = q => (q.st & ST.stun) && !(q.st & ST.crate) && q.sv >= 1 && q.sv < FN.length;
+const dances = q => (q.st & ST.stun) && !(q.st & ST.crate) && q.sv >= 1 && q.sv < NDANCE;
 const now = G => G.srv() - 80, live = G => show && G.srv() < show.t + SHOWN && !G.rep();
 function step(G, i, a) { if (G.rep()) return; const n = Math.floor((now(G) + 80 - i.t) / 1000 / LEN[i.kind]); if (n > (i.n ?? -1)) { if (n - (i.n ?? -1) < 5 || i.n === undefined && n < 5) beat(G, i.kind, n, a); i.n = n } }
 const time = (G, id, kind) => { const i = INFO.get(id); if (i?.kind !== kind || G.rep()) return null; if (kind >= STAR && bgm6 && !bgm6.paused && bgm6.currentTime > 0 && bgm6Key === id + ':' + i.t) return bgm6.currentTime; return Math.max(0, (now(G) - i.t) / 1000) + LEAD[kind] };
@@ -166,7 +166,7 @@ export const view = {
     },
     gone(G, o) { if (o.e.by === G.me.id) endGhost(G) },
     man(G, m, q, id, dt) {
-      const D = m.o.userData, k = q.fl & 1 && dances(q) ? q.sv : 0; if (!k) { if (D.kj?.on) unpose(D); m.kj = 0; return } D.kjLook ||= { skin: m.sk, team: m.team }; m.kj = (m.kj || 0) + dt; if (show && show.id === id && live(G)) m.o.rotation.y = show.a + (show.da || 0) + Math.PI; pose(D, k, time(G, id, k) ?? m.kj, G.cam)
+      const D = m.o.userData, k = q.fl & 1 && dances(q) ? q.sv : 0; if (!k && q.fl & 1 && q.st & ST.stun && q.sv === READ) return; if (!k) { if (D.kj?.on) unpose(D); m.kj = 0; return } D.kjLook ||= { skin: m.sk, team: m.team }; m.kj = (m.kj || 0) + dt; if (show && show.id === id && live(G)) m.o.rotation.y = show.a + (show.da || 0) + Math.PI; pose(D, k, time(G, id, k) ?? m.kj, G.cam)
     },
     tick(G, dt) {
       const P = G.P, L = live(G), k = me(G); fly(G, dt); for (const [id, i] of INFO) { const mm = G.men.get(id), him = id === G.me.id ? P : mm; if (G.srv() > i.t + i.ms || !him?.alive && G.srv() > i.t + 400) { INFO.delete(id); continue } if (i.kind < STAR) step(G, i, show?.id === id && L || id === G.me.id ? null : him && { x: him.x, y: him.y + 1, z: him.z }) } syncBgm6(G);

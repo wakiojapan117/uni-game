@@ -1,0 +1,10 @@
+// How somebody moves who has found the magazine: starts, walks up to it, squats down and cannot look away. Used by pose() in joke.js under the number READ
+export const READ = 20, SEE = .55, GO = 1.25; // seconds: until here he only stares; until here he walks
+const mk = o => { const p = new Float64Array(28); for (const [k, i] of [['b', 0], ['h', 4], ['c', 5], ['n', 8], ['al', 11], ['ar', 15], ['ll', 19], ['lr', 23]]) if (o[k] !== undefined) [].concat(o[k]).forEach((v, j) => p[i + j] = v); return p }, ez = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u) };
+const STAND = mk({ al: [0, 10, 0, 12], ar: [0, 10, 0, 12] }), OH = mk({ b: [0, 9], c: [12, 0, 0], n: [-14, 0, 0], al: [62, 58, 0, 62], ar: [62, 58, 0, 62], ll: [6, 10, 0, 10], lr: [6, 10, 0, 10] }), WALK = [mk({ b: [0, -12], c: [-10, 0, 0], n: [-14, 0, 0], al: [-30, 10, 0, 30], ar: [34, 10, 0, 40], ll: [44, 4, 0, 30], lr: [-26, 4, 0, 24] }), mk({ b: [0, -12], c: [-10, 0, 0], n: [-14, 0, 0], al: [34, 10, 0, 40], ar: [-30, 10, 0, 30], ll: [-26, 4, 0, 24], lr: [44, 4, 0, 30] })];
+const SQ = mk({ b: [0, -4], c: [-12, 0, 0], n: [-26, 0, 0], al: [58, 4, 34, 128], ar: [60, 12, 0, 40], ll: [112, 28, 0, 142], lr: [112, 28, 0, 142] }), NEAR = mk({ b: [0, -14], c: [-24, 0, 0], n: [-26, 0, 0], al: [56, 22, 20, 60], ar: [56, 22, 20, 60], ll: [118, 28, 0, 142], lr: [118, 28, 0, 142] });
+export const FLIP = [1.9, 3.1, 4.4, 5.8, 7.2, 8.6];
+export function read(t, put, mix, T) {
+  if (t < SEE) { mix(STAND, OH, ez(t / .1)); T[4] = .3 * Math.max(0, Math.sin(t / .3 * Math.PI)) * (t < .3 ? 1 : 0); return } if (t < GO) { const u = (t - SEE) * 7.5; mix(WALK[0], WALK[1], .5 + .5 * Math.sin(u)); return }
+  const u = t - GO, lean = ez((Math.sin(u * 1.5 - 1.2) + .1) / .8); mix(SQ, NEAR, lean); T[8] += 3 * Math.sin(t * 5); T[9] = 9 * Math.sin(u * 2.1); for (const f of FLIP) { const k = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - f + .15) / .55))); if (k > 0) { T[15] += 22 * k; T[17] += 60 * k; T[18] -= 26 * k; T[9] -= 14 * k } }
+}

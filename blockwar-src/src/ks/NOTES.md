@@ -43,3 +43,6 @@ Host-only draw: dance() in joke_sim.js. `K.mod.knife.force = n` always gives n (
 
 ## Guns with flying shots (bolts_sim.js, bolts.js, bolts_model.js)
 GUNS 6 = blade launcher, 7 = ballistic knife (sim.js). track() gives the whole way of a shot from its start; every PC works it out alone, the host only says who is hit (kswf start, kswe end, kswl slash, kswp blade picked up, kswr news of the draw). Choice 9 (LUCK) = random: Sim.draw() at every spawn, chances opt.rH / opt.rL. Guns 5 and 6 can be held only if p.lucky says so. A stuck blade is an entity of type 100 (XT in list.js). Test: tests/guns.mjs.
+
+## The magazine (mag_sim.js, mag.js, mag_pose.js, mag_art.js)
+A trap: ST.stun with sv 20 (READ). The host picks the first enemy within opt.gR metres who can see it, walks him up to it and lets him go after opt.gT seconds. The pose is number 20 in FN of joke.js, so it never comes up in the draw of the dances (NDANCE). Test: tests/mag.mjs.
