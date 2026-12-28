@@ -1,0 +1,38 @@
+name: BLOCK WAR 点検と公開
+# A branch of an AI comes in: joined with the newest main, built, tried on two pages, and only if all is well put on main and published
+on:
+  push:
+    branches: ['claude/**', 'gemini/**', 'draft/**']
+    paths: ['blockwar-src/**', '.github/workflows/blockwar.yml']
+permissions: { contents: write, pages: write }
+concurrency: { group: blockwar }
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - name: 最新のmainと合わせる
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main; git merge --no-edit origin/main || { echo "::error::ほかの人の変更とぶつかりました。手元で git merge origin/main して直してください"; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: blockwar-src/package-lock.json }
+      - name: ビルド
+        working-directory: blockwar-src
+        run: npm ci && npm run build && npm run build:test
+      - name: 2画面の試験
+        working-directory: blockwar-src/tests
+        run: node base.mjs relay && node base.mjs portC && node dance.mjs 1 relay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pics, path: blockwar-src/tests/pics, if-no-files-found: ignore, retention-days: 7 }
+      - name: 本番に入れて公開
+        if: ${{ !startsWith(github.ref_name, 'draft/') }}
+        env: { GH_TOKEN: '${{ github.token }}', BRANCH: '${{ github.ref_name }}' }
+        run: |
+          mkdir -p blockwar-lab blockwar-test; cp blockwar-src/out/yukikaku.html blockwar-lab/index.html; cp blockwar-src/out/test.html blockwar-test/index.html
+          git add blockwar-lab blockwar-test; git commit -qm "BLOCK WAR 公開：$BRANCH"
+          for i in 1 2 3 4; do git push origin HEAD:main && break; [ $i = 4 ] && exit 1; git fetch origin main; git diff --quiet "$(git merge-base HEAD origin/main)" origin/main -- blockwar-src || { echo "::error::試験のあいだに別の変更が入りました。もう一度実行してください"; exit 1; }; git merge --no-edit origin/main; done
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
