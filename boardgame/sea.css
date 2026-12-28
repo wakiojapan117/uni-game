@@ -12,16 +12,6 @@ body{margin:0;background:#17143a;color:var(--cream);font:500 16px/1.5 "Zen Maru 
 @keyframes fade{from{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(18px)}}@keyframes drift{50%{transform:translate(-14px,9px)}}@keyframes sway{50%{transform:rotate(1.2deg)}}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-/* 入口 */
-.home{overflow-y:auto;padding:22px 16px 48px;flex:1}
-.home h1{margin:6px 0 2px;font-size:32px;line-height:1.1;font-weight:900;color:var(--ink)}
-.home p{margin:0 0 18px;color:var(--ink);font-size:14px}
-.home h2{font-size:17px;margin:20px 0 10px;font-weight:700;color:var(--cream)}
-.home h2:first-of-type{color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.tile{background:#34235fe8;border-radius:16px;padding:12px 4px 10px;text-align:center;font-weight:700;font-size:12.5px;line-height:1.25;animation:rise .45s both;transition:background .12s}
-.tile:active{background:#5a4391}.tile svg{width:58%;display:block;margin:0 auto 6px}.tile small{display:block;font-weight:500;font-size:11.5px;color:var(--lilac);margin-top:3px}
-@media(min-width:560px){.tile{font-size:15px}.tile small{font-size:13px}}
 /* ゲーム共通の枠 */
 .bar{display:flex;align-items:center;gap:8px;height:52px;padding:0 10px;flex:none}
 .bar b{flex:1;text-align:center;font-size:17px;font-weight:700}
@@ -48,14 +38,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* 長い窓でもボタンは下に残す */
 .sheet>.row:last-child{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px 22px;background:var(--plum)}
 @media(max-height:680px){.rank{padding:5px 12px;margin:4px 0}.sheet{padding-top:14px}.sheet li{margin:2px 0;font-size:15px}.opt{margin-bottom:9px}}
-.tile{word-break:keep-all}
 /* 部屋 */
-.room{margin:0 0 6px}.room .btn{width:100%}.room.in{background:#34235fe8;border-radius:16px;padding:12px}.room.in>div:first-child{display:flex;align-items:baseline;justify-content:center;gap:10px}.room strong{font-size:34px;letter-spacing:.12em;line-height:1.1;font-variant-numeric:tabular-nums}
+
 .who{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;margin:8px 0 10px;font-weight:700;font-size:14px}.who span{display:inline-flex;align-items:center;gap:5px}.who i{width:24px;height:24px;border-radius:50%;background:var(--sand);display:grid;place-items:center}.who i svg{width:76%}.who .off{opacity:.45}
 .fld{display:block;font-size:14px;color:var(--mist);margin:10px 0}.fld input{display:block;width:100%;height:50px;margin-top:5px;border:0;border-radius:12px;background:var(--cream);color:var(--ink);font:700 20px "Zen Maru Gothic",sans-serif;text-align:center}#bg-code{letter-spacing:.3em;font-size:24px}.or{text-align:center;margin:10px 0 0;color:var(--mist);font-size:14px}.err{min-height:1.5em;text-align:center;font-weight:700;color:var(--sand);margin:10px 0}.sheet a{color:var(--sand)}
-.tile:disabled{opacity:.5}.seg button{padding:0 2px;white-space:nowrap}
+.seg button{padding:0 2px;white-space:nowrap}
 .netbar{position:absolute;left:52px;right:52px;top:calc(env(safe-area-inset-top) + 4px);min-height:44px;z-index:30;background:#110f2df2;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:14px;padding:0 6px 0 12px;animation:fade .2s both}.netbar button{min-height:36px;padding:0 12px;border-radius:10px;background:var(--cream);color:var(--ink);font-weight:700}
-.room.in .btn{font-size:15px;padding:8px 6px;min-height:46px}.room.in~h2{color:var(--cream)!important}
+
 .netbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.netbar button{flex:none;white-space:nowrap}
 /* 白い見た目：画面の中に .lite があるゲームだけ */
 body:has(.lite){background:#e4ebf0;color:#2f3640;--ink:#2f3640;--cream:#fff;--plum:#f1f5f9;--mist:#51607a;--sand:#b4492a;--sub:#51607a;--sh:0 1px 2px #3f547329,0 6px 16px #3f547321;font-family:"LINE Seed JP","Zen Maru Gothic","Hiragino Sans",sans-serif}

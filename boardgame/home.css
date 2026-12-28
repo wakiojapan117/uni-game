@@ -1,0 +1,47 @@
+/* 入口。形はカードゲームアリーナの入口と同じ */
+/* はじめの画面：ロゴと海だけ。スタートで、ゲームの一覧が下から上がってくる */
+#ti{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 9vh) 20px calc(env(safe-area-inset-bottom) + 7vh);pointer-events:none}
+#ti h1{width:min(62vw,34vh,300px);line-height:0;transform-origin:50% 0;transition:transform .8s cubic-bezier(.4,0,.1,1)}#ti h1 svg{width:100%;color:var(--ink)}
+#go{all:unset;pointer-events:auto;cursor:pointer;height:62px;width:min(74vw,320px);display:grid;place-items:center;border-radius:18px;background:var(--cream);color:var(--ink);transition:transform .5s cubic-bezier(.4,0,1,1),opacity .3s,background .12s;animation:up .8s .25s cubic-bezier(.2,.8,.2,1) both}#go svg{height:22px}#go:active{background:#ffd3bd}#go:focus-visible{outline:3px solid #ffd3bd;outline-offset:4px}
+.list #go{transform:translateY(40vh);opacity:0;pointer-events:none}.list #ti h1{transform:translateY(calc(-9vh + 12px)) scale(.3);pointer-events:auto;cursor:pointer}
+#li{--t:168px;scroll-padding-top:calc(env(safe-area-inset-top) + var(--t));position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;scrollbar-width:none;transform:translateY(105%);visibility:hidden;transition:transform .85s cubic-bezier(.3,0,.1,1),visibility 0s .85s;-webkit-mask:linear-gradient(#0000 calc(env(safe-area-inset-top) + var(--t) - 26px),#000 calc(env(safe-area-inset-top) + var(--t) - 2px));mask:linear-gradient(#0000 calc(env(safe-area-inset-top) + var(--t) - 26px),#000 calc(env(safe-area-inset-top) + var(--t) - 2px))}#li::-webkit-scrollbar{display:none}
+.list #li{transform:none;visibility:visible;transition:transform .85s cubic-bezier(.2,.75,.2,1)}
+nav{max-width:680px;min-height:100%;margin:auto;padding:calc(env(safe-area-inset-top) + var(--t)) 18px calc(env(safe-area-inset-bottom) + 28px);display:grid;grid-template-columns:repeat(3,1fr);align-content:safe center;gap:min(3.6vh,40px) clamp(12px,3.4vw,34px)}
+nav .tile{all:unset;cursor:pointer;scroll-snap-align:end;display:grid;justify-items:center;align-content:start;gap:min(1.7vh,16px);min-width:0;transform:translateY(calc(var(--i)*26px));transition:transform .9s cubic-bezier(.2,.75,.2,1)}.list nav .tile{transform:none}
+.ca{width:min(100%,17.5vh,190px)}.ca svg{display:block;width:100%;transition:transform .2s cubic-bezier(.2,.8,.2,1)}.rg{opacity:0}nav .tile:active .bd{fill:#ffd3bd}nav .tile:active .ca svg{transform:translateY(4px)}
+nav .tile:focus-visible .ca svg{outline:3px solid #ffd3bd;outline-offset:6px;border-radius:14px}
+.tx{display:grid;gap:7px;justify-items:center;width:100%}.ti{width:100%;display:grid;justify-items:center}.tl{display:block;overflow:visible;height:auto;width:min(100%,calc(var(--r)*clamp(21px,5.7vw,32px)))}.tx small{font-size:clamp(12px,3.2vw,15px);line-height:1.4;color:#e3d3ee;white-space:nowrap}
+@media (min-aspect-ratio:1/1){#ti{padding-top:calc(env(safe-area-inset-top) + 5vh)}#ti h1{width:min(40vh,300px)}.list #ti h1{transform:translateY(calc(-5vh + 8px)) scale(.32)}#li{--t:calc(min(40vh,300px)*.46 + 36px)}nav{max-width:1080px;grid-template-columns:repeat(6,1fr)}.ca{width:min(100%,34vh,150px)}.tl{width:min(100%,calc(var(--r)*clamp(18px,2vw,26px)))}.tx small{font-size:12px}}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+#snd{all:unset;position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:1;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:opacity .3s}#snd:active{color:#8a5aa0}#snd:focus-visible{outline:2px solid var(--ink);border-radius:50%}#snd .x,#snd.q .w{display:none}#snd.q .x{display:inline}body:not(.hm) #snd{opacity:0;pointer-events:none}
+#vp{position:fixed;z-index:1;top:calc(env(safe-area-inset-top) + 54px);right:12px;width:min(320px,calc(100vw - 24px));padding:10px;display:grid;gap:8px;border-radius:22px;background:var(--cream);color:#34235f;font-weight:700;transform-origin:calc(100% - 18px) -8px;transition:transform .24s cubic-bezier(.16,.84,.3,1),opacity .16s,visibility 0s}#vp[hidden]{transform:scale(.86);opacity:0;visibility:hidden;transition:transform .16s,opacity .14s,visibility 0s .16s}
+#fs{all:unset;position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:8px;z-index:1;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:opacity .3s}#fs[hidden]{display:none}#fs:active{color:#8a5aa0}#fs:focus-visible{outline:2px solid var(--ink);border-radius:50%}body:not(.hm) #fs{opacity:0;pointer-events:none}
+html.app{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+#pad{position:fixed;visibility:hidden;pointer-events:none;width:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+/* 音量つまみ（共通）：10段階。目盛りが塗られて、つまみが動く */
+.vol{display:grid;grid-template-columns:4.5em 1fr 2em;align-items:center;gap:0 12px;min-height:52px;padding:0 14px;border-radius:12px;background:#34235f0d;font-size:15px}
+.vol output{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.vol input{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+.vol input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(#6d4f9e,#6d4f9e) 0/calc(var(--v)*10%) 100% no-repeat,#34235f2b}
+.vol input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(#6d4f9e,#6d4f9e) 0/calc(var(--v)*10%) 100% no-repeat,#34235f2b}
+.vol input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fffaf3;border:0;box-shadow:0 1px 5px #1d194566,inset 0 0 0 3px #6d4f9e}
+.vol input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fffaf3;border:0;box-shadow:0 1px 5px #1d194566,inset 0 0 0 3px #6d4f9e}
+.vol input:focus-visible{outline:3px solid #6d4f9e;outline-offset:-6px;border-radius:12px}
+#sea canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hm #sea{background:#17143a}#vp{color:#34235f;font-size:15px}#snd,#fs{z-index:5}#vp{z-index:6}
+#li nav{font-weight:700}.ti{gap:5px}nav .tile .tl{width:min(100%,calc(var(--r)*clamp(18px,4.9vw,28px)))}
+nav .tile:disabled{cursor:default}nav .tile:disabled .ca,nav .tile:disabled .ti{opacity:.38}nav .tile:disabled:active .bd{fill:#fff1df}
+.rbx{grid-column:1/-1;justify-self:center;display:grid;justify-items:center;gap:8px}.now{margin:0;font-size:14px;color:#e3d3ee;text-align:center}.now:empty{display:none}
+.room .rb{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 24px 0 18px;border-radius:26px;background:#fff1df;color:#34235f;font-size:16px;font-weight:700;transition:background .12s}.room .rb:active{background:#ffd3bd}.room .rb:focus-visible{outline:3px solid #ffd3bd;outline-offset:4px}.rb svg{width:34px;height:24px;color:#6a5595}.rb.on svg{color:#c2445f}
+@media(min-aspect-ratio:1/1){nav .tile .tl{width:min(100%,calc(var(--r)*clamp(17px,1.9vw,24px)))}}
+/* ゲーム中の「？」の中の音量 */
+.vols{display:grid;gap:8px;margin:0 0 16px;font-weight:700}body:not(.hm) .vols .vol{background:#7f8fa826;min-height:46px}
+/* 入口で開く窓は、カードゲームアリーナと同じクリーム色 */
+.hm{--ink:#34235f;--plum:#fff1df;--mist:#5b4a80;--sand:#c2445f}
+.hm .veil{background:#1a1440b0}.hm .sheet{color:#34235f;border-radius:26px;font-weight:700;animation:pu .34s cubic-bezier(.16,.84,.3,1)}@keyframes pu{from{transform:translateY(46px);opacity:0}}
+.hm .sheet ul,.hm .sheet p{font-weight:500;color:#4a3a72}.hm .sheet .err{color:#b8324f;font-weight:700}
+.hm .sheet .btn{border-radius:16px;min-height:54px;background:#43306f;color:#fff1df}.hm .sheet .btn:active{background:#6a5595}.hm .sheet .btn.sub{background:#e6d6e6;color:#34235f}.hm .sheet .btn.sub:active{background:#d3bcd8}
+.hm .seg button{background:#e6d6e6;color:#34235f;transition:background .15s,color .15s}.hm .seg button.on{background:#43306f;color:#fff1df}
+.hm .fld input{background:#fffaf3;color:#34235f}.hm .fld input:focus{outline:2px solid #8d6fae}
+.code{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}.code i{height:74px;border-radius:14px;background:#43306f;color:#fff1df;display:grid;place-items:center;font:900 40px/1 "LINE Seed JP","Zen Maru Gothic",sans-serif}
+.hm .who{font-size:15px;gap:7px;margin:4px 0 14px}.hm .who span{height:34px;padding:0 13px 0 6px;border-radius:17px;background:#e6d6e6}.hm .who span.me{background:#6a5595;color:#fff1df}.hm .who i{background:#fff1df}
