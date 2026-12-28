@@ -40,3 +40,6 @@ From the folder with package.json: `npm install` once, `cd src && node build.mjs
 ## The throwing knife (joke_sim.js, joke.js)
 sv / kind: 1 breakdance, 2 photo, 3 muscles, 4 robot, 5 star of the day (broadcast). Next free: 6. A pose is 28 numbers in degrees in the array T (list above FN in joke.js); pose() smooths, places the lowest part on the floor and undoes everything.
 Host-only draw: dance() in joke_sim.js. `K.mod.knife.force = n` always gives n (tests). Weapons held for a while: arms_sim.js, arms.js.
+
+## Guns with flying shots (bolts_sim.js, bolts.js, bolts_model.js)
+GUNS 6 = blade launcher, 7 = ballistic knife (sim.js). track() gives the whole way of a shot from its start; every PC works it out alone, the host only says who is hit (kswf start, kswe end, kswl slash, kswp blade picked up, kswr news of the draw). Choice 9 (LUCK) = random: Sim.draw() at every spawn, chances opt.rH / opt.rL. Guns 5 and 6 can be held only if p.lucky says so. A stuck blade is an entity of type 100 (XT in list.js). Test: tests/guns.mjs.
