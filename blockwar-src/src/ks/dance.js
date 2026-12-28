@@ -1,7 +1,8 @@
 // dance.js — kind 6 full-length dance (27.2s synced to BGM6, 28-element T array in degrees)
 // Deterministic function of elapsed seconds t (0..27.2s); no per-frame allocations, no randomness.
 
-export const DANCE6_MS = 27200;
+export const DANCE6_MS = 28000;
+const SYNC_OFFSET = 0.45; // matches extracted BGM6 lead-in so beat drop hits right on part1 start
 
 const sin = Math.sin, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, u) => a + (b - a) * u;
@@ -232,30 +233,33 @@ function part10(p, t) {
   }
 }
 
-// 24.55..27.20s: one-hand handstand freeze (right hand on floor, left hand reaching left ankle)
+// 24.55..27.20s: one-hand handstand freeze (right hand straight down on floor, left leg extended)
 function part11(p, t) {
   zero(p);
   const lt = t - 24.55;
-  const u = ez(lt / 0.75); // 24.55..25.30s into freeze, 25.30..27.20s complete hold!
+  const u = ez(lt / 0.75); // 24.55..25.30s into freeze, then hold cleanly until end
 
-  p[0] = lerp(540, 702, u); // spin back to face camera
-  p[1] = u * 148;
-  p[2] = -u * 32;
-  p[8] = u * 14;
-  p[10] = u * 18;
+  p[0] = lerp(540, 720, u);
+  p[1] = u * 170;
+  p[2] = u * 26;
+  p[8] = u * 12;
+  p[10] = -u * 12;
 
-  p[15] = 0; p[16] = lerp(22, 162, u); p[17] = 0; p[18] = 2;
-  p[11] = 6; p[12] = lerp(48, 74, u); p[13] = 0; p[14] = 8;
+  // Right arm straight overhead -> supports body vertically on the floor when inverted
+  p[15] = 0; p[16] = lerp(22, 158, u); p[17] = 0; p[18] = 2;
+  // Left arm reaching out toward extended left leg
+  p[11] = 0; p[12] = lerp(48, 82, u); p[13] = 0; p[14] = 10;
 
-  p[19] = lerp(38, 6, u); p[20] = lerp(14, 96, u); p[22] = lerp(60, 4, u);
-  p[23] = lerp(38, 42, u); p[24] = lerp(14, 28, u); p[26] = lerp(56, 112, u);
+  // Left leg extended straight out; right leg bent neatly
+  p[19] = lerp(38, 4, u); p[20] = lerp(14, 92, u); p[22] = lerp(60, 4, u);
+  p[23] = lerp(38, 36, u); p[24] = lerp(14, 32, u); p[26] = lerp(56, 108, u);
 }
 
 /**
- * Fill 28-element pose array T (degrees) for dance #6 at elapsed time t (0..27.2s).
+ * Fill 28-element pose array T (degrees) for dance #6 at elapsed time t (0..27.8s).
  */
 export function dance(t, T) {
-  const ct = clamp(t, 0, DANCE6_MS / 1000);
+  const ct = clamp(t - SYNC_OFFSET, 0, 27.5);
 
   if (ct < 1.35) { part0(T); return; }
   if (ct < 1.38) { part0(A); part1(B, 1.38); mixTo(T, A, B, ez((ct - 1.35) / 0.03)); return; }
