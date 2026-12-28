@@ -33,7 +33,7 @@ export class Streaks {
   off() { this.reset(); for (const p of this.S.list) { p.hp = Math.min(p.hp, 100); p.run = 0; p.got = []; p.have = []; this.send(p) } } // switched off by the host, maybe in the middle of a match
   room(on) { this.S.opt.kf = on ? 1 : 0; for (const p of this.S.list) if (!p.bot) this.full(p, on) } // the host's switch: for everybody in the room
   full(p, on) { p.full = on; if (!on) p.kjStar = false; if (!this.S.opt.ks) return; p.have = on ? [...(p.eqs || [])] : []; this.send(p) } // for trying things out: always ready, never used up
-  give(p, id) { if (p.bot || !KI[id] || !this.S.opt.ks) return; p.have ||= []; if (p.full) { p.have = [...new Set([...(p.eqs || []), id])]; return this.send(p, (p.eqs || []).includes(id) ? undefined : id) } if (p.have.length > 5) p.have.shift(); p.have.push(id); this.send(p, id) }
+  give(p, id) { return; if (p.bot || !KI[id] || !this.S.opt.ks) return; p.have ||= []; if (p.full) { p.have = [...new Set([...(p.eqs || []), id])]; return this.send(p, (p.eqs || []).includes(id) ? undefined : id) } if (p.have.length > 5) p.have.shift(); p.have.push(id); this.send(p, id) }
   send(p, fresh) { if (!p.bot) this.tell(p, { k: 'ksg', run: p.run || 0, have: p.have || [], fresh }) }
   msg(p, m) {
     if (m.k === 'ksl') { if (Array.isArray(m.l)) p.eqs = [...new Set(m.l.filter(i => Object.hasOwn(KI, i)))].slice(0, 3); if (this.S.opt.kf && !p.bot) p.full = true; if (p.full) this.full(p, true) }
