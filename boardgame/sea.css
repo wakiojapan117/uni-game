@@ -1,0 +1,59 @@
+/* 海の試作 共通の見た目。色はカードゲームアリーナの入口に合わせる */
+:root{--ink:#34235f;--deep:#17143a;--navy:#2a2358;--plum:#43306f;--violet:#6d4f9e;--lilac:#c6a3c6;--mist:#e6d6e6;--sand:#ffd3bd;--cream:#fff1df;
+--coral:#e58a86;--teal:#5fa8b8;--gold:#e9b872;--rose:#c86f9a;--moss:#86b08e;
+--p0:#ffd3bd;--p1:#7fc0cb;--p2:#e58a86;--p3:#a9c48f;--p4:#c79be0;--p5:#e9b872}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#17143a;color:var(--cream);font:500 16px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#sea{position:fixed;inset:0;background:linear-gradient(#ffe0c8,#f6b3b4 14%,#a873ab 34%,#6d4f9e 52%,#43306f 74%,#1d1945 88%,#110f2d);transition:filter .5s}
+#sea svg{position:absolute;inset:0;width:100%;height:100%}
+#sea.dive::after{content:"";position:absolute;inset:0;background:linear-gradient(#4b3a7c,#34295f 45%,#17143a);animation:fade .5s both}
+#app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);max-width:720px;margin:auto;display:flex;flex-direction:column}
+@keyframes fade{from{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(18px)}}@keyframes drift{50%{transform:translate(-14px,9px)}}@keyframes sway{50%{transform:rotate(1.2deg)}}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* 入口 */
+.home{overflow-y:auto;padding:22px 16px 48px;flex:1}
+.home h1{margin:6px 0 2px;font-size:32px;line-height:1.1;font-weight:900;color:var(--ink)}
+.home p{margin:0 0 18px;color:var(--ink);font-size:14px}
+.home h2{font-size:17px;margin:20px 0 10px;font-weight:700;color:var(--cream)}
+.home h2:first-of-type{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:#34235fe8;border-radius:16px;padding:12px 4px 10px;text-align:center;font-weight:700;font-size:12.5px;line-height:1.25;animation:rise .45s both;transition:background .12s}
+.tile:active{background:#5a4391}.tile svg{width:58%;display:block;margin:0 auto 6px}.tile small{display:block;font-weight:500;font-size:11.5px;color:var(--lilac);margin-top:3px}
+@media(min-width:560px){.tile{font-size:15px}.tile small{font-size:13px}}
+/* ゲーム共通の枠 */
+.bar{display:flex;align-items:center;gap:8px;height:52px;padding:0 10px;flex:none}
+.bar b{flex:1;text-align:center;font-size:17px;font-weight:700}
+.bar button{width:44px;height:44px;border-radius:50%;font-size:20px;font-weight:700;display:grid;place-items:center}.bar button:active{background:#ffffff22}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px 12px;position:relative;animation:fade .35s both}
+/* 部品 */
+.btn{min-height:50px;padding:10px 18px;border-radius:14px;background:var(--cream);color:var(--ink);font-weight:700;font-size:17px;transition:background .12s,opacity .2s}
+.btn:active{background:var(--sand)}.btn.sub{background:#ffffff1f;color:var(--cream)}.btn.sub:active{background:#ffffff3a}.btn:disabled{opacity:.35;pointer-events:none}
+.row{display:flex;gap:10px}.row>.btn{flex:1}
+.panel{background:#2a2358d9;border-radius:16px;padding:12px}
+.msg{text-align:center;font-weight:700;min-height:1.6em;margin:6px 0}
+.card{width:62px;aspect-ratio:5/7;border-radius:10px;background:var(--cream);color:var(--ink);display:grid;place-items:center;font-weight:900;box-shadow:0 2px 0 #0003;position:relative;overflow:hidden;flex:none}
+.card svg{width:74%}.card.back{background:var(--plum);box-shadow:inset 0 0 0 3px #8d6fae,0 2px 0 #0003}
+.card.in{animation:rise .28s both}
+.pl{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px}.pl i{width:30px;height:30px;border-radius:50%;background:var(--c,#ffd3bd);display:grid;place-items:center;flex:none}.pl i svg{width:76%}
+.pl.on i{box-shadow:0 0 0 3px var(--cream)}
+.veil{position:fixed;inset:0;z-index:50;background:#110f2dcc;display:grid;place-items:center;padding:20px;animation:fade .3s both;overflow:auto}
+.sheet{width:min(100%,420px);background:var(--plum);border-radius:22px;padding:22px;animation:fade .3s both;max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 10px;font-size:23px;line-height:1.2;text-align:center}.sheet ul{padding-left:1.2em;margin:0 0 16px}.sheet li{margin:5px 0}
+.opt{margin:0 0 14px}.opt span{display:block;font-size:14px;color:var(--mist);margin-bottom:6px}.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border-radius:12px;background:#ffffff1a;font-weight:700;font-size:15px}.seg button.on{background:var(--cream);color:var(--ink)}
+.rank{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;margin:6px 0;background:#ffffff14;font-weight:700}.rank.me{background:#ffffff33}.rank em{font-style:normal;font-size:20px;width:1.4em}.rank u{margin-left:auto;text-decoration:none}
+.toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:40;background:#110f2de6;padding:12px 22px;border-radius:16px;font-weight:900;font-size:20px;text-align:center;animation:fade .2s both;pointer-events:none;max-width:86vw}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 長い窓でもボタンは下に残す */
+.sheet>.row:last-child{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px 22px;background:var(--plum)}
+@media(max-height:680px){.rank{padding:5px 12px;margin:4px 0}.sheet{padding-top:14px}.sheet li{margin:2px 0;font-size:15px}.opt{margin-bottom:9px}}
+.tile{word-break:keep-all}
+/* 部屋 */
+.room{margin:0 0 6px}.room .btn{width:100%}.room.in{background:#34235fe8;border-radius:16px;padding:12px}.room.in>div:first-child{display:flex;align-items:baseline;justify-content:center;gap:10px}.room strong{font-size:34px;letter-spacing:.12em;line-height:1.1;font-variant-numeric:tabular-nums}
+.who{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;margin:8px 0 10px;font-weight:700;font-size:14px}.who span{display:inline-flex;align-items:center;gap:5px}.who i{width:24px;height:24px;border-radius:50%;background:var(--sand);display:grid;place-items:center}.who i svg{width:76%}.who .off{opacity:.45}
+.fld{display:block;font-size:14px;color:var(--mist);margin:10px 0}.fld input{display:block;width:100%;height:50px;margin-top:5px;border:0;border-radius:12px;background:var(--cream);color:var(--ink);font:700 20px "Zen Maru Gothic",sans-serif;text-align:center}#bg-code{letter-spacing:.3em;font-size:24px}.or{text-align:center;margin:10px 0 0;color:var(--mist);font-size:14px}.err{min-height:1.5em;text-align:center;font-weight:700;color:var(--sand);margin:10px 0}.sheet a{color:var(--sand)}
+.tile:disabled{opacity:.5}.seg button{padding:0 2px;white-space:nowrap}
+.netbar{position:absolute;left:52px;right:52px;top:calc(env(safe-area-inset-top) + 4px);min-height:44px;z-index:30;background:#110f2df2;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:14px;padding:0 6px 0 12px;animation:fade .2s both}.netbar button{min-height:36px;padding:0 12px;border-radius:10px;background:var(--cream);color:var(--ink);font-weight:700}
+.room.in .btn{font-size:15px;padding:8px 6px;min-height:46px}.room.in~h2{color:var(--cream)!important}
+.netbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.netbar button{flex:none;white-space:nowrap}
