@@ -24,7 +24,7 @@ jobs:
         run: npm ci && npm run build && npm run build:test
       - name: 2画面の試験
         working-directory: blockwar-src/tests
-        run: node base.mjs relay && node base.mjs portC && node dance.mjs 1 relay && node guns.mjs relay && node mag.mjs relay
+        run: node base.mjs relay && node base.mjs portC && node dance.mjs 1 relay && node guns.mjs relay && node mag.mjs relay && node cards.mjs relay
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pics, path: blockwar-src/tests/pics, if-no-files-found: ignore, retention-days: 7 }

@@ -1,5 +1,5 @@
 // Authoritative match logic. Knows nothing about rendering or about how messages travel, so it can move to a separate server later.
-import { forced, temp } from './ks/arms_sim.js'; import { DISC, KNIFE, TOY } from './ks/bolts_sim.js';
+import { forced, temp } from './ks/arms_sim.js'; import { DISC, KNIFE, TOY } from './ks/bolts_sim.js'; import { Cards } from './cards.js';
 import { glass, glassHit, glassNear, setGlass, MAP, onMap, solids, spawns, flags as FL, sites, rayMap, rayBox, inZone, BX, BZ, R, flight, NADE, SMOKE } from './map.js'; import * as nav from './nav.js'; import { Streaks } from './ks/sim.js';
 export const PIERCE = 1; // share of a bullet's power left after each person it goes through (1 = nothing lost)
 export const GUNS = [
@@ -18,7 +18,7 @@ export const SIDE = 3;
 // top of what the body stands on, or would land on (a crate or a railing is not in the bots' floor grid)
 const under = q => { let y = 0; for (const k of solids) if (k.y1 > y && k.y1 < q.y + .45 && q.x + R > k.x0 && q.x - R < k.x1 && q.z + R > k.z0 && q.z - R < k.z1) y = k.y1; return y };
 const vec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
-export const MODES = { tdm: { n: 'チーム戦', s: 'TDM', goal: 40, time: 480, d: '先に40キルしたチームの勝ち' }, dom: { n: '拠点制圧', s: 'DOM', goal: 100, time: 600, d: 'A・B・Cの旗を守って100点を目指す' }, snd: { n: '爆弾設置', s: 'S&D', goal: 4, time: 105, d: '復活なし。爆弾を仕掛けるか、止めるか。4ラウンド先取' } };
+export const MODES = { tdm: { n: 'チーム戦', s: 'TDM', goal: 40, time: 480, d: '先に40キルしたチームの勝ち' }, dom: { n: '拠点制圧', s: 'DOM', goal: 100, time: 600, d: 'A・B・Cの旗を守って100点を目指す' }, snd: { n: '爆弾設置', s: 'S&D', goal: 4, time: 105, d: '復活なし。爆弾を仕掛けるか、止めるか。4ラウンド先取' }, card: { n: '封印の巨人', s: 'CARD', goal: 5, time: 480, d: '散らばった5枚のカードを1人に集め、召喚が終わるまで守れば勝ち。倒されると全部落とす' } };
 // lying down is sent as crouched + running, which cannot happen together
 export const prone = fl => (fl & 10) === 10;
 export const F = { alive: 1, crouch: 2, ads: 4, sprint: 8, use: 16, ground: 32, prot: 64, reload: 128 };
@@ -49,6 +49,8 @@ export function path(x, z, tx, tz, y = 0, ty = 0, mood) {
 }
 // a lying body, from the eyes back to the feet: part (1 head, 2 body, 3 legs), metres behind the eyes, half width, from, to
 const LIE = [[1, 0, .21, .16, .6], [2, .48, .3, 0, .44], [2, .92, .26, 0, .38], [3, 1.35, .22, 0, .32]];
+// what the cards need to know of the ground: with several floors from the walk graph, otherwise from the grid
+const LAND = () => ({ path, start: t => { const s = spawns[t][0]; return [s[0], s[2] || 0, s[1]] }, snap(x, y, z) { if (deep) { const n = nav.nodeAt(x, z, y); return Math.hypot(nav.nx[n] - x, nav.nz[n] - z) < .7 && Math.abs(nav.ny[n] - y) < .5 ? [x, nav.ny[n], z] : [nav.nx[n], nav.ny[n], nav.nz[n]] } const c = cell(x, z), a = -BX + (c % gw + .5) / 2, b = -BZ + ((c / gw | 0) + .5) / 2; return Math.hypot(a - x, b - z) < .6 ? [x, floorAt(x, z), z] : [a, floorAt(a, b), b] }, spot() { if (deep) { const n = Math.random() * nav.N | 0; return [nav.nx[n], nav.ny[n], nav.nz[n]] } for (let i = 0; i < 30; i++) { const c = Math.random() * gw * gh | 0; if (!grid[c]) { const x = -BX + (c % gw + .5) / 2, z = -BZ + ((c / gw | 0) + .5) / 2; return [x, floorAt(x, z), z] } } return null } });
 export class Sim {
   constructor(send, bin) { this.send = send; this.bin = bin; this.pl = new Map(); this.next = 1; this.mode = 'tdm'; this.phase = 'lobby'; this.score = [0, 0]; this.opt = { bots: 6, skill: 1, rewind: 140, ks: 1 }; this.t = 0; this.last = 0; this.modeAt = 0; this.nades = []; this.smokes = []; this.drops = new Map(); this.dropN = 0; this.ks = new Streaks(this) }
   smash(l) { l = l.filter(i => setGlass(i, true)); if (l.length) this.all({ k: 'glass', l }) } // once broken it stays open for everybody until the next round
@@ -60,11 +62,11 @@ export class Sim {
     const p = { id, name: String(name || 'プレイヤー').slice(0, 12), bot, team: c[0] <= c[1] ? 0 : 1, k: 0, d: 0, s: 0, rtt: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fl: 0, hp: 0, gun: bot ? pick([0, 0, 1, 1, 2]) : 0, sp: 0, H: [], respawn: 0, hurt: 0, shotAt: 0, prot: 0 };
     this.pl.set(id, p); if (this.phase === 'play' || this.phase === 'pre') { p.respawn = this.mode !== 'snd' ? this.t + 800 : this.phase === 'pre' ? this.t + 1 : Infinity } this.roster(); return p;
   }
-  drop(id) { const p = this.pl.get(id); if (!p) return; if (this.bomb?.by === id) this.dropBomb(p); this.pl.delete(id); this.roster() }
+  drop(id) { const p = this.pl.get(id); if (!p) return; if (this.bomb?.by === id) this.dropBomb(p); this.cards?.lose(p); this.pl.delete(id); this.roster() }
   fill() { if (this.phase !== 'lobby') return; for (const p of this.list) if (p.bot) this.pl.delete(p.id); const hum = this.pl.size, want = Math.min(12 - hum, this.opt.bots), nm = NAMES.slice().sort(() => Math.random() - .5); for (let i = 0; i < want; i++) this.add(nm[i], true); this.roster() }
   roster() { this.all({ k: 'roster', map: MAP.id, sum: this.sum?.(), mode: this.mode, phase: this.phase, opt: this.opt, l: this.list.map(p => [p.id, p.name, p.team, p.bot ? 1 : 0, p.k, p.d, Math.round(p.rtt), p.s, p.skin || 0]) }) }
   start(mode) { if (deep) for (const g of [...FL, ...sites]) nav.postsOf(g); this.mode = mode; for (const p of this.list) { p.k = p.d = p.s = 0 } this.score = [0, 0]; this.round = 0; this.att = 0; this.flags = FL.map(f => ({ ...f, y: f.y ?? 0, own: -1, v: 0, by: -1, hot: false })); this.bomb = null; this.lastPt = 0; const C = MAP.camps; this.camp = C ? (mode === 'snd' && MAP.sndStart || (mode !== 'snd' && MAP.starts ? pick(MAP.starts) : MAP.start)) || C.map((c, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(c => c[1]) : null; this.log = C?.map(() => []); for (const p of this.list) p.camp = undefined; this.rec?.start(); this.ks.start(); this.newRound() }
-  newRound() { this.round++; this.lk = null; this.nades = []; this.smokes = []; this.drops.clear(); glass.forEach((_, i) => setGlass(i, false)); this.all({ k: 'clear' }); this.ks.reset(); this.phase = 'pre'; this.until = this.t + (this.mode === 'snd' ? 4000 : 3500); this.bomb = null; if (this.mode === 'snd') { this.att = (this.round - 1) / 3 | 0 & 1; this.att %= 2; this.target = pick([0, 1]); this.guard = pick([0, 1]) } this.used = [[], []]; this.rec?.round(); this.roster(); for (const p of this.list) this.spawn(p, true); if (this.mode === 'snd') { const [x, z, y] = this.bombAt(); this.bomb = { by: 0, x, z, y, site: -1, prog: 0, def: 0 } } this.state() }
+  newRound() { this.round++; this.lk = null; this.nades = []; this.smokes = []; this.drops.clear(); glass.forEach((_, i) => setGlass(i, false)); this.all({ k: 'clear' }); this.ks.reset(); this.phase = 'pre'; this.until = this.t + (this.mode === 'snd' ? 4000 : 3500); this.bomb = null; if (this.mode === 'snd') { this.att = (this.round - 1) / 3 | 0 & 1; this.att %= 2; this.target = pick([0, 1]); this.guard = pick([0, 1]) } this.used = [[], []]; this.rec?.round(); this.roster(); for (const p of this.list) this.spawn(p, true); if (this.mode === 'snd') { const [x, z, y] = this.bombAt(); this.bomb = { by: 0, x, z, y, site: -1, prog: 0, def: 0 } } this.cards = this.mode === 'card' ? new Cards(this, LAND()) : null; this.state() }
   bombAt() { // it lies on the ground a few steps in front of the attackers' start, on the way to a site; whoever walks over it first carries it
     const c = MAP.camps?.[this.camp?.[0]], [x, z, y = 0] = c ? [c.x, c.z, c.y || 0] : spawns[0][0], s = sites[pick([0, 1])], w = path(x, z, s.x, s.z, y, s.y || 0); let l = 0, q = [x, z, y]; for (let i = 0; i < w.length; i++) { const p = i ? w[i - 1] : [x, z]; l += Math.hypot(w[i][0] - p[0], w[i][1] - p[1]); q = w[i]; const free = !this.list.some(m => m.team === this.att && m.fl & 1 && Math.hypot(m.x - q[0], m.z - q[1]) < 3); if (l > 5 && free || l > 14) break } return [q[0], q[1], q[2] ?? floorAt(q[0], q[1])]
   }
@@ -100,6 +102,7 @@ export class Sim {
     if (m.k === 'ping') { if (!p.dr) { p.dr = 1; if (this.drops.size) this.send(id, { k: 'drop', l: [...this.drops.values()].map(({ t, ...d }) => d) }) } p.rtt = Math.min(9999, Math.max(0, +m.r || 0)); this.send(id, { k: 'pong', c: m.c, t: this.t }) }
     else if (m.k === 'gun') { if (can(p, m.g)) { if (forced(this.ks, p)) p.gun0 = m.g; else p.gun = m.g } }
     else if (m.k === 'rnd') { p.rnd = m.v === 1; if (p.rnd && this.phase === 'pre' && p.fl & 1) this.hand(p) }
+    else if (m.k === 'card') this.cards?.key(p, m)
     else if (m.k === 'skin') { if (Number.isInteger(m.s) && m.s >= 0 && m.s < 5 && m.s !== p.skin) { p.skin = m.s; this.roster() } }
     else if (m.k === 'team' && this.phase === 'lobby') { p.team ^= 1; this.roster() }
     else if (m.k === 'dev') { if (this.opt.dev || this.opt.kf && String(m.a).startsWith('ks:')) this.dev(id, m.a) }
@@ -141,7 +144,7 @@ export class Sim {
   damage(q, p, n, head, src) { n = this.ks.dmg(q, p, n, src); if (!(n > 0)) return; q.hp -= n; q.hurt = this.t; if (p) { if (p !== q) this.send(p.id, { k: 'hit', head, kill: q.hp <= 0, e: [q.x, q.y, q.z] }); this.send(q.id, { k: 'dmg', from: [p.x, p.z], hp: Math.max(0, q.hp) }); if (q.bot && !q.foe) { q.foe = p.id; q.see = this.t + 150; } } if (q.hp <= 0) this.kill(q, p, head, src) }
   kill(q, p, head, src) {
     this.rec?.kill(q, p, head, src);
-    q.hp = 0; q.fl = 0; q.d++; if (p && p !== q) { p.k++; p.s += 100 } if (p && p !== q && this.log && q.camp >= 0 && this.t - q.born < 9000) { const l = this.log[q.camp]; l.push({ t: this.t, team: q.team }); if (l.length > 12) l.shift() } this.ks.died(q, p, src); if (this.bomb?.by === q.id) this.dropBomb(q); { const g = temp(q) ? q.gun0 ?? 0 : q.gun; if (g <= SIDE || g === KNIFE) this.dropGun(g, 2 * GUNS[g].mag, q) };
+    q.hp = 0; q.fl = 0; q.d++; if (p && p !== q) { p.k++; p.s += 100 } if (p && p !== q && this.log && q.camp >= 0 && this.t - q.born < 9000) { const l = this.log[q.camp]; l.push({ t: this.t, team: q.team }); if (l.length > 12) l.shift() } this.ks.died(q, p, src); if (this.bomb?.by === q.id) this.dropBomb(q); this.cards?.lose(q); { const g = temp(q) ? q.gun0 ?? 0 : q.gun; if (g <= SIDE || g === KNIFE) this.dropGun(g, 2 * GUNS[g].mag, q) };
     this.all({ k: 'kill', a: p ? p.id : 0, b: q.id, g: src ?? (p ? p.gun : -1), h: head ? 1 : 0, t: Math.round(this.t) }); q.died = this.t; if (p && p !== q) this.lk = { a: p.id, b: q.id, t: Math.round(this.t), g: src ?? p.gun, old: this.lk ? [{ ...this.lk, old: undefined }, ...this.lk.old].slice(0, 3) : [] }; /* old: the kills before it, in case there is no picture of the last one */ q.respawn = this.mode === 'snd' ? Infinity : this.t + (q.bot ? 3500 : 5200); if (this.mode === 'tdm' && p && p !== q && this.phase === 'play') { this.score[p.team]++; if (this.score[p.team] >= MODES.tdm.goal) this.end(p.team, '40キル達成') } this.roster(); this.state()
   }
   dropBomb(p) { if (deep) { const n = nav.nodeAt(p.x, p.z, p.y); return void Object.assign(this.bomb, { by: 0, x: nav.nx[n], z: nav.nz[n], y: nav.ny[n], prog: 0 }) } let { x, z } = p; const c = cell(x, z), cx = -BX + (c % gw + .5) / 2, cz = -BZ + ((c / gw | 0) + .5) / 2; if (Math.hypot(cx - x, cz - z) > .4) { x = cx; z = cz } Object.assign(this.bomb, { by: 0, x, z, prog: 0 }) } // from the top of a container it falls to the nearest floor, never inside the box
@@ -150,7 +153,7 @@ export class Sim {
   dropGun(g, n, q) { if (this.phase !== 'play' || !GUNS[g] || n < 0) return; const i = this.dropN = this.dropN % 60000 + 1, d = { i, g, n, x: +q.x.toFixed(2), y: +under(q).toFixed(2), z: +q.z.toFixed(2) }; this.drops.set(i, { ...d, t: this.t }); if (this.drops.size > 24) this.gone(this.drops.keys().next().value); this.all({ k: 'drop', l: [d] }) }
   gone(i) { this.drops.delete(i); this.all({ k: 'gone', i }) }
   take(p, m) { if (forced(this.ks, p) || !can(p, m.g)) return; const d = this.drops.get(m.i); if (!d || !(p.fl & 1) || this.phase !== 'play' || Math.hypot(d.x - p.x, d.z - p.z) > 2.6 || Math.abs(d.y - p.y) > 2) return; this.gone(d.i); this.send(p.id, { k: 'took', g: d.g, n: d.n }); if ((m.g <= SIDE || m.g === KNIFE) && Number.isFinite(m.n)) this.dropGun(m.g, Math.min(GUNS[m.g].mag + GUNS[m.g].res, Math.max(0, m.n | 0)), p); p.gun = d.g }
-  state() { const m = { k: 'm', mode: this.mode, phase: this.phase, left: Math.max(0, this.until - this.t), score: this.score, round: this.round, att: this.att, win: this.win }; if (glass.length) m.gl = glass.flatMap((k, i) => k.gone ? [i] : []); if (this.mode === 'dom') m.f = this.flags?.map(f => [f.own, +f.v.toFixed(2), f.hot ? 1 : 0]); if (this.bomb) { const c = this.bomb; m.b = { by: c.by, x: c.x, z: c.z, y: c.y || 0, site: c.site, prog: +c.prog.toFixed(2), def: +c.def.toFixed(2), left: c.site >= 0 ? Math.max(0, c.boom - this.t) : 0 } } this.all(m) }
+  state() { const m = { k: 'm', mode: this.mode, phase: this.phase, left: Math.max(0, this.until - this.t), score: this.score, round: this.round, att: this.att, win: this.win }; if (glass.length) m.gl = glass.flatMap((k, i) => k.gone ? [i] : []); if (this.mode === 'dom') m.f = this.flags?.map(f => [f.own, +f.v.toFixed(2), f.hot ? 1 : 0]); if (this.bomb) { const c = this.bomb; m.b = { by: c.by, x: c.x, z: c.z, y: c.y || 0, site: c.site, prog: +c.prog.toFixed(2), def: +c.def.toFixed(2), left: c.site >= 0 ? Math.max(0, c.boom - this.t) : 0 } } if (this.cards && this.phase !== 'over') m.cd = this.cards.state(); this.all(m) }
   tick(t) {
     this.ways = 2; // at most two way searches per tick
     const dt = Math.min(.1, (t - this.last) / 1000); this.last = t; this.t = t; if (this.phase === 'lobby') return;
@@ -160,7 +163,7 @@ export class Sim {
       if (p.fl & 1) { if (t - p.hurt > 4500 && p.hp < 100 && !p.fix) p.hp = Math.min(100, p.hp + 45 * dt); if (p.bot && !this.ks.locked(p) && (play || this.phase === 'post')) this.bot(p, dt); p.H.push([t, p.x, p.y, p.z, prone(p.fl) ? 2 : p.fl & 2 ? 1 : 0, p.yaw]); while (p.H.length > 2 && p.H[0][0] < t - 700) p.H.shift() }
       else if (p.respawn && t > p.respawn && (play || this.phase === 'pre')) this.spawn(p)
     }
-    for (const d of this.drops.values()) if (this.t - d.t > 10000) this.gone(d.i); if (play && this.mode === 'dom') this.dom(dt); if (play && this.mode === 'snd') this.snd(dt);
+    for (const d of this.drops.values()) if (this.t - d.t > 10000) this.gone(d.i); if (play && this.mode === 'dom') this.dom(dt); if (play && this.mode === 'snd') this.snd(dt); if (play && this.cards) this.cards.tick();
     if (t - this.modeAt > 250) { this.modeAt = t; this.state() } if (t - (this.rosAt || 0) > 2000) { this.rosAt = t; this.roster() }
   }
   dom(dt) {
@@ -179,6 +182,7 @@ export class Sim {
     }
   }
   goal(p) {
+    if (this.cards) { const g = this.cards.goal(p); if (g) { const l = g.r ? Math.random() * g.r : 0, a = Math.random() * 6.283, x = g.x + Math.sin(a) * l, z = g.z + Math.cos(a) * l; if (!deep) return { ...g, x, z }; const n = nav.nodeAt(x, z, g.y); return { ...g, x: nav.nx[n], z: nav.nz[n], y: nav.ny[n], n } } }
     if (deep) return this.goal3(p);
     const near = (x, z, r) => ({ x: x + rnd(-r, r), z: z + rnd(-r, r) });
     if (this.mode === 'dom') { const w = this.flags.filter(f => f.own !== p.team).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); const f = w.length ? (Math.random() < .7 ? w[0] : pick(w)) : pick(this.flags); return { ...near(f.x, f.z, 1.8), hold: 5200 } }
