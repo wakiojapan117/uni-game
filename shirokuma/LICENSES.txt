@@ -4,3 +4,6 @@
 - Barlow (SIL Open Font License 1.1) (c) The Barlow Project Authors
   https://openfontlicense.org
 - 人の体の元の形: MakeHuman / MPFB2 (CC0)
+
+Rock and snow textures: Poly Haven (CC0)
+Conifer branch texture: EZ-Tree, (c) Daniel Greenheck, MIT License
