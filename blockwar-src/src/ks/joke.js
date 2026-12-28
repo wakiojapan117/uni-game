@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { ST } from './list.js'; import { model } from './view.js'; import { rayMap } from '../map.js'; import { soldier, boxGeo, blocky } from '../view.js'; import { paint } from '../skins.js'; import { dance } from './dance.js';
+import * as THREE from 'three'; import { ST } from './list.js'; import { model } from './view.js'; import { rayMap } from '../map.js'; import { soldier, boxGeo, blocky } from '../view.js'; import { paint } from '../skins.js'; import { dance } from './dance.js'; import { BGM6 } from './dance6_bgm.js';
 const U = .06, RAD = Math.PI / 180, V = 38, FALL = 5, STAR = 5, SHOWN = 3000, DK = 0x262c35, OR = 0xe8662a, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u, ez = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u) }, back = u => { u = clamp(u, 0, 1) - 1; return 1 + u * u * (2.7 * u + 1.7) };
 const NAME = [, 'ブレイクダンスさせられている！', '写真みたいに固められている！', 'マッチョポーズさせられている！', 'ロボットダンスさせられている！', '本日の主役！みんなが見ている！', 'ノリノリで踊らされている！'], SHORT = [, 'ブレイクダンス', '写真', 'マッチョポーズ', 'ロボットダンス', '本日の主役', 'ノリノリダンス'];
 
@@ -86,7 +86,18 @@ function beat(G, k, i, a) {
   if (k === 3) { const p = i % 8, q = [12, 17, 15, 19][(i >> 3) % 4]; if (!p) { kick(G, .9, a); G.tone(98, 65, .5, .4, 'triangle', 0, a); G.noise(a, .3, .3, 2600, 700) } if (p === 2) { for (const n of [0, 4, 7, 12]) brass(G, q + n, .75, .07, a); G.tone(170, 88, .3, .16, 'sawtooth', 0, a) } if (p === 4 || p === 6 || p === 7) snare(G, .3, a); if (p === 4 || p === 6) kick(G, .4, a) }
   if (k === 4) { const e = i >> 1; if (i % 2 === 0) { G.tone(e % 2 ? 620 : 260, e % 2 ? 270 : 640, .09, .16, 'square', 0, a); G.noise(a, .3, .05, 3000, 1400, 'bandpass'); kick(G, .4, a) } else { G.tone(1250, 1180, .03, .12, 'square', 0, a); hat(G, .12, a) } G.tone(N(ARP[i % 8]), N(ARP[i % 8]), .06, .13, 'square', 0, a); if (i % 8 === 4) snare(G, .35, a) }
   if (k === 5) { if (i < 7) { for (const j of [0, .031, .062, .093]) G.tone(190 + 14 * i, 130, .05, .09 + .025 * i, 'triangle', j, a); G.noise(a, .12 + .05 * i, .12, 2600, 1800, 'bandpass'); return } const j = i - 7; if (!j) { G.noise(a, .7, 1.3, 9000, 3500, 'highpass'); kick(G, .9, a) } if (j < 4) return [24, 28, 31, 36].slice(0, j + 1).forEach(n => brass(G, n, j === 3 ? .5 : .12, .06, a)); if (j % 4 === 0) kick(G, .7, a); if (j % 4 === 2) hat(G, .3, a); if (j % 8 === 4) snare(G, .5, a); if (TUNE[j % 16] !== undefined) brass(G, TUNE[j % 16], .13, .07, a); G.tone(N((j >> 3) % 2 ? 5 : 0) * 2, N(0) * 2, .1, j % 2 ? .22 : .08, 'square', 0, a) }
-  if (k === 6) { const q = i % 8, bn = [12, , 12, 15, 17, , 19, 17][q]; if (q % 2 === 0) kick(G, .72, a); if (q === 2 || q === 6) snare(G, .55, a); if (q % 2 === 1) hat(G, .18, a); if (bn !== undefined) G.tone(N(bn), N(bn) * .99, .18, .22, 'sawtooth', 0, a) }
+}
+let bgm6 = null, bgm6Key = '';
+function stopBgm6() { if (bgm6 && !bgm6.paused) { bgm6.pause(); bgm6.currentTime = 0 } bgm6Key = '' }
+function syncBgm6(G) {
+  let cur = null; for (const [id, i] of INFO) if (i.kind === 6) { cur = [id, i]; break }
+  if (!cur || G.rep()) return stopBgm6();
+  const [id, i] = cur, want = Math.max(0, (now(G) + 80 - i.t) / 1000), key = id + ':' + i.t;
+  if (!bgm6) { bgm6 = new Audio(BGM6); bgm6.preload = 'auto' }
+  const him = id === G.me.id ? G.P : G.men.get(id), d = id === G.me.id || !him ? 0 : Math.hypot(him.x - G.P.x, him.y - G.P.y, him.z - G.P.z);
+  bgm6.volume = clamp(1 - d / 24, .08, 1) * .65;
+  if (bgm6Key !== key || bgm6.paused) { bgm6Key = key; try { if (Math.abs(bgm6.currentTime - want) > .2) bgm6.currentTime = want } catch {} bgm6.play().catch(() => {}) }
+  else if (Math.abs(bgm6.currentTime - want) > .35) { try { bgm6.currentTime = want } catch {} }
 }
 
 // ---------- who dances: told by the host; states in the snapshots decide whether he still does
@@ -164,7 +175,7 @@ export const view = {
       const D = m.o.userData, k = q.fl & 1 && dances(q) ? q.sv : 0; if (!k) { if (D.kj?.on) unpose(D); m.kj = 0; return } D.kjLook ||= { skin: m.sk, team: m.team }; m.kj = (m.kj || 0) + dt; if (show && show.id === id && live(G)) m.o.rotation.y = show.a + (show.da || 0) + Math.PI; pose(D, k, time(G, id, k) ?? m.kj, G.cam)
     },
     tick(G, dt) {
-      const P = G.P, L = live(G), k = me(G); fly(G, dt); for (const [id, i] of INFO) { const mm = G.men.get(id), him = id === G.me.id ? P : mm; if (G.srv() > i.t + i.ms || !him?.alive && G.srv() > i.t + 400) { INFO.delete(id); continue } step(G, i, show?.id === id && L || id === G.me.id ? null : him && { x: him.x, y: him.y + 1, z: him.z }) }
+      const P = G.P, L = live(G), k = me(G); fly(G, dt); for (const [id, i] of INFO) { const mm = G.men.get(id), him = id === G.me.id ? P : mm; if (G.srv() > i.t + i.ms || !him?.alive && G.srv() > i.t + 400) { INFO.delete(id); continue } if (i.kind !== 6) step(G, i, show?.id === id && L || id === G.me.id ? null : him && { x: him.x, y: him.y + 1, z: him.z }) } syncBgm6(G);
       if (k || L && P.alive) { const key = G.mt() + ',' + G.skOf(G.me.id); if (self?.key !== key) { if (self) G.V.s.remove(self.o); self = { key, o: soldier(G.mt(), G.skOf(G.me.id)), cam: null }; self.o.userData.kjLook = { skin: G.skOf(G.me.id), team: G.mt() }; G.V.s.add(self.o) } const o = self.o; o.visible = true; o.position.set(P.x, P.y, P.z); o.rotation.y = show && show.id === G.me.id && L ? show.a + (show.da || 0) + Math.PI : P.yaw; if (k) pose(o.userData, k, time(G, G.me.id, k) ?? 0, G.cam); else unpose(o.userData) } else if (self?.o.visible) { self.o.visible = false; self.cam = null; unpose(self.o.userData) }
       if (L) { if (!dom.air.classList.contains('on')) { dom.n.textContent = G.ro().get(show.id)?.name || ''; dom.air.classList.add('on'); document.body.classList.add('kjs') } air(G) } else if (show) offAir(G);
       const i = INFO.get(G.me.id), on = !!(k && !L); if (dom.t.classList.contains('on') !== on) { dom.t.classList.toggle('on', on); document.body.classList.toggle('kjd', on) } if (on) { if (dom.k !== k) { dom.k = k; dom.tb.textContent = NAME[k] } const s = i ? 'あと ' + Math.max(0, (i.t + i.ms - G.srv()) / 1000).toFixed(1) + ' 秒' : ''; if (dom.s !== s) dom.ts.textContent = dom.s = s }
@@ -175,6 +186,6 @@ export const view = {
       if (m.k !== 'ksj') return; INFO.set(m.id, { kind: m.i, t: m.t, ms: m.ms }); const n = G.ro().get(m.id)?.name || '', p = m.id === G.me.id ? null : { x: m.x, y: m.y + 1, z: m.z }; G.V.burst(m.x, m.y + 1.2, m.z, OR, 16, 4); G.V.burst(m.x, m.y + 1.2, m.z, 0x39d8ff, 12, 4); for (const [i, f] of [523, 784, 1047].entries()) G.tone(f, f * 1.02, .1, .22, 'square', i * .055, p);
       if (m.i === STAR) { show = { id: m.id, t: m.t, a: m.a, l: m.l, x: m.x, y: m.y, z: m.z }; drop() } else if (m.by === G.me.id) G.banner(SHORT[m.i], `${n} に命中`, 'us')
     },
-    clear(G) { INFO.clear(); drop(); endGhost(G); if (show) offAir(G); if (self) { self.o.visible = false; unpose(self.o.userData) } dom.t.classList.remove('on'); document.body.classList.remove('kjd'); for (const m of G.men.values()) unpose(m.o.userData) }
+    clear(G) { INFO.clear(); stopBgm6(); drop(); endGhost(G); if (show) offAir(G); if (self) { self.o.visible = false; unpose(self.o.userData) } dom.t.classList.remove('on'); document.body.classList.remove('kjd'); for (const m of G.men.values()) unpose(m.o.userData) }
   }
 };
