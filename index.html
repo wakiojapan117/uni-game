@@ -32,7 +32,9 @@ input{height:52px;border:0;border-radius:14px;padding:0 14px;background:var(--ca
 #big .ey{animation:open .7s .25s cubic-bezier(.2,1.1,.3,1) both,bl 5.5s 1.4s infinite}#big .br{animation:lift .6s .45s cubic-bezier(.2,1.3,.3,1) both}
 #panel>*{animation:rise .45s .15s cubic-bezier(.2,.9,.3,1) both}@keyframes rise{from{transform:translateY(22px);opacity:0}}
 #lobby:not([hidden]),#top,#chips{animation:rise .35s cubic-bezier(.2,.9,.3,1)}#deck{animation:dk .5s cubic-bezier(.2,.9,.3,1)}@keyframes dk{from{transform:translateY(60%)}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Many Windows PCs have animations switched off for speed, which hid every card move: the game has its own switch instead */
+.still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
+#snd .mo{font-weight:700;margin:14px 0 6px}#snd .seg{margin-bottom:18px}
 </style></head><body class="night">
 
 <main id="home">
@@ -64,7 +66,7 @@ input{height:52px;border:0;border-radius:14px;padding:0 14px;background:var(--ca
 <button class="btn go" id="again" style="width:100%;margin-bottom:10px" hidden>さっきの部屋に戻る</button>
 <button class="btn go" id="mk" style="width:100%" disabled>部屋をつくる</button>
 <button class="btn" id="tbm" style="width:100%;margin-top:10px"></button><div class="two"><button class="btn" id="solo">CPUと対戦</button><button class="btn" id="pass">1台で回す</button></div>
-<div class="asks"><button class="ask" data-rule>遊びかた</button><button class="ask" data-snd>音量</button></div></div>
+<div class="asks"><button class="ask" data-rule>遊びかた</button><button class="ask" data-snd>音と動き</button></div></div>
 </main>
 
 <main id="lobby" hidden>
@@ -182,14 +184,14 @@ dialog ol{padding-left:1.3em;margin:0}dialog li{margin-bottom:9px}
 .wn{font-style:normal;font-size:14px;font-weight:700;background:var(--tint);border-radius:99px;padding:3px 11px;white-space:nowrap}#pls .wn{margin-right:6px}.won .wn.up{background:var(--navy);color:#fff;animation:up1 .5s 2s cubic-bezier(.2,1.5,.4,1) both}@keyframes up1{from{transform:scale(0)}}.rk .r{width:26px}.rk .r .nm{height:19px}.rk .av{width:42px;height:42px}.rk .n{flex:1}.rk .n small{display:block;font-weight:500;font-size:13px;color:var(--mute)}.rk .s .nm{height:27px}
 #res .end{margin-top:auto;padding-top:8px;display:flex;gap:10px}#res .end .btn{flex:1;margin:0;padding:8px 6px}#res .end .go{order:2;flex:1.4}#res .end p{flex:1.4;align-self:center;font-size:14px}
 </style>
-<div id="top"><button data-leave>出る</button><span id="tt"></span><span style="display:flex"><button id="fs" class="tbo">全画面</button><button data-qr class="tbo">QRコード</button><button class="ic" data-snd aria-label="音量"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" d="M3 9.5V14.5H7L12 19V5L7 9.5Z"/><path d="M16 9L18 12L16 15M19 6L22 12L19 18"/></svg></button><button data-rule>遊びかた</button></span></div>
+<div id="top"><button data-leave>出る</button><span id="tt"></span><span style="display:flex"><button id="fs" class="tbo">全画面</button><button data-qr class="tbo">QRコード</button><button class="ic" data-snd aria-label="音と動き"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" d="M3 9.5V14.5H7L12 19V5L7 9.5Z"/><path d="M16 9L18 12L16 15M19 6L22 12L19 18"/></svg></button><button data-rule>遊びかた</button></span></div>
 <div id="chips"></div><div id="board"></div>
 <p id="msg" role="status"></p>
 <div id="deck"><div id="host" hidden><span id="ht"></span><button class="btn go" id="hb"></button></div><div id="tray"></div><div id="act"></div></div>
 </main>
 
 <dialog id="res"></dialog>
-<dialog id="snd"><div class="top"><span class="av" id="sf"></span><h2>音量</h2></div><label>効果音<span id="vsn"></span><input type="range" id="vs" min="0" max="100" step="1"></label><label>BGM<span id="vmn"></span><input type="range" id="vm" min="0" max="100" step="1"></label><button class="btn go" data-close>とじる</button></dialog>
+<dialog id="snd"><div class="top"><span class="av" id="sf"></span><h2>音と動き</h2></div><label>効果音<span id="vsn"></span><input type="range" id="vs" min="0" max="100" step="1"></label><label>BGM<span id="vmn"></span><input type="range" id="vm" min="0" max="100" step="1"></label><div class="mo" id="mol">カードの動き</div><div class="seg" id="mo" role="group" aria-labelledby="mol"><button data-v="1">あり</button><button data-v="0">なし</button></div><button class="btn go" data-close>とじる</button></dialog>
 <dialog id="qrd"><h2>入る・戻る</h2><div class="qr"></div><p>スマホのカメラで読み取ると、この部屋に入れます。切れた人は、同じ席に戻れます。</p><button class="btn go" data-close>とじる</button></dialog>
 <dialog id="quit"><h2>ここで抜けますか？</h2><p id="qt"></p><button class="btn go" id="qy">抜ける</button><button class="btn" data-close>つづける</button></dialog>
 <dialog id="rule"><h2>遊びかた</h2><ol>
@@ -318,12 +320,12 @@ for(const k of['pointerdown','touchend','click','keydown'])addEventListener(k,wa
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake();if(snd)document.hidden?snd.A.suspend():snd.A.resume()});
 const sfx=(k,dl=0,...a)=>{if(!snd||!vol.s||document.hidden)return;const go=()=>snd.S[k](snd.A.currentTime+.005+dl/1000,...a);if(snd.A.state==='running')go();else{const t=now();snd.A.resume().then(()=>{if(now()-t<250)go()}).catch(()=>{})}};
 /* ---- feathers ---- */
-const calm=()=>document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches;
+let move=L.get('mo')??1;const calm=()=>document.hidden||!move;
 function feathers(x,y,n,cols,o={}){if(calm())return;const host=o.host||document.body;for(let i=0;i<n;i++){const e=document.createElement('i'),c=cols[i%cols.length],z=(o.z||15)*(.7+Math.random()*.6),d=o.rain?Math.random()*1500:0,a=Math.random()*6.28,k=(o.r||60)*(.4+Math.random()*.8),dx=o.rain?0:Math.cos(a)*k,dy=o.rain?0:Math.sin(a)*k*.7-24,fall=o.rain?innerHeight*(.75+Math.random()*.4):90+Math.random()*90,w=(Math.random()<.5?-1:1)*(14+Math.random()*22),q=Math.random()*360;
   e.className='fe';e.style.cssText=`left:${o.rain?Math.random()*innerWidth:x}px;top:${o.rain?-30:y}px;width:${z}px;height:${z*1.3}px`;e.innerHTML=`<svg viewBox="-7 -9 14 18"><path fill="${c}" d="M0-8C6-3.5 5.4 3.6 0 7.6C-5.4 3.6-6-3.5 0-8Z"/><path stroke="#1c184255" stroke-width="1" d="M0-1V8"/></svg>`;host.append(e);
   const T=(f,u,v,g)=>({transform:`translate(-50%,-50%) translate(${dx+u*w}px,${dy*v+fall*f}px) rotate(${q+g*w*2}deg)`});
   e.animate([{transform:`translate(-50%,-50%) rotate(${q}deg) scale(.4)`,opacity:o.rain?1:0,easing:'cubic-bezier(.1,.8,.4,1)'},{...T(0,0,1,.5),opacity:1,offset:o.rain?.02:.22,easing:'ease-in-out'},{...T(.35,1,1,2),opacity:1,offset:.5,easing:'ease-in-out'},{...T(.7,-.6,1,-1),opacity:1,offset:.78,easing:'ease-in-out'},{...T(1,.8,1,2),opacity:0}],{duration:(o.rain?3200:1500)*(.8+Math.random()*.4),delay:d,fill:'both'}).onfinish=()=>e.remove()}}
-const quake=()=>calm()||$('board').animate([0,-5,4,-2,1,0].map(y=>({transform:`translateY(${y}px)`})),{duration:300,easing:'ease-out'});
+const quake=()=>calm()||matchMedia('(prefers-reduced-motion:reduce)').matches||$('board').animate([0,-5,4,-2,1,0].map(y=>({transform:`translateY(${y}px)`})),{duration:300,easing:'ease-out'});
 /* ---- state ---- s is the whole table; the dealer (host) owns it, everyone else mirrors it */
 let mode=null,s=null,isHost=false,me=null,code=null,lob=null,rm=null,offs=[],acts={},seen={},nextAt=0,pickAt=0,hostSeen=0,sel=null,covered=true,shown='',lastKey='',joining=false,tbl=false,peek=false,tabT=0,linkT=null,beatT=0;
 // tbl: this screen is the shared table (iPad / TV) and holds no cards. pad: this phone only shows its own hand because a table is in the room.
@@ -531,6 +533,7 @@ $('addc').onclick=()=>{addP('c');pub()};$('addl').onclick=()=>{addP('l');pub()};
 $('start').onclick=()=>isHost?go():ask();
 let qv='';const drawQR=()=>{const u=location.href;if(u===qv)return;qv=u;const q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;for(const e of document.querySelectorAll('.qr'))e.innerHTML=`<svg viewBox="-1 -1 ${n+2} ${n+2}" shape-rendering="crispEdges" role="img" aria-label="部屋のQRコード"><path fill="#1c1842" d="${d}"/></svg>`};
 $('fs').hidden=!document.documentElement.requestFullscreen;$('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+{const f=()=>{document.documentElement.classList.toggle('still',!move);$('mo').classList.toggle('r',!move);for(const b of $('mo').children)b.setAttribute('aria-pressed',+b.dataset.v===+move)};f();$('mo').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;move=+v;L.set('mo',move);f()}}
 $('oe').onclick=e=>{const v=+e.target.dataset.v;if(v){s.end=v;pub()}};$('os').onclick=e=>{const v=+e.target.dataset.v;if(v){s.sp=v;pub()}};
 $('pls').addEventListener('input',e=>{const p=P(e.target.dataset.n);if(p){p.n=e.target.value.slice(0,8);save()}});
 $('qy').onclick=()=>{$('quit').close();leave()};
