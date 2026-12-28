@@ -14,8 +14,11 @@ const G_NE = 0.00;
 const G_SO = 0.40;
 const G_RD = 0.60;
 const G_CT = 0.85;
-const F2_RD = G_RD + 3.40; // 4.00 m: North Barn 2F & South House 2F Balcony
-const F2_CT = G_CT + 3.40; // 4.25 m: Central Bakery 2F & West Corner Shop 2F
+const G_SH = 1.20; // Elevated South House pad on the SW hill
+const G_SW = 2.20; // Elevated SW Spawn hill (+1.60 m above Main Street, sloping DOWN into town!)
+const F2_RD = G_RD + 3.40; // 4.00 m: North Market 2F
+const F2_CT = G_CT + 3.40; // 4.25 m: Central Brick Compact 2F & West Corner Shop 2F
+const F2_SH = G_SH + 3.40; // 4.60 m: South House 2F overlooking street & tank
 const T = 0.45, P = Math.PI;
 
 const K = {
@@ -64,14 +67,34 @@ const quantSlope = (y0, y1, t, n = 6) => y0 + (y1 - y0) * Math.round(clamp01(t) 
 
 // Helper for exact west-side height along x <= 12.8 (used identically inside East slope for ZERO seam!)
 function westHeightAt(x, z) {
-  // South House footprint (x = -25.5..-2.5, z = 15.0..31.0) stays flat G_RD = 0.60 m!
-  if (x >= -25.5 && x <= -2.5 && z >= 15.0 && z <= 31.0) return G_RD;
-  // South Courtyard & SW Alley slopes smoothly from G_RD (0.60 m) -> G_SO (0.40 m) starting at z = 31.0 .. 34.0 (or z = 27.0 .. 31.0 outside house)
-  if (z >= 31.0) {
-    if (z >= 34.0) return G_SO;
-    return quantSlope(G_RD, G_SO, (z - 31.0) / 3.0, 4);
+  // 1. SW High Hill & Sloping Road (bottom-left spawn at G_SW = 2.20 m, sloping smoothly DOWN northward into town!)
+  if (z >= 35.0) {
+    if (x <= -24.5) return G_SW;
+    // Smooth east-west transition along south edge from SW Hill (2.20 m) down toward SE (0.40 m)
+    return quantSlope(G_SW, G_SO, (x - (-24.5)) / 24.0, 12);
   }
-  // Central Bakery Courtyard & Complex (including East Bay up to x = 12.8!) flat at G_CT = 0.85 m
+  // SW Sloping Road west of South House (x <= -25.5, z = 14.0 .. 35.0): smooth 21 m downhill ramp 2.20 m -> 0.60 m!
+  if (x <= -25.5 && z >= 14.0) {
+    return quantSlope(G_RD, G_SW, (z - 14.0) / 21.0, 10);
+  }
+  // South House elevated flat pad (x = -25.5 .. -2.5, z = 15.0 .. 31.0) at G_SH = 1.20 m
+  if (x >= -25.5 && x <= -2.5 && z >= 15.0 && z <= 31.0) return G_SH;
+  // Smooth ramp south of South House (z = 31.0 .. 35.0) connecting G_SH (1.20 m) to SW Hill / SE slope
+  if (z > 31.0 && z < 35.0) {
+    const targetS = x <= -24.5 ? G_SW : quantSlope(G_SW, G_SO, (x - (-24.5)) / 24.0, 12);
+    const baseN = x <= -2.5 ? G_SH : quantSlope(G_SH, G_SO, (x - (-2.5)) / 10.0, 6);
+    return quantSlope(baseN, targetS, (z - 31.0) / 4.0, 6);
+  }
+  // Smooth ramp north of South House (x = -25.5 .. -2.5, z = 11.5 .. 15.0): G_RD (0.60 m) -> G_SH (1.20 m)
+  if (x >= -25.5 && x <= -2.5 && z >= 11.5 && z < 15.0) {
+    return quantSlope(G_RD, G_SH, (z - 11.5) / 3.5, 4);
+  }
+  // Smooth ramp east of South House (x = -2.5 .. 7.5, z = 15.0 .. 31.0): G_SH (1.20 m) -> G_SO (0.40 m)
+  if (x > -2.5 && x <= 7.5 && z >= 15.0 && z <= 31.0) {
+    return quantSlope(G_SH, G_SO, (x - (-2.5)) / 10.0, 6);
+  }
+  if (x > 7.5 && z >= 16.0) return G_SO;
+  // Central Brick Courtyard & Complex (including East Bay up to x = 12.8!) flat at G_CT = 0.85 m
   if (x >= -8.5 && x <= 12.8 && z >= -15.5 && z <= 16.0) {
     if (x >= -6.5 && z >= -13.5 && z <= 14.5) return G_CT;
     const tx = clamp01((x - (-8.5)) / 2.0);
@@ -421,66 +444,73 @@ function build(h) {
   }
 
   // =========================================================================
-  // BUILDING 2 (CENTRAL): 2F BRICK HOUSE COMPOUND BEHIND COURTYARD WALL (1:02, 1:30, 1:38, 1:44-1:53)
-  // Strictly video-verified: NORTH wall & EAST wall facing street/alley are 100% SOLID (ZERO doors!).
-  // Entered ONLY via West Courtyard (through NW open stone archway or SW stone-pillared gateway) + South exit!
-  // 2F has 1 wide open double-pane overlook window facing West onto Tank & Main Street (1:50)!
+  // BUILDING 2 (CENTRAL): HUGE EXTERIOR COMPOUND — ONLY COMPACT NW 2F CORNER IS ENTERABLE!
+  // ~75% of the huge central-right footprint (East mass, Center-East wing, South-West wing) is SOLID / UNENTERABLE!
+  // Players enter ONLY the compact NW 2-story corner (x=-3.4..3.2, z=-13.5..-1.5) via West Courtyard,
+  // climb the indoor stairs to the compact 2F room, and overlook Mid Street/Tank (West window) & Courtyard (South window).
   // =========================================================================
   {
-    const x0 = -3.4, x1 = 11.0, z0 = -13.5, zM = 1.5, zS = 10.5, z1 = 14.5, y1 = G_CT, y2 = F2_CT, H1 = 3.4, H2 = 3.4;
-    // Block A (North 2F Brick House): North & East walls 100% SOLID (1:30/1:38/1:42)! West porch door ONLY!
-    wall(0, z0, x0, x1, y1, H1, K.roof2, [], K.wood);
-    wall(1, x0, z0, zM, y1, H1, K.roof2, [[-9.8, -6.6, 0, 2.7]], K.wood);
-    wall(1, x1 - T, z0, -6.0, y1, H1, K.roof2, [], K.wood);
-    // East Bay: 100% SOLID brick wall facing East alley (1:38)
+    const x0 = -3.4, xIn = 3.2, x1 = 11.0, z0 = -13.5, zIn = -1.5, zM = 1.5, zS = 10.5, z1 = 14.5;
+    const y1 = G_CT, y2 = F2_CT, H1 = 3.4, H2 = 3.4;
+
+    // 1. COMPACT ENTERABLE NW 2F CORNER (x = -3.4 .. 3.2, z = -13.5 .. -1.5 — 6.6 m x 12.0 m)
+    // 1F: North & East walls SOLID; West Courtyard door (-9.8..-6.6) & South Courtyard door (-2.2..0.4)!
+    wall(0, z0, x0, xIn, y1, H1, K.roof2, [], K.wood);
+    wall(1, x0, z0, zIn, y1, H1, K.roof2, [[-9.8, -6.6, 0, 2.7]], K.wood);
+    wall(0, zIn - T, x0, xIn, y1, H1, K.roof2, [[-2.2, .4, 0, 2.7]], K.wood);
+    wall(1, xIn - T, z0, zIn, y1, H1, K.roof2, [], K.wood);
+
+    // 2F Floor Slab + Compact Indoor Staircase (along east interior wall x=0.6..2.7, z=-11.6..-5.0 rising z-) + FULL GUARDRAIL
+    b(x0, y2 - .26, z0, 4.0, .26, zIn - z0, K.wood2, seg);
+    b(x0 + 4.0, y2 - .26, z0, xIn - (x0 + 4.0), .26, 1.9, K.wood2, seg);
+    b(x0 + 4.0, y2 - .26, -5.0, xIn - (x0 + 4.0), .26, zIn - (-5.0), K.wood2, seg);
+    guardRail(x0 + 3.85, y2, -11.6, .22, 6.8);
+    stair(.6, -11.6, 2.1, 'z-', y1, y2, 11, .60);
+
+    // 2F Walls: 1 wide West overlook window (facing Mid Street, Red Car, Tank & West Shop 2F) + 1 South overlook window (facing Courtyard & South House 2F)
+    wall(0, z0, x0, xIn, y2, H2, K.roof2, [], K.wood);
+    wall(1, x0, z0, zIn, y2, H2, K.roof2, [[-10.5, -6.8, .95, 2.45]], K.wood);
+    wall(0, zIn - T, x0, xIn, y2, H2, K.roof2, [[-2.2, .8, .95, 2.4]], K.wood);
+    wall(1, xIn - T, z0, zIn, y2, H2, K.roof2, [], K.wood);
+
+    // 2. HUGE UNENTERABLE SOLID BUILDING MASSES (~75% of the central-right footprint!)
+    // East 2-story solid brick block (x = 3.2 .. 11.0, z = -13.5 .. 1.5) + East bay (10.55..12.8)
+    b(xIn, 0, z0, x1 - xIn, y2 + H2, zM - z0, K.roof2, seg);
+    b(x0, 0, zIn, xIn - x0, y2 + H2, zM - zIn, K.roof2, seg);
     b(10.55, 0, -6.0, 2.25, y1 + H1, 7.5, K.roof2, seg);
-    wall(0, zM - T, x0, 2.5, y1, H1, K.roof2, [[-1.5, 1.5, 0, 2.7]], K.wood);
-    wall(0, zM - T, 2.5, 9.5, y1, H1, K.plaster2, [[4.0, 7.2, 0, 2.7]], K.wood);
+    // Decorative closed dark windows on solid exterior walls
+    for (const wz of [-10.0, -4.0]) nb(x1 + .02, y2 + 1.1, wz, .08, 1.3, 1.8, K.dk);
+    for (const wx of [4.8, 8.0]) nb(wx, y2 + 1.1, z0 - .06, 1.8, 1.3, .08, K.dk);
+    // Recessed Center-East Wing (x = 2.5 .. 9.5, z = 1.5 .. 10.5): 100% SOLID / UNENTERABLE
+    b(2.5, 0, zM, 7.0, y1 + H1, zS - zM, K.roof2, seg);
+    nb(2.44, y1 + 1.0, 5.0, .08, 1.4, 2.2, K.dk);
+    // South-West Wing (x = -3.4 .. 9.5, z = 10.5 .. 14.5): 100% SOLID / UNENTERABLE
+    b(x0, 0, zS, 12.9, y1 + H1, z1 - zS, K.roof2, seg);
+    nb(1.5, y1 + 1.0, z1 + .02, 2.4, 1.4, .08, K.dk);
 
-    // Block B (Recessed Center-East Wing): East wall SOLID (1:38), West courtyard doorway ONLY!
-    wall(1, 2.5, zM, zS, y1, H1, K.roof2, [[4.5, 7.5, 0, 2.7]], K.wood);
-    wall(1, 9.05, zM, z1, y1, H1, K.roof2, [], K.wood);
-
-    // Block C (South-West Wing): courtyard door + South exit door
-    wall(0, zS, x0, 2.5, y1, H1, K.roof2, [[-1.5, 1.5, 0, 2.7]], K.wood);
-    wall(1, x0, zS, z1, y1, H1, K.roof2, [], K.wood);
-    wall(0, z1 - T, x0, 9.5, y1, H1, K.roof2, [[1.5, 4.8, 0, 2.7]], K.wood);
-
-    // 2F Floor Slab + Indoor Wooden Staircase (1:46/1:48) + FULL-LENGTH GUARDRAIL
-    b(x0, y2 - .26, z0, 11.0, .26, 15.0, K.wood2, seg);
-    b(7.6, y2 - .26, z0, 3.4, .26, 6.9, K.wood2, seg);
-    guardRail(7.6, y2, -6.6, .22, 8.1);
-    stair(7.8, -6.6, 2.1, 'z-', y1, y2, 11, .60);
-
-    // 2F Brick House Walls: 1 wide open overlook window on West (1:50) + 2 small dark upper windows (0:58); North & East SOLID!
-    wall(0, z0, x0, x1, y2, H2, K.roof2, [], K.wood);
-    wall(0, zM - T, x0, x1, y2, H2, K.roof2, [[-1.5, 1.8, .95, 2.4]], K.wood);
-    wall(1, x0, z0, zM, y2, H2, K.roof2, [[-10.2, -6.2, .95, 2.45], [-3.2, -1.6, 1.1, 2.2]], K.wood);
-    wall(1, x1 - T, z0, zM, y2, H2, K.roof2, [], K.wood);
-
-    pitchedRoof(x0, z0, x1 - x0, 15.0, y2 + H2, K.stoneDk, K.wood2, 'z', 4);
+    pitchedRoof(x0, z0, x1 - x0, zM - z0, y2 + H2, K.stoneDk, K.wood2, 'z', 4);
     pitchedRoof(10.55, -6.0, 2.25, 7.5, y1 + H1, K.stoneDk, K.wood2, 'z', 2, 0);
-    pitchedRoof(2.5, zM, 7.0, 9.0, y1 + H1, K.stoneDk, K.wood2, 'z', 3, 0);
-    pitchedRoof(x0, zS, 12.9, 4.0, y1 + H1, K.stoneDk, K.wood2, 'x', 2, 0);
+    pitchedRoof(2.5, zM, 7.0, zS - zM, y1 + H1, K.stoneDk, K.wood2, 'z', 3, 0);
+    pitchedRoof(x0, zS, 12.9, z1 - zS, y1 + H1, K.stoneDk, K.wood2, 'x', 2, 0);
 
-    // Courtyard Enclosure Wall: SOLID north wall (1:30), NW OPEN STONE ARCHWAY (z=-10.2..-7.0, 1:02/1:30/1:53),
-    // SOLID wrought-iron-topped west wall, & SW OPEN STONE-PILLARED GATEWAY (z=9.7, 1:42/1:52)!
-    stoneWall(-7.2, -14.8, 16.0, .55, 1.6, K.stone, K.stone2, G_CT, true);   // Continuous north courtyard wall (no fake north door!)
-    stoneWall(-7.2, -14.8, .55, 4.6, 1.6, K.stone, K.stone2, G_CT, true);    // West wall north of stone archway
-    nb(-7.25, G_CT + 2.6, -10.4, .65, .55, 3.6, K.stone2);                   // Stone archway lintel (1:02/1:30/1:53)!
-    stoneWall(-7.2, -7.0, .55, 16.7, 1.6, K.stone, K.stone2, G_CT, true);    // West wall south of archway
-    stoneWall(-7.2, 9.7, 1.4, .55, 1.6, K.stone, K.stone2, G_CT, true);      // SW wall leaving 2.4m open gateway (-5.8..-3.4, 1:42/1:52)!
-    // Small unenterable stone outhouse shed inside courtyard (closed dark wooden door, 1:53!)
+    // Courtyard Enclosure Wall: SOLID north wall, NW OPEN STONE ARCHWAY WITH GROUNDED PILLARS (z=-10.2..-7.0),
+    // SOLID wrought-iron-topped west wall, & SW OPEN STONE-PILLARED GATEWAY (z=9.7)!
+    stoneWall(-7.2, -14.8, 16.0, .55, 1.6, K.stone, K.stone2, G_CT, true);
+    stoneWall(-7.2, -14.8, .55, 4.4, 1.6, K.stone, K.stone2, G_CT, true);
+    // Grounded stone archway pillars supporting the lintel (ZERO floating masonry!)
+    b(-7.25, 0, -10.6, .65, G_CT + 3.15, .6, K.stone2, seg);
+    b(-7.25, 0, -7.0, .65, G_CT + 3.15, .6, K.stone2, seg);
+    nb(-7.25, G_CT + 2.6, -10.6, .65, .55, 4.2, K.stone2);
+    stoneWall(-7.2, -6.4, .55, 16.1, 1.6, K.stone, K.stone2, G_CT, true);
+    stoneWall(-7.2, 9.7, 1.4, .55, 1.6, K.stone, K.stone2, G_CT, true);
+    // Small unenterable stone outhouse shed inside courtyard
     crate(-6.6, -2.0, 2.6, 4.6, 2.2, K.stone, K.stone2, G_CT);
     nb(-4.02, G_CT, -.5, .08, 1.85, 1.2, K.wood2);
     stoneWall(-3.4, 14.5, .9, .5, 1.8, K.stone, K.stone2, G_RD);
 
-    for (const lz of [-9.5, -3.5]) { light(3.2, y1 + H1 - .2, lz, 2.0, .35, 6.0); light(.2, y2 + H2 - .2, lz, 2.8, .4, 9.5); }
-    light(4.5, y2 + H2 - .2, -6.5, 2.4, .4, 8.5);
-    light(5.8, y1 + H1 - .2, 6.0, 1.8, .35, 5.5);
-    light(2.5, y1 + H1 - .2, 12.5, 1.8, .35, 5.5);
-    crate(1.2, -8.2, 2.8, 1.1, 1.1, K.wood, K.wood2, y1);
-    crate(4.5, 6.0, 2.2, 1.2, 1.1, K.wood, K.wood2, y1);
+    light(-.5, y1 + H1 - .2, -7.5, 1.8, .35, 6.0);
+    light(-.5, y2 + H2 - .2, -7.5, 2.4, .4, 9.0);
+    crate(-.8, -5.0, 1.8, 1.0, 1.05, K.wood, K.wood2, y1);
   }
 
   // =========================================================================
@@ -503,11 +533,11 @@ function build(h) {
     guardRail(x0, y2, -.4, 2.8, .22);
     stair(-23.4, -7.0, 2.0, 'z-', y1, y2, 11, .60);
 
-    // 2F walls: 1 East open overlook window (0:19) + 1 West open window (0:43); North & South SOLID!
-    wall(0, z0, x0, x1, y2, H2, K.plaster, [], K.wood);
+    // 2F walls: East window (duels Central 2F & Mid Street), North window (overlooks Tank & Statue), West window (West Yard); South SOLID!
+    wall(0, z0, x0, x1, y2, H2, K.plaster, [[-21.5, -18.2, .95, 2.4]], K.wood);
     wall(0, z1 - T, x0, x1, y2, H2, K.plaster, [], K.wood);
-    wall(1, x0, z0, z1, y2, H2, K.plaster, [[1.0, 4.2, .95, 2.4]], K.wood); // Real West 2F open window (0:43)!
-    wall(1, x1 - T, z0, z1, y2, H2, K.plaster, [[-6.5, -3.2, .95, 2.4]], K.wood); // Real East 2F open window (0:19)!
+    wall(1, x0, z0, z1, y2, H2, K.plaster, [[1.0, 4.2, .95, 2.4]], K.wood);
+    wall(1, x1 - T, z0, z1, y2, H2, K.plaster, [[-6.5, -3.2, .95, 2.4]], K.wood);
     pitchedRoof(x0, z0, x1 - x0, z1 - z0, y2 + H2, K.roof, K.wood2, 'z', 3);
 
     // West 1F Wing: ONLY West yard doorway (0:43), North & South walls 100% SOLID!
@@ -533,20 +563,20 @@ function build(h) {
   // Only 1 North door + 1 South backyard door on the enterable 2F center block + 2F overlook window!
   // =========================================================================
   {
-    const y1 = G_RD, y2 = F2_RD, H1 = 3.4, H2 = 3.4;
+    const y1 = G_SH, y2 = F2_SH, H1 = 3.4, H2 = 3.4;
     // Enterable Center 2F Block (x = -23.5 .. -10.5, z = 16.5 .. 23.5): ONLY North door & South backyard door!
     wall(0, 16.5, -23.5, -10.5, y1, H1, K.plaster, [[-19.5, -16.5, 0, 2.7]], K.wood);
     wall(1, -23.5, 16.5, 23.5, y1, H1, K.plaster, [], K.wood);
     wall(1, -10.95, 16.5, 23.5, y1, H1, K.plaster, [], K.wood);
     wall(0, 23.05, -23.5, -10.5, y1, H1, K.plaster, [[-15.2, -12.2, 0, 2.7]], K.wood);
 
-    // SW Wing (x = -25.5 .. -16.0, z = 23.5 .. 31.0): 100% SOLID / UNENTERABLE (0:51/0:58 closed gray gabled wing!)
+    // SW Wing (x = -25.5 .. -16.0, z = 23.5 .. 31.0): 100% SOLID / UNENTERABLE
     b(-25.5, 0, 23.5, 9.5, y1 + H1, 7.5, K.plaster2, seg);
     for (const wx of [-23.0, -19.0]) nb(wx, y1 + 1.0, 31.02, 1.8, 1.3, .08, K.glass);
 
-    // East Wing (x = -10.5 .. -2.5, z = 15.0 .. 27.0): 100% SOLID / UNENTERABLE (0:51/0:58 closed white door & arched windows!)
+    // East Wing (x = -10.5 .. -2.5, z = 15.0 .. 27.0): 100% SOLID / UNENTERABLE
     b(-10.5, 0, 15.0, 8.0, y1 + H1, 12.0, K.plaster2, seg);
-    nb(-7.2, y1, 14.94, 1.8, 2.4, .08, K.whiteRail); // Closed white door (0:51/0:58)!
+    nb(-7.2, y1, 14.94, 1.8, 2.4, .08, K.whiteRail);
     for (const wx of [-9.5, -4.8]) nb(wx, y1 + 1.0, 14.94, 1.4, 1.3, .08, K.glass);
 
     // 2F Floor Slab + FULL-LENGTH GUARDRAIL
@@ -555,10 +585,10 @@ function build(h) {
     guardRail(-23.5, y2, 20.6, 7.9, .22);
     stair(-22.2, 20.8, 2.1, 'x+', y1, y2, 11, .60);
 
-    // 2F Walls: 1 wide North overlook window (overlooking Blue Van, Street & Tank!) + South window (NO fake balcony!)
+    // 2F Walls: Wide North overlook window (Main Street/Tank/North Market 2F) + West window (SW hill road) + South window
     wall(0, 16.5, -23.5, -10.5, y2, H2, K.plaster2, [[-19.5, -14.8, .95, 2.45]], K.wood);
     wall(0, 23.05, -23.5, -10.5, y2, H2, K.plaster2, [[-19.0, -15.5, .95, 2.4]], K.wood);
-    wall(1, -23.5, 16.5, 23.5, y2, H2, K.plaster2, [], K.wood);
+    wall(1, -23.5, 16.5, 23.5, y2, H2, K.plaster2, [[18.0, 21.0, .95, 2.4]], K.wood);
     wall(1, -10.95, 16.5, 23.5, y2, H2, K.plaster2, [], K.wood);
 
     pitchedRoof(-23.5, 16.5, 13.0, 7.0, y2 + H2, K.roof, K.wood2, 'x', 3);
@@ -645,9 +675,9 @@ function build(h) {
     // Large Stepped Diagonal SW Blue Delivery Truck (shifted 2 m east to exact minimap position!)
     diagTruck(-25.8, 10.6);
 
-    // SW Back Alley Trailer along West side (exact minimap 2.0 x 6.0 m prop — cuts 54.5 m West alley sniper line!)
+    // SW Back Alley Trailer along West side (grounded cleanly on the SW slope!)
     car(-33.4, 18.0, 1, K.slateVan, true);
-    crate(-34.8, 15.0, 2.4, 1.6, 1.4, K.wood, K.wood2, G_RD);
+    crate(-34.8, 15.0, 2.4, 1.6, 1.4, K.wood, K.wood2);
 
     // Compact Car West of East Warehouse (100% clear of Building 5 south door z=-8.5..-5.0!)
     car(18.0, -13.5, 1, K.metal2, false);
@@ -704,11 +734,11 @@ export default {
   name: '石畳の宿場町',
   sub: '4棟の2階建て切妻建築と石畳の中央通り・牧草地が交差する欧州山間の交易集落',
   BX, BZ, build, view: [36, 56, 36], tile: 1,
-  levels: [G_NE, G_SO, G_RD, G_CT, F2_RD, F2_CT], main: 2, levelNames: ['北東農地', '南路地', '中央通り', '中庭', '2階(北/南)', '2階(中央/西)'],
+  levels: [G_NE, G_SO, G_RD, G_CT, G_SH, G_SW, F2_RD, F2_CT, F2_SH], main: 2, levelNames: ['北東農地', '南東路地', '中央通り', '中庭', '南高台', '南西坂上', '2階(北)', '2階(中央/西)', '2階(南)'],
   camps: [
     camp('北東・牧草地', 18.0, -42.5, G_NE, P, 1.3, 1.5, false),
     camp('北西・倉庫裏庭', -13.8, -33.0, G_RD, P / 2, 1.4, 1.4, true),
-    camp('南西・裏路地奥', -30.5, 42.0, G_SO, 0, 1.4, 1.6, false),
+    camp('南西・坂上路地', -30.5, 42.0, G_SW, 0, 1.4, 1.6, false),
     camp('南東・整備所横', 31.5, 14.8, G_SO, -P / 2, 1.3, 1.2, true)
   ],
   start: [0, 2],
@@ -717,7 +747,7 @@ export default {
   flags: [
     { n: 'A', x: 17.5, z: -34.0, y: G_NE },
     { n: 'B', x: -11.5, z: -6.0, y: G_RD },
-    { n: 'C', x: -18.5, z: 32.5, y: G_SO }
+    { n: 'C', x: -18.5, z: 32.5, y: hAt(-18.5, 32.5) }
   ],
   sites: [
     { n: 'A', x: 18.5, z: 5.5, y: G_SO },
