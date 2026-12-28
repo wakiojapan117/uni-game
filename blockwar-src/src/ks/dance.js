@@ -1,8 +1,8 @@
 // dance.js — kind 6 full-length dance (27.2s synced to BGM6, 28-element T array in degrees)
 // Deterministic function of elapsed seconds t (0..27.2s); no per-frame allocations, no randomness.
 
-export const DANCE6_MS = 28500;
-const SYNC_OFFSET = 0.90; // matches BGM6 beat drop (delayed by 1 extra step)
+export const DANCE6_MS = 28000;
+const SYNC_OFFSET = 0.45; // matches extracted BGM6 lead-in so beat drop hits right on part1 start
 
 const sin = Math.sin, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, u) => a + (b - a) * u;
