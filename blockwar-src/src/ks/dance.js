@@ -1,8 +1,8 @@
 // dance.js — kind 6 full-length dance (27.2s synced to BGM6, 28-element T array in degrees)
 // Deterministic function of elapsed seconds t (0..27.2s); no per-frame allocations, no randomness.
 
-export const DANCE6_MS = 28000;
-const SYNC_OFFSET = 0.45; // matches extracted BGM6 lead-in so beat drop hits right on part1 start
+export const DANCE6_MS = 28500;
+const SYNC_OFFSET = 0.90; // matches BGM6 beat drop (delayed by 1 extra step)
 
 const sin = Math.sin, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, u) => a + (b - a) * u;
@@ -41,8 +41,7 @@ function part1(p, t) {
   zero(p);
   armsHead(p);
   const lt = t - 1.38, dur = 0.4615, idx = Math.floor(lt / dur), u = (lt % dur) / dur;
-  const pattern = [1, -1, -1, 1, 1, -1, -1, 1];
-  const dir = pattern[idx % 8];
+  const dir = idx % 2 === 0 ? -1 : 1; // alternate left, right, left, right
   const out = sin(clamp(u / 0.5, 0, 1) * Math.PI);
   const cross = sin(clamp((u - 0.45) / 0.55, 0, 1) * Math.PI);
 
@@ -239,7 +238,8 @@ function part11(p, t) {
   const lt = t - 24.55;
   const u = ez(lt / 0.75); // 24.55..25.30s into freeze, then hold cleanly until end
 
-  p[0] = lerp(540, 720, u);
+  // Keep yaw at 540 deg: inverting X by 170 deg flips the face to look straight toward front (-z)
+  p[0] = 540;
   p[1] = u * 170;
   p[2] = u * 26;
   p[8] = u * 12;
