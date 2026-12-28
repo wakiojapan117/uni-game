@@ -24,8 +24,8 @@ const icon=(n,c)=>`<svg viewBox="0 0 100 100" fill="currentColor" style="color:$
 /* 音：冷たく短い和音。低い音は使わない */
 let ac,mute=false;
 const N={select:[[880],.12,.05],play:[[587,880],.3,.06],good:[[659,880,1175],.5,.05],bad:[[392,466],.4,.05],win:[[587,740,880,1175],1.1,.05],turn:[[740],.18,.03]};
-function sfx(k){if(mute||window.SEA_AUTO)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();if(ac.state=='suspended')ac.resume();const [f,d,v]=N[k]||N.select;
-f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(k=='win'?.12:.03);o.type='sine';o.frequency.value=h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)})}catch(e){}}
+function sfx(k){if(mute||window.SEA_AUTO)return;if(!cur)return HOME.sfx(k);const vo=HOME.vol;if(!vo)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();if(ac.state=='suspended')ac.resume();const [f,d,v]=N[k]||N.select;
+f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(k=='win'?.12:.03);o.type='sine';o.frequency.value=h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*vo,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)})}catch(e){}}
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)],shuffle=a=>{a=a.slice();for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 /* CPU の名前と印 */
@@ -41,7 +41,7 @@ function close(){if(cur){cur.dead=true;cur.timers.forEach(clearTimeout);cur.offs
    game={gid,id,opts:{n,cpu,lv,...},seed,seats:[{uid,name} または null(CPU)],bot:{},log:[]} */
 function open(def,opts={},game){
 if(!game){const t=opts.n||total(def,1),o={lv:2,...opts,n:t};game={gid:'solo',id:def.id,opts:o,seed:Math.random()*2**32>>>0,seats:Array.from({length:t},(_,i)=>i||def.noCpu&&i?null:{uid:'me',name:'あなた'}),bot:{},log:[]}}
-close();SEA.last=null;document.getElementById('sea').className='dive';
+close();SEA.last=null;HOME.hide();document.getElementById('sea').className='dive';
 const net=game.gid!='solo',uid=net?NET.uid:'me',me=game.seats.findIndex(x=>x&&x.uid==uid);
 const a=app();a.innerHTML=`<div class="bar"><button data-b aria-label="一覧へ戻る">‹</button><b>${def.name}</b><button data-h aria-label="遊び方">?</button></div><div class="stage"></div>`;
 const got=new Map,cnt={},pend=[],used=new Set,start=game.log.length;let ff=start>0,pn=0,gn=0,read=0;
@@ -88,7 +88,7 @@ function banner(){if(!net||c.auto||c.dead)return;let h='';
 a.querySelector('[data-b]').onclick=()=>{if(!net)return home();const v=el('<div class="veil"><div class="sheet"><h3>ゲームをやめますか</h3><p style="text-align:center">全員の画面が一覧に戻ります。部屋はそのままです。</p><div class="row"><button class="btn sub" data-x>つづける</button><button class="btn" data-a>やめる</button></div></div></div>');v.querySelector('[data-x]').onclick=()=>v.remove();v.querySelector('[data-a]').onclick=()=>{v.remove();NET.send({t:'home'})};document.body.append(v)};
 a.querySelector('[data-h]').onclick=()=>help(def);c.sync();if(net){const t=setInterval(()=>{if(NET.live){sync();kick();if(out.length)flush()}},1500);c.offs.push(()=>clearInterval(t))}
 Promise.resolve().then(()=>def.start(c)).catch(oops)}
-function help(d){const v=el(`<div class="veil"><div class="sheet"><h3>${d.name}</h3><ul>${d.rules.map(r=>`<li>${r}</li>`).join('')}</ul><button class="btn" style="width:100%">とじる</button></div></div>`);v.querySelector('.btn').onclick=()=>v.remove();v.onclick=e=>{if(e.target==v)v.remove()};document.body.append(v)}
+function help(d){const v=el(`<div class="veil"><div class="sheet"><h3>${d.name}</h3><ul>${d.rules.map(r=>`<li>${r}</li>`).join('')}</ul><button class="btn" style="width:100%">とじる</button></div></div>`);v.querySelector('.btn').before(HOME.vols());v.querySelector('.btn').onclick=()=>v.remove();v.onclick=e=>{if(e.target==v)v.remove()};document.body.append(v)}
 /* 人数：def.min〜def.max（合計）、def.ok(合計) で使えない人数をはじく、def.total は1台で遊ぶ時のふつうの合計 */
 const heads=()=>online()?NET.roster.filter(p=>p.on).length:1;
 const cpus=(d,h)=>d.noCpu?[0]:Array.from({length:(d.max||4)-h+1},(_,c)=>c).filter(c=>h+c>=(d.min||2)&&(!d.ok||d.ok(h+c)));
@@ -100,34 +100,34 @@ function go(d,opts){const p=NET.roster.filter(p=>p.on),h=p.length,l=cpus(d,h);if
 function pre(d){document.querySelectorAll('.veil').forEach(e=>e.remove());sfx('select');const h=heads(),net=online(),o={},was=mem('o_'+d.id)||{},cl=cpus(d,h);
 const os=[...(d.noCpu||cl.length<2?[]:[{key:'cpu',label:net?`CPUの人数（ともだち${h}人と一緒に）`:'CPUの人数',choices:cl.map(c=>[c,c?c+'人':'なし']),def:total(d,h)-h}]),...(d.noCpu||cl.length==1&&!cl[0]?[]:[{key:'lv',label:'CPUの強さ',choices:LV,def:2}]),...(d.options||[]).filter(x=>!x.when||x.when==(net?'online':'offline'))];
 os.forEach(x=>{const v=was[x.key];o[x.key]=x.choices.some(z=>z[0]===v)?v:x.def??x.choices[0][0]});
-const v=el(`<div class="veil"><div class="sheet"><div style="width:72px;margin:0 auto 4px">${icon(d.icon,d.color)}</div><h3>${d.name}</h3>${os.map(x=>`<div class="opt" data-o="${x.key}"><span>${x.label}</span><div class="seg" data-k="${x.key}">${x.choices.map(([val,t],i)=>`<button data-i="${i}" class="${val===o[x.key]?'on':''}">${t}</button>`).join('')}</div></div>`).join('')}<ul>${d.rules.map(r=>`<li>${r}</li>`).join('')}</ul><div class="row"><button class="btn sub" data-x>もどる</button><button class="btn" data-a>はじめる</button></div></div></div>`);
+const v=el(`<div class="veil"><div class="sheet"><div style="width:84px;margin:0 auto 4px">${HOME.mark(d.id)}</div><h3>${d.name}</h3>${os.map(x=>`<div class="opt" data-o="${x.key}"><span>${x.label}</span><div class="seg" data-k="${x.key}">${x.choices.map(([val,t],i)=>`<button data-i="${i}" class="${val===o[x.key]?'on':''}">${t}</button>`).join('')}</div></div>`).join('')}<ul>${d.rules.map(r=>`<li>${r}</li>`).join('')}</ul><div class="row"><button class="btn sub" data-x>もどる</button><button class="btn" data-a>はじめる</button></div></div></div>`);
 const lvs=()=>{const e=v.querySelector('[data-o=lv]');if(e)e.style.display=o.cpu===0||o.vs=='two'?'none':''};lvs();
 v.querySelectorAll('.seg').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z==b));const x=os.find(z=>z.key==s.dataset.k);o[x.key]=x.choices[b.dataset.i][0];sfx('select');lvs()});
 v.querySelector('[data-x]').onclick=()=>v.remove();v.querySelector('[data-a]').onclick=()=>{sfx('play');v.remove();mem('o_'+d.id,o);if(online())go(d,o);else open(d,{...o,n:d.noCpu?1:1+(o.cpu??cl[0]??0)})};document.body.append(v)}
 /* ---- 部屋 ---- */
 const PUB='https://wakiojapan117.github.io/uni-game/boardgame/',canNet=()=>!!(N$()&&(window.SEA_FAKE||window.Peer&&window.RTCPeerConnection&&!/claude/.test(location.hostname)));
 const sheet=h=>{const v=el(`<div class="veil"><div class="sheet">${h}</div></div>`);document.body.append(v);return v};
-function roomPanel(){if(!online())return `<div class="room"><button class="btn" data-r="open">ともだちと遊ぶ</button></div>`;
-const r=NET.roster;return `<div class="room in"><div><small>部屋の番号</small><strong>${NET.code}</strong></div><div class="who">${r.map((p,i)=>`<span class="${p.on?'':'off'}"><i>${icon(CPU[i%8].icon,'#34235f')}</i>${esc(p.name)}${p.uid==NET.uid?'（自分）':''}</span>`).join('')}${NET.live?'':'<span>つなぎ直しています…</span>'}</div><div class="row"><button class="btn sub" data-r="link">リンクを送る</button><button class="btn sub" data-r="leave">部屋を出る</button></div></div>`}
+// 入口の丸いボタン。つながっている時は人数を出し、押すと部屋の窓が開く
+function roomPanel(){const o=online(),n=o?heads():0;return `<div class="room"><button class="rb${o?' on':''}" data-r="${o?'info':'open'}">${HOME.FR}<span>${!o?'ともだちと遊ぶ':!NET.live?'つなぎ直しています…':n>1?n+'人でつながっています':'ともだちを待っています'}</span></button></div>`}
+function roomInfo(){document.querySelectorAll('.veil').forEach(e=>e.remove());const v=sheet('<div data-ri></div>');v.onclick=e=>{if(e.target==v)return v.remove();const r=e.target.closest('[data-r]');if(r)act(r)};roomFill()}
+function roomFill(){const e=document.querySelector('[data-ri]');if(!e)return;if(!online())return e.closest('.veil').remove();const r=NET.roster,n=heads();
+e.innerHTML=`<h3>${n>1?n+'人でつながっています':'この番号をともだちに'}</h3><div class="code" role="img" aria-label="番号 ${NET.code}">${[...NET.code].map(c=>`<i>${c}</i>`).join('')}</div>${n>1?'':'<p style="text-align:center">ともだちが「部屋に入る」でこの番号を入れると、つながります</p>'}<div class="who">${r.map((p,i)=>`<span class="${p.on?'':'off'}${p.uid==NET.uid?' me':''}"><i>${icon(CPU[i%8].icon,'#34235f')}</i>${esc(p.name)}</span>`).join('')}</div><div style="display:grid;gap:8px"><button class="btn" data-r="close">ゲームを選ぶ</button><button class="btn sub" data-r="link">リンクを送る</button><button class="btn sub" data-r="leave">部屋を出る</button></div>`}
+function act(r){const k=r.dataset.r;if(k=='open')roomOpen();else if(k=='info'){sfx('select');roomInfo()}else if(k=='close'){sfx('select');r.closest('.veil').remove()}else if(k=='leave'){NET.leave();home()}
+else{const u=location.href.split('#')[0]+'#room-'+NET.code;(navigator.share&&/iPhone|iPad|Android/.test(navigator.userAgent)?navigator.share({url:u,title:'ボードゲームアリーナ'}):navigator.clipboard.writeText(u).then(()=>{r.textContent='コピーしました'})).catch(()=>{})}}
 function roomOpen(code=''){sfx('select');
 if(!canNet()){const v=sheet(`<h3>ともだちと遊ぶ</h3><p>ともだちとの対戦は、公開版のページで遊べます。</p><p><a href="${PUB}" target="_blank" rel="noopener">公開版をひらく</a></p><button class="btn sub" style="width:100%" data-x>とじる</button>`);v.querySelector('[data-x]').onclick=()=>v.remove();return}
 const v=sheet(`<h3>ともだちと遊ぶ</h3><label class="fld">あなたの名前（6文字まで）<input id="bg-name" maxlength="6" autocomplete="off" value="${esc(mem('name')||'')}" placeholder="なまえ"></label><button class="btn" style="width:100%" data-m>部屋を作る</button><p class="or">または</p><label class="fld">部屋の番号（4けた）<input id="bg-code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" value="${code}" placeholder="0000"></label><button class="btn" style="width:100%" data-j>部屋に入る</button><p class="err" aria-live="polite"></p><div class="row"><button class="btn sub" data-x>とじる</button></div>`);
 const q=x=>v.querySelector(x),err=q('.err'),name=()=>{const n=q('#bg-name').value.trim().slice(0,6)||'ともだち';mem('name',n);return n},busy=t=>{err.textContent=t;v.querySelectorAll('.btn[data-m],.btn[data-j]').forEach(b=>b.disabled=!!t)};
 q('[data-x]').onclick=()=>{if(!NET.live)NET.leave();v.remove()};
-q('[data-m]').onclick=async()=>{busy('部屋を作っています…');const c=await NET.create(name());if(!v.isConnected)return;busy('');if(c){v.remove();home()}else err.textContent='部屋を作れませんでした。電波を確かめて、もう一度押してください'};
+q('[data-m]').onclick=async()=>{busy('部屋を作っています…');const c=await NET.create(name());if(!v.isConnected)return;busy('');if(c){v.remove();home();roomInfo()}else err.textContent='部屋を作れませんでした。電波を確かめて、もう一度押してください'};
 q('[data-j]').onclick=async()=>{const k=q('#bg-code').value.replace(/[０-９]/g,x=>String.fromCharCode(x.charCodeAt(0)-65248)).trim();if(!/^\d{4}$/.test(k)){err.textContent='4けたの数字を入れてください';return}busy('さがしています…');const r=await NET.join(k,name());if(!v.isConnected)return;busy('');if(r===true){v.remove();if(!NET.game)home()}else err.textContent=r=='none'?'その番号の部屋が見つかりません':'つながりませんでした。Wi-Fiに替えると直ることがあります'}}
 function onNet(ev){const g=NET.game;
 if(ev=='full'){home();sheet('<h3>部屋がいっぱいです</h3><p>8人まで入れます。</p>').onclick=e=>e.currentTarget.remove();return}
 if(ev=='game'||ev=='replay'){if(g){const d=G.find(d=>d.id==g.id);if(d&&g.seats.some(x=>x&&x.uid==NET.uid))open(d,g.opts,g);else home()}else if(cur&&!cur.net)return;else home();return}
-if(cur&&cur.net)cur.sync();else if(!cur&&(ev=='roster'||ev=='net')){const p=document.querySelector('.room');if(p){p.outerHTML=roomPanel();tiles()}}}
+if(cur&&cur.net)cur.sync();else if(!cur&&(ev=='roster'||ev=='net')){const p=document.querySelector('.room');if(p){p.outerHTML=roomPanel();tiles();roomFill()}}}
 const busyG=()=>online()&&NET.game?G.find(g=>g.id==NET.game.id):null;
-function tiles(){const b=busyG();document.querySelectorAll('.tile').forEach(t=>{const d=G.find(g=>g.id==t.dataset.g),w=b?'遊んでいます':why(d);t.disabled=!!w;t.querySelector('small').textContent=b&&b!=d?d.people:w||d.people});const n=document.querySelector('.now');if(n)n.textContent=b?`いま「${b.name}」で遊んでいます。次のゲームから入れます。`:'試作版・全11本'}
+function tiles(){const b=busyG();document.querySelectorAll('.tile').forEach(t=>{const d=G.find(g=>g.id==t.dataset.g),w=b?'遊んでいます':why(d);t.disabled=!!w;t.querySelector('small').textContent=b&&b!=d?d.people:w||d.people});const n=document.querySelector('.now');if(n)n.textContent=b?`いま「${b.name}」で遊んでいます。次のゲームから入れます。`:''}
 function home(){close();document.getElementById('sea').className='';
-const t=(g,i)=>`<button class="tile" data-g="${g.id}" style="animation-delay:${i*35}ms">${icon(g.icon,g.color)}${g.name.replace(/(ごーきぶり|チャーレン|どーうぶつ|ハーイパー|クーリプ|イーンカの)/,'$1<wbr>')}<small>${g.people}</small></button>`;
-const c=G.filter(g=>g.kind=='card'),b=G.filter(g=>g.kind=='board');
-app().innerHTML=`<div class="home"><h1>ボードゲーム<br>アリーナ</h1><p class="now">試作版・全11本</p>${roomPanel()}<h2>カード</h2><div class="grid">${c.map(t).join('')}</div><h2>ボード</h2><div class="grid">${b.map((g,i)=>t(g,i+5)).join('')}</div></div>`;tiles();
-app().querySelector('.home').onclick=e=>{const b=e.target.closest('.tile');if(b)return pre(G.find(g=>g.id==b.dataset.g));const r=e.target.closest('[data-r]');if(!r)return;
-if(r.dataset.r=='open')roomOpen();else if(r.dataset.r=='leave'){NET.leave();home()}
-else{const u=location.href.split('#')[0]+'#room-'+NET.code;(navigator.share&&/iPhone|iPad|Android/.test(navigator.userAgent)?navigator.share({url:u,title:'ボードゲームアリーナ'}):navigator.clipboard.writeText(u).then(()=>{r.textContent='コピーしました'})).catch(()=>{})}}}
-function bg(){document.getElementById('sea').innerHTML=`<svg viewBox="0 0 390 780" preserveAspectRatio="xMidYMax slice"><g fill="#fff" opacity=".10"><path d="M60 0H110L10 560H-60ZM190 0H215L190 600H130ZM300 0H350L400 520H330Z"/></g><g fill="#34296f" opacity=".55" style="animation:drift 14s ease-in-out infinite"><g transform="translate(70 380) scale(2.7 2.3)">${P.whale}</g></g><path d="M0 640Q40 560 100 650T260 660 390 620V780H0Z" fill="#59418a" opacity=".7"/><path d="M0 700Q90 660 200 700T390 680V780H0Z" fill="#2a2358"/><g style="color:#231c4c"><g transform="translate(-26 590) scale(1.4)">${P.coral}</g><g transform="translate(286 600) scale(1.3)">${P.coral}</g></g><path d="M0 730Q120 715 390 735V780H0Z" fill="#17143a"/></svg>`}
+HOME.show(app(),G,roomPanel,id=>pre(G.find(g=>g.id==id)),act,online);tiles()}
+const bg=()=>HOME.boot(document.getElementById('sea'));
 return{add:d=>G.push(d),go,cpus,G,icon,P,CPU,el,sfx,open,home,get cur(){return cur},last:null,err:null,boot(){bg();home();if(N$()){NET.on(onNet);const m=location.hash.match(/^#room-(\d{4})$/);if(m)history.replaceState(null,'',location.pathname+location.search);if(canNet())NET.resume().then(r=>{if(!r&&m&&!online())roomOpen(m[1]);else if(r)onNet('roster')})}}}})();
