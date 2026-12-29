@@ -1,7 +1,7 @@
 /* カータン：海図にすみかを広げる。規則・CPU・画面を1ファイルに */
 (()=>{
 const SQ=Math.sqrt(3),U=40,NM=['海藻','サンゴ','貝','魚','岩'],COL=['#d8efdc','#fbdde1','#fbefc9','#d9ebf8','#e6eaf0'],INKS=['#2f7f55','#b83f58','#8a6410','#2c6fa8','#5a6680'],PC=['#ea7751','#2b93a3','#8877bc','#4a515c'];
-const COST={road:[1,1,0,0,0],house:[1,1,1,1,0],city:[0,0,0,2,3],dev:[0,0,1,1,1]},LAB={road:'道',house:'家',city:'街',dev:'カード'};
+const COST={road:[1,1,0,0,0],house:[1,1,1,1,0],city:[0,0,2,0,3],dev:[0,0,1,1,1]},LAB={road:'道',house:'家',city:'街',dev:'カード'};
 const DN={k:'サメ退治',v:'1点',r:'道2本',y:'資源2枚',m:'ひとりじめ'},DT={k:'サメを動かし、となりの人から1枚もらう',v:'持っているだけで1点',r:'道を2本、ただで置く',y:'好きな資源を2枚もらう',m:'資源を1種類えらび、全員の手持ちを全部もらう'};
 const sum=a=>a.reduce((x,y)=>x+y,0),pip=n=>n?6-Math.abs(7-n):0;
 // 絵はBlenderで描いた部品（img/katan/）。カメラの傾き40度・平行投影なので、マスごとに並べてもつながって見える
@@ -151,7 +151,7 @@ function dropPick(q,k){const L=lvl(q)==3&&plans(q),g=goals(q),f=h=>L?pot(h,L):wo
 // はじめの家：つよいは、数字・種類・足りない資源・港・次に家を建てられる場所まで見る
 function homePick(p,l){const lv=lvl(p);if(lv==2)return best(l,v=>vval(p,v)+u.random()*.6);if(lv==1){const s=best2(l,v=>vval(p,v),Math.max(3,l.length*.35|0));return u.pick(s)}
 const own=[0,1,2,3,4].map(r=>have(p,r)),tot=[0,0,0,0,0];hex.forEach(h=>{if(h.r>=0)tot[h.r]+=pip(h.n)});const av=sum(tot)/5;
-return best(l,v=>{let s=portOf(v,own)*.6;const seen=new Set;V[v].h.forEach(h=>{const x=hex[h];if(x.r<0)return;const nw=!own[x.r]&&!seen.has(x.r);s+=pip(x.n)*(av/tot[x.r])**.4*[1,1,.95,1.15,1.1][x.r]*(nw?1.25:1)+(nw?1.1:0);seen.add(x.r)});
+return best(l,v=>{let s=portOf(v,own)*.6;const seen=new Set;V[v].h.forEach(h=>{const x=hex[h];if(x.r<0)return;const nw=!own[x.r]&&!seen.has(x.r);s+=pip(x.n)*(av/tot[x.r])**.4*[1,1,1.15,.95,1.1][x.r]*(nw?1.25:1)+(nw?1.1:0);seen.add(x.r)});
 const next=V[v].n.flatMap(w=>V[w].n.filter(x=>x!=v&&open(x)));return s+Math.max(0,...next.map(x=>gainOf(p,x,own)))*.12+u.random()*.2})}
 const strPick=(p,v,es)=>best(es,e=>{const w=other(e,v);return Math.max(0,...V[w].n.filter(x=>x!=v).map(x=>open(x)?vval(p,x):0))+u.random()*[0,5,1,.2][lvl(p)]});
 const canUse=(p,k)=>!played&&dev[p][k]>0&&(k!='r'||roads(p)<15&&edges(p).length>0);
