@@ -34,7 +34,7 @@ const CSS=`
 @media(min-width:600px){.charenja-hold .charenja-list:not(.two){--w:min((100cqw - 16px)/3,158px,(100cqh - 32px)/3.2)}}
 @media(max-height:700px){.charenja-lead{font-size:18px;margin:0 0 4px}.charenja-lead small{font-size:12px}.charenja-hold .charenja-list{gap:12px 7px;padding:6px 0 0}.charenja-it{font-size:calc(var(--w)/10.6);height:min(var(--w)*1.82,(100cqh - 20px)/2)}.charenja-foot{margin-top:8px}.charenja-foot .btn{min-height:46px;padding:6px 14px}}
 /* 吹き出し：押したカードのすぐ上（入らなければ下）に出る */
-.charenja-tip{position:absolute;z-index:30;width:max-content;max-width:min(252px,calc(100% - 8px));padding:10px 13px 11px;border-radius:15px;background:#2f3640;color:#fff;box-shadow:0 6px 20px #3f547366;font-size:14px;line-height:1.45;font-weight:700;pointer-events:none;transform-origin:var(--x) 100%;animation:charenja-tp .2s cubic-bezier(.3,1.5,.5,1) both}.charenja-tip.dn{transform-origin:var(--x) 0}@keyframes charenja-tp{from{opacity:0;transform:scale(.6)}}
+.charenja-tip{position:absolute;z-index:30;width:max-content;max-width:min(252px,calc(100% - 8px));padding:10px 13px 11px;border-radius:15px;background:#2f3640;color:#fff;box-shadow:0 6px 20px #3f547366;font-size:14px;line-height:1.45;font-weight:700;pointer-events:none;transform-origin:var(--x) 100%;animation:charenja-tp .2s cubic-bezier(.3,1.5,.5,1) both;transition:left .43s cubic-bezier(.4,0,.2,1),top .43s cubic-bezier(.4,0,.2,1)}.charenja-tip.dn{transform-origin:var(--x) 0}@keyframes charenja-tp{from{opacity:0;transform:scale(.6)}}
 .charenja-tip::after{content:"";position:absolute;left:var(--x);bottom:-6px;width:14px;height:14px;margin-left:-7px;border-radius:3px;background:inherit;transform:rotate(45deg)}.charenja-tip.dn::after{bottom:auto;top:-6px}
 .charenja-tip b{display:block;font-size:16px;font-weight:800}.charenja-tip span{display:inline-flex;align-items:center;gap:4px;margin:3px 0 5px;padding:1px 9px 1px 6px;border-radius:9px;background:var(--c);font-size:12px;font-weight:800}.charenja-tip svg{width:16px}.charenja-tip p{margin:0;line-break:strict;word-break:auto-phrase;text-wrap:pretty}
 .charenja-k.see{box-shadow:0 0 0 3px #ea7751}
@@ -44,6 +44,7 @@ const CSS=`
 .charenja-plan em{position:relative;display:grid;width:min(100%,132px);aspect-ratio:2/3;margin:auto;font-style:normal;font-size:12px;box-shadow:0 1px 3px #3f547366,5px 5px 0 -1px #fff,5px 5px 3px #3f547344,10px 10px 0 -2px #fff,10px 10px 8px #3f547344;transition:transform .15s}.charenja-plan em span{font-size:58px;line-height:1}.charenja-plan button:active em{transform:translateY(-6px)}
 .charenja-tr{display:flex;gap:3px;flex:1;justify-content:flex-end}.charenja-tr i{font-style:normal;width:20px;height:20px;border-radius:50%;background:#f2c55c;color:#5b430c;font-size:12px;font-weight:900;display:grid;place-items:center}
 .charenja-wait{flex:1;display:flex;flex-direction:column;justify-content:center}.charenja-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.charenja-chips>div{background:#ffffff80;border-radius:14px;padding:8px 10px;transition:background .25s}.charenja-chips>.ok{background:#fff;box-shadow:var(--sh)}
+.charenja-same{flex:1;height:50px;display:grid;place-items:center;font-size:14px;font-weight:800;color:var(--sub)}
 /* 試合 */
 .charenja-side{flex:none}.charenja-who{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;min-height:34px}
 .charenja-bench{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;height:clamp(66px,11vh,84px)}
@@ -313,17 +314,21 @@ const item=(k,cls='',at='')=>card(k,{tag:'button',cls:'charenja-it '+cls,at,fx:1
 const deckBar=()=>{const n={},f={};me.deck.forEach(k=>{const m=C[k].n;n[m]=(n[m]||0)+1;f[m]=k});const o=Object.keys(SETS),ks=Object.values(f).sort((a,b)=>o.indexOf(C[a].set)-o.indexOf(C[b].set)||C[a].p-C[b].p);
  return `<div class="charenja-dk"><small>いまのデッキ　${me.deck.length}枚・${ks.length}種類</small><div>${ks.map(k=>card(k,{tag:'button',mini:1,n:n[C[k].n]>1?'×'+n[C[k].n]:''})).join('')}</div></div>`};
 /* 小さいカードを押すと、その場に吹き出しで説明が出る。もう一度押すか、ほかを押すと消える */
-let tipK=null;const tipOff=()=>{const t=box.querySelector('.charenja-tip');if(t)t.remove();box.querySelectorAll('.see').forEach(x=>x.classList.remove('see'));tipK=null};
-function tip(b){const k=b.dataset.k,c=C[k],t=el(`<div class="charenja-tip" role="status" style="--c:${SETS[c.set][0]}"><b>${c.n}</b><span>${mark(k)}${c.set}　力${c.p}</span><p>${c.t}</p></div>`);b.classList.add('see');box.append(t);tipK=k;
- const o=box.getBoundingClientRect(),r=b.getBoundingClientRect(),x=r.x+r.width/2-o.x,w=t.offsetWidth,h=t.offsetHeight,l=Math.max(0,Math.min(o.width-w,x-w/2)),up=r.y-o.y>=h+10;
- t.style.left=l+'px';t.style.top=(up?r.y-o.y-h-11:r.bottom-o.y+11)+'px';t.style.setProperty('--x',Math.max(18,Math.min(w-18,x-l))+'px');t.classList.toggle('dn',!up)}
-box.addEventListener('click',e=>{const b=e.target.closest('.charenja-dk .charenja-k,.charenja-bench .charenja-k,.charenja-field .charenja-k'),k=tipK;tipOff();if(b&&b.dataset.k!=k){sfx('select');tip(b)}});
+let tipK=null,tipU=null;const tipOff=()=>{const t=box.querySelector('.charenja-tip');if(t)t.remove();box.querySelectorAll('.see').forEach(x=>x.classList.remove('see'));tipK=tipU=null};
+/* 吹き出し t を、カード b のそばへ置く。試合の札は動きの途中でも、止まった時の場所で測る */
+function tipAt(t,b){const o=box.getBoundingClientRect();let x,y,bw=b.offsetWidth,bh=b.offsetHeight;if(b.dataset.u){x=y=0;for(let n=b;n&&n!==box;n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop}}else{const r=b.getBoundingClientRect();x=r.x-o.x;y=r.y-o.y}
+ b.classList.add('see');const w=t.offsetWidth,h=t.offsetHeight,c=x+bw/2,l=Math.max(0,Math.min(o.width-w,c-w/2)),up=y>=h+10;
+ t.style.left=l+'px';t.style.top=(up?y-h-11:y+bh+11)+'px';t.style.setProperty('--x',Math.max(18,Math.min(w-18,c-l))+'px');t.classList.toggle('dn',!up)}
+function tip(b){const k=b.dataset.k,c=C[k],t=el(`<div class="charenja-tip" role="status" style="--c:${SETS[c.set][0]}"><b>${c.n}</b><span>${mark(k)}${c.set}　力${c.p}</span><p>${c.t}</p></div>`);box.append(t);tipK=k;tipU=(b.dataset.u||'').split(' ').pop()||null;tipAt(t,b)}
+/* 試合の絵を描き直したあと：同じカードを探して付いていく。もう場にない（使い終わり・山へ戻った）なら消す */
+const tipFollow=()=>{const t=box.querySelector('.charenja-tip');if(!t||!tipU)return;const b=[...box.querySelectorAll('[data-u]')].find(e=>e.dataset.u.split(' ').includes(tipU));b?tipAt(t,b):tipOff()};
+box.addEventListener('click',e=>{const b=e.target.closest('.charenja-dk .charenja-k,.charenja-bench .charenja-k,.charenja-field .charenja-k'),k=tipK,u=tipU;tipOff();if(b&&!(b.dataset.k==k&&(!u||b.dataset.u.split(' ').includes(u)))){sfx('select');tip(b)}});
 box.addEventListener('scroll',tipOff,true);
 const head=(r,foe)=>`<div class="charenja-top"><span>${r<7?`第${r+1}回戦／全7回`:'決勝のまえに'}</span><span style="display:flex;align-items:center;gap:6px">つぎの相手 ${plHTML(foe)}</span></div>`;
 const LVT={A:'弱め（力3まで）',B:'中くらい（力5まで）',C:'強い（力10まで）'};
 /* 全員が自分の端末で同時に決める。決め終わった人には、まだの人の名前を見せる。view=自分の画面だけの前の用事（終わってから選ぶ） */
-async function all(who,ui,cpu,view){const left=new Set(who);let mine=!who.includes(me),over=false;
- const wait=()=>{if(over||quick()||!mine)return;const h=[...left].filter(p=>!ctx.isCpu(p.i));box.innerHTML=`<div class="charenja-wait"><div class="charenja-lead">${h.length?'ほかの人を待っています':'CPUが考えています'}<small>${h.length?'まだの人：'+h.map(p=>p.name).join('、'):''}</small></div><div class="charenja-chips">${who.map(p=>`<div class="${left.has(p)?'':'ok'}">${plHTML(p,false,left.has(p)?'えらび中':'決めた')}</div>`).join('')}</div></div>`};
+async function all(who,ui,cpu,view,ing='えらび中',end='決めた'){const left=new Set(who);let mine=!who.includes(me),over=false;
+ const wait=()=>{if(over||quick()||!mine)return;const h=[...left].filter(p=>!ctx.isCpu(p.i));box.innerHTML=`<div class="charenja-wait"><div class="charenja-lead">${h.length?'ほかの人を待っています':'CPUが考えています'}<small>${h.length?'まだの人：'+h.map(p=>p.name).join('、'):''}</small></div><div class="charenja-chips">${who.map(p=>`<div class="${left.has(p)?'':'ok'}">${plHTML(p,false,left.has(p)?ing:end)}</div>`).join('')}</div></div>`};
  if(mine)Promise.resolve(view).then(wait);
  const vs=await Promise.all(who.map(async(p,k)=>{const v=await ctx.decide(p.i,async()=>{await view;if(over||!left.has(p))return null;const v=await ui(p);mine=true;left.delete(p);wait();return v},async()=>{await ctx.wait(20+k*30);return cpu(p)});left.delete(p);if(p==me)mine=true;if(left.size){await null;if(view)Promise.resolve(view).then(wait);else wait()}return v}));over=true;return vs}
 /* どちらの山からもらうか */
@@ -356,24 +361,26 @@ async function trim(r,foe,deck){
 const begin=(x,y)=>arm(P,x,y,starter(x,y,ctx),ctx);
 const settle=(x,y,S)=>done(P,S,x,y);
 /* 終わった試合を、始めの形 S から自分の端末だけで再生する。y が自分なら下、x が自分なら上下を入れ替えて自分を下に */
-async function show(S,x,y,title,tv){
+async function show(S,x,y,title,tv){const same=ctx.net&&(tv?!ctx.isCpu(x.i)&&!ctx.isCpu(y.i):ctx.humans>1);
  const who=[x,y],at=x.me?[1,0]:[0,1];let fast=false,skip=false,wake=null;
  const side=(i)=>`<div class="charenja-side">${i?'<div class="charenja-bench"></div>':''}<div class="charenja-who">${plHTML(who[at[i]])}<span data-d></span></div>${i?'':'<div class="charenja-bench"></div>'}</div>`;
- box.innerHTML=`<div class="charenja-top" style="justify-content:center;min-height:24px">${title}</div>${side(0)}<div class="charenja-field"><div class="charenja-lane"><div class="charenja-cards"></div><div class="charenja-num"></div></div><div class="charenja-say"></div><div class="charenja-lane charenja-me"><div class="charenja-cards"></div><div class="charenja-num"></div></div></div>${side(1)}<div class="charenja-foot row"><button class="btn sub" data-f>はやく</button><button class="btn sub" data-k>結果まで</button></div>`;
+ box.innerHTML=`<div class="charenja-top" style="justify-content:center;min-height:24px">${title}</div>${side(0)}<div class="charenja-field"><div class="charenja-lane"><div class="charenja-cards"></div><div class="charenja-num"></div></div><div class="charenja-say"></div><div class="charenja-lane charenja-me"><div class="charenja-cards"></div><div class="charenja-num"></div></div></div>${side(1)}<div class="charenja-foot row">${same?'<div class="charenja-same">ともだちと同じ速さで進みます</div>':'<button class="btn sub" data-f>はやく</button><button class="btn sub" data-k>結果まで</button>'}</div>`;
  const q=s=>[...box.querySelectorAll(s)],say=q('.charenja-say')[0],bn=q('.charenja-bench'),ln=q('.charenja-lane'),dk=q('[data-d]');
  const tell=(a,b='')=>say.innerHTML=`<div>${a}${b?`<br><small>${b}</small>`:''}</div>`;
+ // カード1枚ずつの番号（吹き出しが追いかけるため）
+ const ids=new WeakMap;let idn=0;const uid=a=>`data-u="${a.map(c=>ids.get(c)||(ids.set(c,++idn),idn)).join(' ')}"`;
  // 奪われたカードは、旗の場所から控えへ飛ばす
  const rects=()=>ln.map(l=>{const c=l.querySelector('.charenja-c:last-child');return c&&c.getBoundingClientRect()});
  const fly=(from,i,had)=>{if(!from)return;[...bn[i].querySelectorAll('.charenja-slot.f')].forEach((e,j)=>{const b=S.s[at[i]].bench[j];if(had[b.k]===b.c.length)return;const r=e.getBoundingClientRect();e.style.zIndex=4;e.animate([{transform:`translate(${from.x+from.width/2-r.x-r.width/2}px,${from.y+from.height/2-r.y-r.height/2}px) scale(${from.width/r.width})`},{transform:'none'}],{duration:fast?180:430,easing:'cubic-bezier(.4,0,.2,1)'})})};
  const paint=(neu)=>{for(const i of [0,1]){const s=S.s[at[i]],d=S.hold==at[i],cs=d?S.stack.slice(-1):S.atk;dk[i].textContent=`山 ${s.deck.length}枚・控え ${s.bench.length}/6`;
-  bn[i].innerHTML=Array.from({length:6},(_,j)=>{const b=s.bench[j];return b?card(b.k,{tag:'button',mini:1,cls:'charenja-slot f',n:b.c.length>1?'×'+b.c.length:''}):'<span class="charenja-slot"></span>'}).join('');
+  bn[i].innerHTML=Array.from({length:6},(_,j)=>{const b=s.bench[j];return b?card(b.k,{tag:'button',mini:1,at:uid(b.c),cls:'charenja-slot f',n:b.c.length>1?'×'+b.c.length:''}):'<span class="charenja-slot"></span>'}).join('');
   ln[i].classList.toggle('def',d&&S.stack.length>0);const h=Math.min(ln[i].clientHeight-14,174),mini=h<112,cw=h/1.5,w=ln[i].clientWidth-104,ov=cs.length>1?Math.min(5,(w-cw)/(cs.length-1)-cw):0;
-  ln[i].children[0].innerHTML=cs.map(c=>card(c.k,{mini,p:d?defPow(S):c.v,cls:'charenja-c'+(c==neu?' in':'')+(d&&S.stack.length>1?' pile':''),back:c==neu,css:`width:${cw}px;height:${h}px;font-size:${cw/10}px;--ov:${ov}px;--dy:${i?40:-40}px`})).join('');
-  ln[i].children[1].innerHTML=S.stack.length?(d?`${FLAG}守り<b>${defPow(S)}</b>`:`攻め<b>${S.sum}</b>`):''}};
- q('[data-f]')[0].onclick=e=>{sfx('select');fast=!fast;e.target.textContent=fast?'ふつうの速さ':'はやく'};
- q('[data-k]')[0].onclick=()=>{sfx('select');skip=true;if(wake)wake()};
- // 吹き出しを読んでいる間は、試合を先へ進めない
- const pause=async ms=>{if(skip)return;await new Promise(r=>{wake=r;ctx.later(r,fast?ms/3:ms)});while(tipK&&!skip&&!ctx.dead&&box.querySelector('.charenja-tip'))await new Promise(r=>{wake=r;ctx.later(r,120)})};
+  ln[i].children[0].innerHTML=cs.map(c=>card(c.k,{mini,at:uid(d?S.stack:[c]),p:d?defPow(S):c.v,cls:'charenja-c'+(c==neu?' in':'')+(d&&S.stack.length>1?' pile':''),back:c==neu,css:`width:${cw}px;height:${h}px;font-size:${cw/10}px;--ov:${ov}px;--dy:${i?40:-40}px`})).join('');
+  ln[i].children[1].innerHTML=S.stack.length?(d?`${FLAG}守り<b>${defPow(S)}</b>`:`攻め<b>${S.sum}</b>`):''}tipFollow()};
+ if(!same)q('[data-f]')[0].onclick=e=>{sfx('select');fast=!fast;e.target.textContent=fast?'ふつうの速さ':'はやく'};
+ if(!same)q('.charenja-foot [data-k]')[0].onclick=()=>{sfx('select');skip=true;if(wake)wake()};
+ // 決めた時刻どおりに進める（遅れた端末は追いつく）ので、友達と同じ場面がそろう
+ let due=performance.now();const pause=ms=>{if(skip)return null;due+=fast?ms/3:ms;return new Promise(r=>{wake=r;ctx.later(r,Math.max(0,due-performance.now()))})};
  paint();tell('試合開始',`先に旗を持つのは ${who[S.hold].name}`);await pause(900);let e;
  do{const at0=rects(),had=[0,1].map(i=>Object.fromEntries(S.s[at[i]].bench.map(b=>[b.k,b.c.length])));e=step(S);if(ctx.dead)return;if(skip&&S.win==null)continue;
   const pn=who[e.s].name,b=e.c&&C[e.c.k];paint(e.t=='take'?null:e.c);if(e.t=='take'&&!skip){const i=at.indexOf(1-e.s);fly(at0[i],i,had[i])}
@@ -401,15 +408,17 @@ for(let r=0;r<7;r++){const pr=pairs(n,r),mp=pr.find(p=>p.includes(ctx.me)),foe=p
   if(x.me||y.me)mine=[JSON.parse(JSON.stringify(S)),x,y,`第${r+1}回戦　勝ち星は${lo}〜${hi}点`,v];
   play(S,x,y);settle(x,y,S);const w=S.win?y:x;w.tro.push({r,v});probe('won',{S,x,y,w,r,v})}
  const gap=open&&Math.abs(pts(ps[0])-pts(ps[1]))>=LEAD;
- if(!quick()){await show(...mine);if(ctx.dead)return;if(r<6)await board(`第${r+1}回戦を終えて`,[gap?'結果へ':`第${r+2}回戦へ`],null,gap?'11点差がつきました':'')}
+ if(ctx.net){await all(ps,()=>1,()=>1,quick()?null:show(...mine),'試合中','終わった');if(ctx.dead)return}else if(!quick())await show(...mine);if(ctx.dead)return;
+ if(!quick()){if(r<6)await board(`第${r+1}回戦を終えて`,[gap?'結果へ':`第${r+2}回戦へ`],null,gap?'11点差がつきました':'')}
  if(gap)break}
 const rk=rankOf(ps);let out=rk;probe('rank',{rk});
-/* 決勝（2人のときはなし）。新しいカードはもらわず、外すことだけできる。見るかどうかは各自の画面だけで決め、ほかの人を待たせない */
+/* 決勝（2人のときはなし）。新しいカードはもらわず、外すことだけできる。友達がいる時は、全員がそろってから同時に見始める */
 if(!open){const [x,y]=rk,inF=x.me||y.me,foe=x.me?y:x;
- const view=quick()?null:board('7回戦が終わりました',inF?['決勝へ進む']:['決勝を見る','結果だけ見る'],null,`決勝は ${x.name} と ${y.name}`);
+ const view=quick()?null:board('7回戦が終わりました',inF?['決勝へ進む']:ctx.net&&ctx.humans>1?['決勝を見る']:['決勝を見る','結果だけ見る'],null,`決勝は ${x.name} と ${y.name}`);
  const ds=await all([x,y],()=>trim(7,foe,me.deck),p=>cpuCut(P,p.deck,ctx.lvOf(p.i),p.tro.length),view);if(ctx.dead)return;
  [x,y].forEach((p,i)=>cutTo(P,p,p.deck,ds[i]));
  probe('final',{x,y});const S=begin(x,y),S0=JSON.parse(JSON.stringify(S));play(S,x,y);
+ if(ctx.net){await all(ps,()=>1,()=>1,view,'準備中','準備OK');if(ctx.dead)return}
  const no=await view;if(!quick()&&!no)await show(S0,x,y,'決勝　上位2人の対決',0);
  if(ctx.dead)return;const w=S.win?y:x;out=[w,w==x?y:x,...rk.slice(2)]}
 const key=p=>[pts(p),p.tro.length,lastT(p)].join(),rank=(p,i)=>!open&&i<2?i+1:1+out.findIndex((q,j)=>(open||j>1)&&key(q)==key(p));
