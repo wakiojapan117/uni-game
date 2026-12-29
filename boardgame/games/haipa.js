@@ -40,10 +40,11 @@ function chipsOf(sea,start,X,used){return sea.goals.map((g,k)=>{const F=who(sea.
 
 /* 盤は少し手前に傾けて描いてあるので、縦は KY 倍 */
 const KY=.9703,IMG=n=>`img/haipa/${n}.webp?v=12290315`,PC=['#ea7751','#2b93a3','#8877bc','#4a515c','#c4648a','#d29a2e','#5b87c5','#6d9b62'];
-const CSS=`.haipa-top{flex:none;display:grid;gap:7px;padding-top:2px}
+const CSS=`.haipa-top{flex:none;display:grid;gap:7px;padding-top:4px}
 .haipa-p{display:flex;align-items:center;gap:5px;min-width:0;height:50px;border-radius:16px;padding:0 7px;background:#fff;box-shadow:var(--sh);white-space:nowrap;transition:background .2s,color .2s}.haipa-p i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--c);display:grid;place-items:center}.haipa-p i svg{width:72%}
 .haipa-p div{flex:1;min-width:0;line-height:1.25}.haipa-p b{display:block;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis}.haipa-p small{display:block;font-size:12px;font-weight:700;color:var(--sub)}.haipa-p u{flex:none;text-decoration:none;font-size:16px;font-weight:800}.haipa-p u.k{font-size:12px;color:var(--sub)}.haipa-p.on{background:#2f3640;color:#fff}.haipa-p.on small,.haipa-p.on u.k{color:#c9d3de}
-.haipa-top.many .haipa-p{height:44px;gap:4px;padding:0 5px;border-radius:14px}.haipa-top.many i{width:22px;height:22px}.haipa-top.many b{font-size:12px}.haipa-top.many small{font-size:12px;letter-spacing:-.03em}.haipa-top.many .haipa-p{position:relative}.haipa-top.many u{position:absolute;right:7px;bottom:4px;font-size:14px;line-height:1.2}
+.haipa-top.many .haipa-p{height:44px;gap:4px;padding:0 5px;border-radius:14px}.haipa-top.many i{width:22px;height:22px}.haipa-top.many b{font-size:12px}.haipa-top.many small{font-size:12px;letter-spacing:-.03em}.haipa-top.many u{position:absolute;right:7px;bottom:4px;font-size:14px;line-height:1.2}
+.haipa-p{position:relative}.haipa-p.ok{box-shadow:inset 0 0 0 2.5px #2b8c72,var(--sh)}.haipa-p em{position:absolute;right:8px;top:-9px;padding:0 8px;border-radius:9px;background:#22795f;color:#fff;font-style:normal;font-size:12px;line-height:18px;font-weight:800}.haipa-top.many .haipa-p.ok{background:#dcefe8}.haipa-top.many em{right:auto;left:4px;top:50%;margin-top:-12px;width:24px;height:24px;padding:0;border-radius:50%;font-size:0;background:#22795f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 12.5l3.8 3.8 7.2-8' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}.haipa-p em.new{animation:haipa-v .35s cubic-bezier(.3,1.5,.5,1) both}@keyframes haipa-v{from{transform:scale(.3);opacity:0}}
 .haipa-1{height:44px;display:flex;justify-content:space-between;align-items:center;border-radius:16px;padding:0 16px;background:#fff;box-shadow:var(--sh);font-size:15px;font-weight:800}.haipa-1 span{display:flex;gap:7px}.haipa-1 i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px #c3cdd8}.haipa-1 i.on{background:#ea7751;box-shadow:none}.haipa-1 i.now{box-shadow:inset 0 0 0 3px #ea7751}
 .haipa-w{flex:1;min-height:0;display:grid;place-items:center}.haipa-b{position:relative;touch-action:none}.haipa-b>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.haipa-b img{pointer-events:none;-webkit-user-drag:none}
 .haipa-f{position:absolute;left:0;top:0;width:6.25%;height:6.25%;z-index:3;pointer-events:none}.haipa-f img{position:absolute;width:160%;left:-30%;top:50%;translate:0 -50%}.haipa-f::after{content:"";position:absolute;inset:-12%;border-radius:40%;border:2.5px solid #2f3640;opacity:0;transform:scale(1.4);transition:opacity .15s,transform .15s}.haipa-f.on::after{opacity:1;transform:none}
@@ -64,7 +65,7 @@ const MIND=[0,[26,8,34,r=>1+r(3),.2,.25,r=>r(3)],[16,5,24,r=>r(3),.12,.4,r=>r(2)
 const NEED=n=>n==2?8:n==3?6:n==4?5:99;
 
 SEA.add({id:'haipa',name:'ハーイパーロボット',kind:'board',icon:'fish',color:'var(--teal)',people:'1〜8人',min:1,max:8,total:1,
-rules:['魚は動きだすと、壁・岩・ほかの魚に当たるまで止まれない。','盤の真ん中が今回のお題。色が動かす魚、絵柄が行き先（例：オレンジの星なら、サカナをオレンジの星へ）。その印にぴったり止める。通りすぎはだめ。うず潮は、どの魚でもよい。','ほかの魚を先に動かして、壁の代わりに使ってもよい（その分も手数に入る）。魚は元の場所に戻らず、次の問題はそのまま続く。','ひとりで：最短と同じ手数なら5点。1手多いごとに1点減る。全5問。','勝負：何手でできるか宣言する。あとから減らせるが、増やせない。最初の宣言から60秒で締切。もう言わない人は「締切でいい」。全員が押せばすぐ締切。','少ない人から（同じ数なら先に言った人から）動かす。言った手数までに着けばチップ1枚。使い切ったら失敗で、次の人へ。だれもできなければ、魚を戻して別の印へ。','先に集めた人の勝ち。2人なら8枚、3人は6枚、4人は5枚。5人からは、17枚が全部なくなった時に多い人の勝ち。'],
+rules:['魚は動きだすと、壁・岩・ほかの魚に当たるまで止まれない。','盤の真ん中が今回のお題。色が動かす魚、絵柄が行き先（例：オレンジの星なら、サカナをオレンジの星へ）。その印にぴったり止める。通りすぎはだめ。うず潮は、どの魚でもよい。','ほかの魚を先に動かして、壁の代わりに使ってもよい（その分も手数に入る）。魚は元の場所に戻らず、次の問題はそのまま続く。','ひとりで：最短と同じ手数なら5点。1手多いごとに1点減る。全5問。','勝負：何手でできるか宣言する。あとから減らせるが、増やせない。最初の宣言から60秒で締切。もう言わない人は「締切でいい」。押した人には「締切OK」の札（4人からは緑の✓）が付き、全員が押せばすぐ締切。','少ない人から（同じ数なら先に言った人から）動かす。言った手数までに着けばチップ1枚。使い切ったら失敗で、次の人へ。だれもできなければ、魚を戻して別の印へ。','先に集めた人の勝ち。2人なら8枚、3人は6枚、4人は5枚。5人からは、17枚が全部なくなった時に多い人の勝ち。'],
 options:[{key:'len',label:'終わり方（2人からの勝負）',choices:[[0,'チップを集める'],[5,'全5問']],def:0}],
 make:{makeSea,explore,answers,chipsOf}, // 検算用
 async start(ctx){
@@ -72,18 +73,18 @@ async start(ctx){
  ctx.root.append(el(`<style id="css-haipa">${CSS}</style>`));
  const top=el(`<div class="haipa-top ${n>3?'many':''}" style="grid-template-columns:repeat(${n>4?4:n},minmax(0,1fr))"></div>`),msg=el('<div class="haipa-msg lite"><div class="haipa-s" aria-live="polite"></div><div class="haipa-o"><span></span></div></div>'),wrap=el('<div class="haipa-w"><div class="haipa-b"></div></div>'),chips=el('<div class="haipa-c"></div>'),btns=el('<div class="haipa-r"></div>'),sayE=msg.firstChild,ring=msg.lastChild;
  ctx.root.append(top,wrap,msg,chips,btns);const bd=wrap.firstChild;
- let cmax=60,said='',sea,pos=[],start=[],q=0,sel=0,goal=null,hist=[],mode='wait',busy=false,queued=null,onMove=null,S=0,els=[],svg,bids=[],clock='',perfect=0,mvs=[],used=[],voted=new Set,act=null,runner=null;
+ let cmax=60,said='',sea,pos=[],start=[],q=0,sel=0,goal=null,hist=[],mode='wait',busy=false,queued=null,onMove=null,S=0,els=[],svg,bids=[],clock='',perfect=0,mvs=[],used=[],voted=new Set,fresh=-1,act=null,runner=null;
  // 右の丸：時間がある時は残り秒、ひとりの時は使った手数、ほかは何問目か
  const tag=()=>{const s=clock?parseInt(clock.slice(2)):0;ring.style.setProperty('--p',clock?s/cmax*100+'%':'0%');ring.firstChild.innerHTML=clock?`${s}<small>秒</small>`:!vs?`${hist.length}<small>手</small>`:all17?`${17-P.reduce((a,p)=>a+p.score,0)}<small>残り</small>`:`${q}<small>問目</small>`},
   say=(t,s='')=>{tag();if(said==t+s)return;said=t+s;sayE.className='haipa-s'+(t.length>8?' l':'');sayE.innerHTML=`<b>${t}</b><span>${s}</span>`;void sayE.offsetWidth;sayE.classList.add('go')},clear=()=>{hist=[];mvs=[]};
- const head=()=>{tag();top.innerHTML=vs?order.map(p=>{const b=bids.find(z=>z.i==p.i);return`<div class="haipa-p ${p==runner?'on':''}" style="--c:${p.color}"><i>${SEA.icon(p.icon,'#fff')}</i><div><b>${p.name}</b><small>${p.score}${race&&!all17?'/'+need:''}枚</small></div>${b?`<u>${b.n}手</u>`:voted.has(p.i)?'<u class="k">OK</u>':''}</div>`}).join(''):`<div class="haipa-1">第${q}問<span>${Array.from({length:Q},(_,i)=>`<i class="${i<q-1?'on':i==q-1?'now':''}"></i>`).join('')}</span>${P[0].score}点</div>`};
+ const head=()=>{tag();top.innerHTML=vs?order.map(p=>{const b=bids.find(z=>z.i==p.i);return`<div class="haipa-p ${p==runner?'on':voted.has(p.i)?'ok':''}" style="--c:${p.color}"><i>${SEA.icon(p.icon,'#fff')}</i><div><b>${p.name}</b><small>${p.score}${race&&!all17?'/'+need:''}枚</small></div>${b?`<u>${b.n}手</u>`:''}${voted.has(p.i)?`<em class="${fresh==p.i?'new':''}">締切OK</em>`:''}</div>`}).join(''):`<div class="haipa-1">第${q}問<span>${Array.from({length:Q},(_,i)=>`<i class="${i<q-1?'on':i==q-1?'now':''}"></i>`).join('')}</span>${P[0].score}点</div>`};
  const setBtns=a=>{btns.innerHTML='';a.forEach(b=>{const e=b.out!=null?el(`<output>${b.out}</output>`):el(`<button class="btn ${b.sub?'sub':''} ${b.c||''}" ${b.dis?'disabled':''} ${b.a?`aria-label="${b.a}"`:''}>${b.t}</button>`);if(b.f)e.onclick=b.f;btns.append(e)})};
  const xy=c=>`translate(${(c&15)*100}%,${(c>>4)*100}%)`,box=c=>`left:${(c&15)*6.25}%;top:${(c>>4)*6.25}%`;
  function layout(){S=Math.floor(Math.min((wrap.clientWidth+22)/17.9,wrap.clientHeight/17.75/KY)*16);bd.style.width=S+'px';bd.style.height=S*KY+'px'}
  function drawSea(){const im=(n,x,y,w,o='')=>`<image href="${IMG(n)}" x="${x*10-w*5}" y="${y*10*KY-w*5}" width="${w*10}" height="${w*10}" ${o}/>`;let h='',v='';
   // 横の壁→縦の壁の順に重ねる。印は床の上、壁の下
   for(let c=0;c<256;c++){const x=c&15,y=c>>4;if(sea.w[c]&4&&c<240&&!rock(c)&&!rock(c+16))h+=im('wh',x+.5,y+1,2,`data-w="h ${c}"`);if(sea.w[c]&2&&x<15&&!rock(c)&&!rock(c+1))v+=im('wv',x+1,y+.5,2,`data-w="v ${c}"`)}
-  const pr=sea.goals.map((g,k)=>im('g'+(sea.gf[k]<0?4:sea.gf[k]),(g&15)+.5,(g>>4)+.5,1.25,`data-g="${g} ${sea.gf[k]} ${sea.gs[k]}"`)+im('s'+sea.gs[k],(g&15)+.5,(g>>4)+.5-.02,1)).join('');
+  const pr=sea.goals.map((g,k)=>im('c'+(sea.gf[k]<0?4:sea.gf[k])+sea.gs[k],(g&15)+.5,(g>>4)+.5-.02,1.16,`data-g="${g} ${sea.gf[k]} ${sea.gs[k]}" opacity="${sea.gf[k]==3?.85:.74}"`)).join('');
   bd.innerHTML=`<svg viewBox="0 0 160 ${160*KY}">${im('bd',8,8,18.2)}${pr}<g data-goal></g><g data-t></g>${h}${v}</svg>`;
   svg=bd.querySelector('[data-t]');els=FISH.map((f,i)=>{const e=el(`<div class="haipa-f" style="--c:${f.c};transform:${xy(pos[i])}"><img src="${IMG('f'+i)}" alt=""></div>`);bd.append(e);return e})}
  /* 通った道を薄く残す。今すべっている1本は、コマに合わせて伸びる */
@@ -95,7 +96,7 @@ async start(ctx){
  const pickF=i=>{if(mode!='move')return;sel=i;ctx.sfx('select');hints()};
  // 魚のボタンは、自分が動かす番だけ出す（fish）。待つ間は、押す意味のある物だけにする
  function chipRow(extra,fish){chips.innerHTML='';if(fish)FISH.forEach((f,i)=>{const e=el(`<button class="k" aria-label="${f.n}を選ぶ"><img src="${IMG('f'+i)}" alt="" draggable="false"></button>`);e.onclick=()=>pickF(i);chips.append(e)});if(extra){const e=el(`<button class="btn sub">${extra.t}</button>`);e.onclick=extra.f;chips.append(e)}hints()}
- function showGoal(){bd.querySelectorAll('.haipa-g,.haipa-k').forEach(e=>e.remove());if(goal){const k=goal.f<0?4:goal.f,x=(goal.g&15)*10+5,y=((goal.g>>4)*10+5)*KY;bd.querySelector('[data-goal]').innerHTML=`<g class="haipa-g" style="--c:${FISH[goal.f].c}"><rect x="${x-5}" y="${y-4.85}" width="10" height="9.7" rx="2.6"/><image href="${IMG('l'+k)}" x="${x-6.25}" y="${y-6.25}" width="12.5" height="12.5"/><image href="${IMG('s'+goal.s)}" x="${x-5}" y="${y-5.2}" width="10" height="10"/></g>`;bd.append(el(`<span class="haipa-k"><img src="${IMG('k'+k)}" alt="今回は${FISH[goal.f].cn||''}の${SIGN[goal.s]}"><img src="${IMG('q'+goal.s)}" alt=""></span>`))}}
+ function showGoal(){bd.querySelectorAll('.haipa-g,.haipa-k').forEach(e=>e.remove());if(goal){const k=goal.f<0?4:goal.f,x=(goal.g&15)*10+5,y=((goal.g>>4)*10+5)*KY;bd.querySelector('[data-goal]').innerHTML=`<g class="haipa-g" style="--c:${FISH[goal.f].c}"><rect x="${x-5}" y="${y-4.85}" width="10" height="9.7" rx="2.6"/><image href="${IMG('c'+k+goal.s)}" x="${x-6.5}" y="${y-6.7}" width="13" height="13"/></g>`;bd.append(el(`<span class="haipa-k"><img src="${IMG('k'+k)}" alt="今回は${FISH[goal.f].cn||''}の${SIGN[goal.s]}"><img src="${IMG('q'+goal.s)}" alt=""></span>`))}}
  /* 送られてきた手順を確かめながら並べる。印に着くまでの手だけを認める */
  const walk=v=>{if(!Array.isArray(v))return null;const p=start.slice(),h=[];for(const m of v){if(h.length&&who(goal.f).some(f=>p[f]==goal.g)||!okMove(m,p))return null;h.push(p.slice());p[m[0]]=slide(sea,p,m[0],m[1])}return who(goal.f).some(f=>p[f]==goal.g)?{p,h}:null},
   okMove=(m,p)=>Array.isArray(m)&&[0,1,2,3].includes(m[0])&&[0,1,2,3].includes(m[1])&&slide(sea,p,m[0],m[1])!=p[m[0]];
@@ -163,7 +164,7 @@ async start(ctx){
    plan.sort((a,b)=>a.t-b.t||a.i-b.i);
    let T=0,dead=null,open=true,num=6,seq=0,ended=false,sent=false,l=performance.now(),w0=Date.now();const t00=w0,mine=()=>bids.find(z=>z.i==me);
    const panel=()=>{if(ctx.auto||!open)return;const m=mine();if(m&&num>=m.n)num=Math.max(1,m.n-1);setBtns([{t:'−',sub:true,c:'st',a:'減らす',dis:num<=1,f:()=>{num--;ctx.sfx('select');panel()}},{out:num+'手'},{t:'＋',sub:true,c:'st',a:'増やす',dis:num>=(m?m.n-1:20),f:()=>{num++;ctx.sfx('select');panel()}},{t:num+(m?'手に下げる':'手でできる！'),dis:sent||m&&num>=m.n,f:()=>{sent=true;ctx.post({q,s:me,n:num});panel()}}])};
-   const closer=()=>{const v=voted.has(me);chipRow({t:v?'ほかの<wbr>人待ち':ctx.humans>1?'締切で<wbr>いい':'待たずに<wbr>締切',f:()=>{if(open&&!voted.has(me))ctx.post({q,s:me,ok:1})}});if(v)chips.lastChild.disabled=true};
+   const closer=()=>{const v=voted.has(me);chipRow({t:v?`ほかの人待ち（${voted.size}／${ctx.humans}人）`:ctx.humans>1?'締切で<wbr>いい':'待たずに<wbr>締切',f:()=>{if(open&&!voted.has(me))ctx.post({q,s:me,ok:1})}});if(v)chips.lastChild.disabled=true};
    // 親の仕事：CPUの宣言と締切を、時間が来たら出す。人が全員「締切でいい」なら、残りのCPUの分をまとめて出して締める
    const boss=()=>{if(ctx.ff||ended)return;
     if(ctx.auto){const top=plan[0].t+60;for(const b of plan)if(!b.done&&b.t<=top&&(b.i==me||ctx.isCpu(b.i)&&ctx.leader)){b.done=true;ctx.post({q,s:b.i,n:b.n})}
@@ -176,12 +177,12 @@ async start(ctx){
    closer();panel();cmax=60;say('何手でいける？',`${task}止めよう`);tick();
    for(;;){const v=await ctx.nextPost();if(ctx.dead)return;if(!v||v.q!==q)continue;// 前の問題の遅れて届いた分は捨てる
     if(v.end)break;const p=P[v.s];if(!p)continue;
-    if(v.ok){voted.add(v.s);if(v.s==me)closer();head();continue}
+    if(v.ok){if(voted.has(v.s))continue;voted.add(v.s);if(voted.has(me))closer();fresh=v.s;head();fresh=-1;ctx.sfx('select');continue}
     if(v.s==me)sent=false;const old=bids.find(z=>z.i==v.s);if(!Number.isInteger(v.n)||v.n<1||v.n>20||old&&old.n<=v.n){if(v.s==me)panel();continue}
     bids=bids.filter(z=>z!=old);bids.push({i:v.s,n:v.n,t:seq++});
     if(dead==null){const s=memo();dead=T+(s?Math.max(0,60-(Date.now()-s)/1000):60);if(!s&&!ctx.ff)memo(Date.now());clock=`残り${Math.ceil(dead-T)}秒`}
     head();if(v.s==me)panel();ctx.sfx('turn');say(`「${v.n}手！」`,`${p.name}が宣言。もっと少なくできる？`)}
-   open=false;mode='wait';hints();setBtns([]);chipRow();clock='';head();let won=null;if(!bids.length)say('宣言なし','だれも言いませんでした');
+   open=false;voted=new Set;mode='wait';hints();setBtns([]);chipRow();clock='';head();let won=null;if(!bids.length)say('宣言なし','だれも言いませんでした');
    for(const b of bids.slice().sort((x,y)=>x.n-y.n||x.t-y.t)){const p=P[b.i],mineNow=b.i==me&&!ctx.auto;clear();runner=p;cmax=45;setPos(start);head();say(`${p.name}の挑戦`,`${b.n}手までに、${task}`);await ctx.toast(p.me?`あなたの番<br>${b.n}手でゴールへ`:`${p.name}：${b.n}手`,1100);if(ctx.dead)return;
     let ok=null,back=true,run=true,late=false,r=45,l=performance.now(),w=Date.now();const e=plan.find(z=>z.i==b.i&&z.n==b.n),route=e?e.mv:b.n>=opt?best:best.slice(0,b.n);queued=null;
     const line=()=>say(`あと${b.n-hist.length}手！`,mineNow?'矢印か、止まる場所を押して動かす':`${p.name}が動かしています`);
