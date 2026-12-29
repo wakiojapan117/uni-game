@@ -1,12 +1,13 @@
 /* カータン：海図にすみかを広げる。規則・CPU・画面を1ファイルに */
 (()=>{
-const SQ=Math.sqrt(3),U=40,NM=['海藻','サンゴ','貝','魚','岩'],COL=['#d8efdc','#fbdde1','#fbefc9','#d9ebf8','#e6eaf0'],INKS=['#2f7f55','#b83f58','#8a6410','#2c6fa8','#5a6680'],PC=['#ea7751','#2b93a3','#8877bc','#4a515c'];
-const COST={road:[1,1,0,0,0],house:[1,1,1,1,0],city:[0,0,2,0,3],dev:[0,0,1,1,1]},LAB={road:'道',house:'家',city:'街',dev:'カード'};
+const SQ=Math.sqrt(3),U=40,NM=['海藻','サンゴ','魚','貝','岩'],AN=[0,1,3,2,4,5],COL=['#d8efdc','#fbdde1','#d9ebf8','#fbefc9','#e6eaf0'],INKS=['#2f7f55','#b83f58','#2c6fa8','#8a6410','#5a6680'],PC=['#ea7751','#2b93a3','#8877bc','#4a515c'];
+// 資源の番号＝画面の並び順。0木 1土 2羊(魚) 3麦(貝) 4鉄。AN は絵のファイル番号（絵は貝が2、魚が3）
+const COST={road:[1,1,0,0,0],house:[1,1,1,1,0],city:[0,0,0,2,3],dev:[0,0,1,1,1]},LAB={road:'道',house:'家',city:'街',dev:'カード'};
 const DN={k:'サメ退治',v:'1点',r:'道2本',y:'資源2枚',m:'ひとりじめ'},DT={k:'サメを動かし、となりの人から1枚もらう',v:'持っているだけで1点',r:'道を2本、ただで置く',y:'好きな資源を2枚もらう',m:'資源を1種類えらび、全員の手持ちを全部もらう'};
 const sum=a=>a.reduce((x,y)=>x+y,0),pip=n=>n?6-Math.abs(7-n):0;
 // 絵はBlenderで描いた部品（img/katan/）。カメラの傾き40度・平行投影なので、マスごとに並べてもつながって見える
 const IMG=n=>`img/katan/${n}.webp?v=12290725`,US=36.6,CS=.76604,SN=.64279,TOPY=20,BH=298;
-const RI=r=>IMG('m'+r);
+const RI=r=>IMG('m'+AN[r]);
 const PX=(x,y,z=.24)=>[195+x/40*US,170+y/40*CS*US-z*SN*US-TOPY];
 const SP={"w00":[32.25,32.5,1.24,16.27],"w01":[35.75,37.25,17.65,29.02],"w02":[35.75,37.25,19.31,29.02],"w03":[32.0,32.75,31.72,16.52],"w04":[35.5,37.5,19.13,8.52],"w05":[35.75,37.25,17.54,8.27],"w10":[36.25,42.75,5.49,21.48],"w11":[44.5,41.75,22.15,29.23],"w12":[44.25,41.5,25.06,28.98],"w13":[34.5,43.0,31.72,21.73],"w14":[45.0,41.75,25.13,12.73],"w15":[44.75,41.5,22.04,12.73],"w20":[31.5,32.5,1.24,16.44],"w21":[35.5,36.75,17.4,28.44],"w22":[35.75,37.0,19.31,28.69],"w23":[31.5,32.75,31.22,16.44],"w24":[35.5,37.0,19.13,8.44],"w25":[35.5,37.0,17.54,8.44],"s0":[63.67,58.0,33.25,29.13],"s1":[63.67,58.33,33.11,29.13],"s2":[63.67,58.33,33.29,29.13],"s3":[64.0,58.33,33.48,29.13],"s4":[63.67,58.33,33.33,29.13],"s5":[63.33,58.33,33.19,29.46],"q0":[42.67,34.67,21.71,17.13],"q1":[41.67,33.67,21.59,16.75],"q2":[41.33,33.67,21.11,16.75],"q3":[42.0,33.67,21.29,16.75],"q4":[42.67,33.67,21.81,16.75],"q5":[34.33,29.0,18.0,14.75],"h0":[22.38,30.66,14.03,14.79],"c0":[30.8,33.44,19.16,17.52],"r00":[13.67,25.0,7.96,12.46],"r01":[26.67,18.33,14.15,9.13],"r02":[25.67,18.33,14.0,9.13],"h1":[22.38,30.66,14.28,14.79],"c1":[30.8,33.44,19.4,17.52],"r10":[16.33,25.33,8.59,12.75],"r11":[27.33,18.67,14.11,9.08],"r12":[27.33,19.0,14.29,9.08],"h2":[22.08,30.66,13.94,14.75],"c2":[30.8,33.44,19.36,17.49],"r20":[15.0,25.33,8.52,12.75],"r21":[26.67,18.67,14.37,9.08],"r22":[26.33,18.67,14.25,9.37],"h3":[22.08,30.66,13.9,14.7],"c3":[31.09,34.32,19.32,17.74],"r30":[18.0,25.67,9.15,12.7],"r31":[28.0,19.0,14.33,9.37],"r32":[28.33,19.0,14.85,9.37],"shark":[34.33,35.0,17.04,17.7],"p0":[32.33,26.0,16.59,12.99],"p1":[30.67,26.0,16.11,12.99],"p2":[30.67,26.0,15.96,12.66],"p3":[31.33,25.67,16.48,12.66],"p4":[31.67,26.0,16.33,12.66],"p5":[29.0,25.0,15.52,12.66]};
 const ri=r=>`<img class="katan-ri" src="${RI(r)}" alt="">`;
@@ -151,7 +152,7 @@ function dropPick(q,k){const L=lvl(q)==3&&plans(q),g=goals(q),f=h=>L?pot(h,L):wo
 // はじめの家：つよいは、数字・種類・足りない資源・港・次に家を建てられる場所まで見る
 function homePick(p,l){const lv=lvl(p);if(lv==2)return best(l,v=>vval(p,v)+u.random()*.6);if(lv==1){const s=best2(l,v=>vval(p,v),Math.max(3,l.length*.35|0));return u.pick(s)}
 const own=[0,1,2,3,4].map(r=>have(p,r)),tot=[0,0,0,0,0];hex.forEach(h=>{if(h.r>=0)tot[h.r]+=pip(h.n)});const av=sum(tot)/5;
-return best(l,v=>{let s=portOf(v,own)*.6;const seen=new Set;V[v].h.forEach(h=>{const x=hex[h];if(x.r<0)return;const nw=!own[x.r]&&!seen.has(x.r);s+=pip(x.n)*(av/tot[x.r])**.4*[1,1,1.15,.95,1.1][x.r]*(nw?1.25:1)+(nw?1.1:0);seen.add(x.r)});
+return best(l,v=>{let s=portOf(v,own)*.6;const seen=new Set;V[v].h.forEach(h=>{const x=hex[h];if(x.r<0)return;const nw=!own[x.r]&&!seen.has(x.r);s+=pip(x.n)*(av/tot[x.r])**.4*[1,1,.95,1.15,1.1][x.r]*(nw?1.25:1)+(nw?1.1:0);seen.add(x.r)});
 const next=V[v].n.flatMap(w=>V[w].n.filter(x=>x!=v&&open(x)));return s+Math.max(0,...next.map(x=>gainOf(p,x,own)))*.12+u.random()*.2})}
 const strPick=(p,v,es)=>best(es,e=>{const w=other(e,v);return Math.max(0,...V[w].n.filter(x=>x!=v).map(x=>open(x)?vval(p,x):0))+u.random()*[0,5,1,.2][lvl(p)]});
 const canUse=(p,k)=>!played&&dev[p][k]>0&&(k!='r'||roads(p)<15&&edges(p).length>0);
@@ -185,10 +186,10 @@ return{a:'end'}}
 const root=ctx.root;
 const pt=(h,k=.95)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-90);return PX(h.x+U*k*Math.cos(a),h.y+U*k*Math.sin(a)).map(v=>v.toFixed(1)).join()}).join(' ');
 const at=(n,x,y,c='')=>{const [w,h,ax,ay]=SP[n];return `<img class="${c}" src="${IMG(n)}" alt="" style="left:${(x-ax).toFixed(2)}em;top:${(y-ay).toFixed(2)}em;width:${w}em;height:${h}em">`};
-const flat=hex.map((h,i)=>({h,i})).map(({h,i})=>at(h.r<0?'s5':'s'+h.r,...PX(HX[i].x,HX[i].y,.1))).join('');
+const flat=hex.map((h,i)=>({h,i})).map(({h,i})=>at(h.r<0?'s5':'s'+AN[h.r],...PX(HX[i].x,HX[i].y,.1))).join('');
 const nums=hex.map((h,i)=>{const [x,y]=PX(HX[i].x,HX[i].y+9.6,.29);if(h.r<0)return '';return `<text data-n="${i}" x="${x.toFixed(1)}" y="${(y+5.3).toFixed(1)}" font-size="14.5" fill="${h.n==6||h.n==8?'#c8682c':'#2f3640'}">${h.n}</text>`}).join('');
 const portAt=[];let pimg='',rimg='',plab='';ports.forEach(({e,t})=>{const o=HX[E[e].h[0]],A=PX(V[E[e].a].x,V[E[e].a].y,.1),B=PX(V[E[e].b].x,V[E[e].b].y,.1),C=PX(o.x,o.y,.1),mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,w=Math.hypot(A[0]-B[0],A[1]-B[1]);let nx=(A[1]-B[1])/w,ny=(B[0]-A[0])/w;if(nx*(mx-C[0])+ny*(my-C[1])<0){nx=-nx;ny=-ny}const X=Math.max(12,Math.min(378,mx+nx*31)),Y=my+ny*31;portAt.push([X,Y,t]);rimg+=at(`w1${(Math.round(Math.atan2(-ny,nx)*3/Math.PI)+6)%6}`,mx,my);
-pimg+=at('q'+t,X,Y);plab+=`<text x="${X.toFixed(1)}" y="${(Y+(t==5?2:6.4)).toFixed(1)}" font-size="${t==5?13:12}" fill="${t==5?'#2f3640':'#fff'}">${t==5?'3:1':'2:1'}</text>`});
+pimg+=at('q'+AN[t],X,Y);plab+=`<text x="${X.toFixed(1)}" y="${(Y+(t==5?2:6.4)).toFixed(1)}" font-size="${t==5?13:12}" fill="${t==5?'#2f3640':'#fff'}">${t==5?'3:1':'2:1'}</text>`});
 root.innerHTML=`<style id="css-katan">${CSS}</style><div class="katan-pls lite"></div><div class="msg katan-msg" aria-live="polite"></div><div class="katan-bd"><div class="katan-b"><div class="katan-sea"><img src="${IMG('sea')}" alt=""><i></i><i></i></div><div class="katan-t">${flat}</div><div class="katan-pc">${rimg}${pimg}</div><svg class="katan-w" viewBox="0 0 390 ${BH}"><path d="${HX.map(h=>`M${pt(h,.965).split(' ').join('L')}Z`).join('')}" fill="#fafcfd"/></svg><svg viewBox="0 0 390 ${BH}">${plab}<g data-h></g>${nums}</svg><div class="katan-pc" data-pc></div><svg viewBox="0 0 390 ${BH}"><g data-p></g></svg></div><div class="katan-dice"></div></div><div class="katan-hand"></div><div class="katan-act"></div><div class="katan-end"><button class="btn" data-k="main"></button><button class="btn sub" data-k="table">点と<br>費用</button></div><div class="katan-deal panel" hidden></div>`;
 const $=s=>root.querySelector(s),svg=$('.katan-b'),view=[...ps.slice(me),...ps.slice(0,me)].map(p=>p.i);let diced='',mode=null,res=null,mine_=false,talk=null,cut=[0,0,0,0,0];
 // 盤の大きさは、空いた場所に合わせる（1em＝絵の1目盛り）
