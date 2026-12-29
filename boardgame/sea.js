@@ -23,9 +23,9 @@ anchor:'<path d="M50 30V86M30 42H70M14 60Q18 86 50 88 82 86 86 60" fill="none" s
 const icon=(n,c)=>`<svg viewBox="0 0 100 100" fill="currentColor" style="color:${c||'currentColor'}" aria-hidden="true">${P[n]||P.fish}</svg>`;
 /* 音：冷たく短い和音。低い音は使わない */
 let ac,mute=false;
-const N={select:[[880],.12,.05],play:[[587,880],.3,.06],good:[[659,880,1175],.5,.05],bad:[[392,466],.4,.05],win:[[587,740,880,1175],1.1,.05],turn:[[740],.18,.03]};
+const N={select:[[880],.12,.05],play:[[587,880],.3,.06],good:[[659,880,1175],.5,.05],bad:[[392,466],.4,.05],win:[[587,740,880,1175],1.1,.05],turn:[[740],.18,.03],bell:[[1175,1175,1568],.8,.075]};
 function sfx(k){if(mute||window.SEA_AUTO)return;if(!cur)return HOME.sfx(k);const vo=HOME.vol;if(!vo)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();if(ac.state=='suspended')ac.resume();const [f,d,v]=N[k]||N.select;
-f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(k=='win'?.12:.03);o.type='sine';o.frequency.value=h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*vo,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)})}catch(e){}}
+f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(k=='win'?.12:k=='bell'?.17:.03);o.type='sine';o.frequency.value=h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*vo,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)})}catch(e){}}
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)],shuffle=a=>{a=a.slice();for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 /* CPU の名前と印 */
