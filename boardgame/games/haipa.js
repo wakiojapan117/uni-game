@@ -126,10 +126,22 @@ async start(ctx){
  const undo=()=>{if(busy||!hist.length||mode!='move')return;ctx.sfx('select');mvs.pop();setPos(hist.pop())},reset=()=>{if(busy||!hist.length||mode!='move')return;ctx.sfx('select');clear();setPos(start)};
  const until=(f)=>new Promise(f);
  // 問題のあと。設定で「最短手を見せる」にした時だけ、全員の挑戦が終わってから流し、次の問題はその動きのあとの並びから始める
- async function after(end,best){let p=end;if(opts.ans&&best){p=start.slice();for(const [f,d] of best)p[f]=slide(sea,p,f,d);
-   if(!ctx.auto&&!ctx.ff){setBtns([]);chipRow();await ctx.wait(1700);if(ctx.dead)return;const t=`最短は${best.length}手`;runner=null;clear();setPos(start);say(t,'AIの動かし方です');await ctx.wait(700);
-    for(const [f,d] of best){if(ctx.dead)return;await go(f,d);await ctx.wait(300)}if(ctx.dead)return;say(t,last()?'これで全部の問題が終わりです':'次は、この場所から始まります')}}
-  if(!ctx.auto&&!ctx.ff){if(ctx.net&&vs)await ctx.wait(2000);else{chipRow();await until(r=>setBtns([{t:last()?'結果を見る':'次の問題へ',f:()=>r(0)}]));if(!ctx.dead)ctx.sfx('select')}}
+ async function after(end,best){let p=end,again=null,stop=false,run=null;const show=!ctx.auto&&!ctx.ff,next=()=>last()?'結果を見る':'次の問題へ';
+  if(opts.ans&&best){p=start.slice();for(const [f,d] of best)p[f]=slide(sea,p,f,d);
+   const t=`最短は${best.length}手`,play=async()=>{runner=null;clear();setPos(start);say(t,'AIの動かし方です');await ctx.wait(700);
+    for(const [f,d] of best){if(ctx.dead||stop)return;await go(f,d);await ctx.wait(300)}if(!ctx.dead&&!stop)say(t,last()?'これで全部の問題が終わりです':'次は、この場所から始まります')};
+   if(show){setBtns([]);chipRow();await ctx.wait(1700);if(ctx.dead)return;await play();if(ctx.dead)return;again=play}}
+  // 「もう一回見る」は自分の画面だけで流す。流している間はボタンを出さない
+  const bar=b=>{const f=()=>{if(run||stop)return;setBtns([]);run=again().then(()=>{run=null;if(!ctx.dead&&!stop)f0()})},f0=()=>setBtns([...(again?[{t:'もう一回見る',sub:true,f}]:[]),b()]);f0();return()=>{if(!run)f0()}};
+  if(!(ctx.net&&vs)){if(show){chipRow();await until(r=>bar(()=>({t:next(),f:()=>r(0)})));if(!ctx.dead)ctx.sfx('select')}}
+  else if(!(opts.ans&&best)){if(show)await ctx.wait(2000)}
+  else{// 部屋：全員が「次の問題へ」を押したら、そろって進む。60秒たっても押さない人がいれば先へ進む
+   const ok=new Set,t0=Date.now();let sent=false,fin=false;chipRow();
+   const send=()=>{if(!sent){sent=true;ctx.post({q,s:me,nx:1})}},draw=ctx.auto?()=>{}:bar(()=>sent?{t:`ほかの人待ち<wbr>（${ok.size}／${ctx.humans}人）`,dis:true}:{t:next(),f:()=>{ctx.sfx('select');send();draw()}});
+   const boss=()=>{if(fin||ctx.dead)return;if(ctx.leader&&!ctx.ff&&(ok.size>=ctx.humans||Date.now()-t0>60000)){fin=true;return ctx.post({q,go:1})}ctx.later(boss,150)};
+   if(ctx.auto)send();boss();
+   for(;;){const v=await ctx.nextPost();if(ctx.dead)return;if(!v||v.q!==q)continue;if(v.go)break;if(v.nx){ok.add(v.s);if(v.s==me)sent=true;draw()}}
+   fin=stop=true;if(run)await run;if(ctx.dead)return;setBtns([])}
   if(!ctx.dead)settle(p)}
  /* 次の問題が始まる並びにそろえる */
  const settle=p=>{clear();setPos(p)};

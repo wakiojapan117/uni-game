@@ -66,7 +66,7 @@ async start(ctx){
  const order=[...P.slice(me),...P.slice(0,me)],solved=i=>typeof st[i]=='number'&&st[i]>=0;
  const head=()=>{top.innerHTML=order.map(p=>ctx.plHTML(p,run&&solved(p.i),`${p.score}点${!run?'':solved(p.i)?'・とけた':st[p.i]===-1?'・あきらめ':''}`)).join('')};
  const clock=()=>{if(extra){time.children[0].textContent='決定戦';time.children[1].style.setProperty('--w','100%');time.children[1].style.setProperty('--c','var(--gold)');time.children[2].textContent=`${Math.floor(elapsed)}秒`;return}
-  const r=Math.max(0,lim-elapsed);time.children[0].textContent=again?`第${q}問 やり直し`:`第${q}問`;time.children[1].style.setProperty('--w',r/LIM*100+'%');time.children[1].style.setProperty('--c',r<=10?'var(--coral)':'var(--gold)');time.children[2].textContent=`${Math.ceil(r)}秒`};
+  const r=Math.max(0,Math.min(LIM,lim-elapsed));time.children[0].textContent=again?`第${q}問 やり直し`:`第${q}問`;time.children[1].style.setProperty('--w',r/LIM*100+'%');time.children[1].style.setProperty('--c',r<=10?'var(--coral)':'var(--gold)');time.children[2].textContent=`${Math.ceil(r)}秒`};
  /* 置き場所の計算。盤も手元も同じ座標（play の左上が0,0）で扱う */
  function layout(){const W=play.clientWidth,H=play.clientHeight;if(!pz||!W)return;
   const slot=Math.min((W-(K-1)*8)/K,130,H*.34),s=Math.floor(Math.min(54,(W-12)/pz.w,(H-slot-22)/pz.h));
@@ -109,13 +109,16 @@ async start(ctx){
      // 影は、かけらの重心にいちばん近いマスの上に出す
      const gy=p.cells.reduce((a,z)=>a+z[0],0)/p.cells.length+.5,gx=p.cells.reduce((a,z)=>a+z[1],0)/p.cells.length+.5;
      play.append(el(`<div class="ubongo-crea" style="left:${L.x+(p.pos.c+gx)*L.s}px;top:${L.y+(p.pos.r+gy)*L.s}px;width:${m}px">${ctx.icon(p.cr,p.mk=='bar'?'#c98f3c':p.mk=='ring'?'#3d8797':p.mk=='dot'?'#cf6460':'#8461bd')}</div>`))},i*110))};
- const placed=()=>pcs.every(p=>p.pos),putSol=()=>pcs.forEach(p=>{p.cells=p.sol.cells;draw(p);p.pos=null;if(!free(p,p.sol.r,p.sol.c))throw Error('ubongo: 答えが入らない');p.pos={r:p.sol.r,c:p.sol.c};home(p)});
+ const placed=()=>pcs.every(p=>p.pos),putSol=()=>{stopDrag();choose(null);pcs.forEach(p=>p.pos=null);pcs.forEach(p=>{p.cells=p.sol.cells;draw(p);if(!free(p,p.sol.r,p.sol.c))throw Error('ubongo: 答えが入らない');p.pos={r:p.sol.r,c:p.sol.c};home(p)})};
+ const stopDrag=()=>{if(!drag)return;cancelAnimationFrame(drag.raf);drag.p.pos=null;ghost.style.display='none';home(drag.p);drag=null};
  /* ids の人が同時に解く。結果が1つ届くたびに、全員の画面に知らせる。順位は全部そろってから決める */
  const ask=(ids,lo,hi)=>Promise.all(ids.map(async i=>{const v=await ctx.decide(i,play1,()=>cpuSolve(i,lo));if(ctx.dead)return;
   st[i]=typeof v=='number'&&v>=0?Math.max(lo*1000,Math.min(v,hi*1000-1)):v===-1?-1:null;
   if(extra&&solved(i))lim=Math.min(lim,st[i]/1000);// 決定戦は、だれかが解いた時間より先はない
   head();const left=ids.some(j=>st[j]===undefined);
-  if(i==me){live=false;endRound=null;setBtns([]);if(solved(i)&&placed())celebrate();if(left&&!ctx.ff)say(solved(i)?'ぴったり！ ほかの人を待っています':st[i]===-1?'あきらめた。ほかの人を待っています':'ほかの人を待っています')}
+  if(i==me){live=false;endRound=null;setBtns([]);if(solved(i)&&placed())celebrate();
+   if(st[i]===-1&&!ctx.auto)putSol();// あきらめた人の画面にだけ、すぐ答えを出す
+   if(left&&!ctx.ff)say(solved(i)?'ぴったり！ ほかの人を待っています':st[i]===-1?'答えはこの形。ほかの人を待っています':'ほかの人を待っています')}
   else if(solved(i)&&left){ctx.sfx('turn');say(`${P[i].name}が解いた！${st[me]!==undefined?' ほかの人を待っています':''}`)}}));
  /* 指の操作 */
  const pt=e=>{const r=play.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -150,9 +153,9 @@ async start(ctx){
   run=true;startClock();if(!ctx.auto)ticker();
   await ask(who,0,extra?Infinity:LIM);if(ctx.dead)return;
   // だれも解けなければ、砂時計をもう1回。あきらめた人は入らない
-  if(!extra&&!who.some(solved)&&who.some(i=>st[i]===null)){again=true;lim=2*LIM;const ids=who.filter(i=>st[i]===null);ids.forEach(i=>delete st[i]);ctx.sfx('turn');say('だれも解けていない。砂時計をもう一度！');await ask(ids,LIM,2*LIM);if(ctx.dead)return}
+  if(!extra&&!who.some(solved)&&who.some(i=>st[i]===null)){again=true;lim=2*LIM;const ids=who.filter(i=>st[i]===null);ids.forEach(i=>delete st[i]);ctx.sfx('turn');say(st[me]===-1?'答えはこの形。ほかの人はもう一度挑戦中':'だれも解けていない。砂時計をもう一度！');await ask(ids,LIM,2*LIM);if(ctx.dead)return}
   run=false;live=false;const cut=extra?Infinity:again?2*LIM:LIM,ok=solved(me);
-  if(drag){drag.p.pos=null;ghost.style.display='none';home(drag.p);drag=null}choose(null);
+  stopDrag();choose(null);
   P.forEach((p,i)=>res[i]=solved(i)?st[i]/1000:null);if(ctx.auto&&ok)putSol();
   const rk=P.map((p,i)=>i).filter(i=>res[i]!=null).sort((a,b)=>res[a]-res[b]||a-b);let got=[];
   if(extra&&!rk.length){say('だれも解けなかった。もう一度');await ctx.wait(1500);continue}
