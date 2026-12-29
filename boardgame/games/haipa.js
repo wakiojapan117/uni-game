@@ -54,7 +54,7 @@ const CSS=`.haipa-top{flex:none;display:grid;gap:7px;padding-top:2px}
 .haipa-msg{flex:none;height:62px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 8px}.haipa-s{min-width:0}.haipa-s.go>*{animation:haipa-n .25s ease-out both}@keyframes haipa-n{from{opacity:0;transform:translateY(6px)}}.haipa-s b{display:block;font-size:27px;line-height:1.3;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.haipa-s.l b{font-size:21px}.haipa-s span{display:block;font-size:13.5px;line-height:1.35;font-weight:700;color:var(--sub);word-break:keep-all;overflow-wrap:anywhere}
 .haipa-o{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ea7751 var(--p,0%),#fff 0)}.haipa-o span{width:46px;height:46px;border-radius:50%;background:#e4ebf0;display:grid;place-content:center;text-align:center;font-size:20px;font-weight:800;line-height:1}.haipa-o small{display:block;font-size:12px;font-weight:700;color:var(--sub);line-height:1.1}
 .haipa-c,.haipa-r{flex:none;display:flex;gap:7px;height:56px;margin:0}.haipa-r{margin-top:8px}.haipa-c button.k{flex:1;border-radius:18px;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;transition:background .15s,box-shadow .15s}.haipa-c button.k img{width:62px;margin:-8px}.haipa-c button.k.on{box-shadow:inset 0 0 0 3px #2f3640,var(--sh)}.haipa-c button.k:active{background:#dbe4ec}
-.haipa-c .btn{flex:1.35;min-height:0;padding:4px;font-size:13px;line-height:1.3;font-weight:800;border-radius:18px;word-break:keep-all}.haipa-r .btn{flex:1;min-height:0;padding:4px;font-size:16px;font-weight:800;border-radius:18px;word-break:keep-all;line-height:1.25}.haipa-r .st{flex:0 0 54px;font-size:24px}.haipa-r output{flex:0 0 58px;display:grid;place-items:center;font-size:21px;font-weight:800}
+.haipa-c .btn{flex:1.35;min-height:0;padding:4px;font-size:13px;line-height:1.3;font-weight:800;border-radius:18px;word-break:keep-all}.haipa-c .btn:only-child{font-size:16px}.haipa-r .btn{flex:1;min-height:0;padding:4px;font-size:16px;font-weight:800;border-radius:18px;word-break:keep-all;line-height:1.25}.haipa-r .st{flex:0 0 54px;font-size:24px}.haipa-r output{flex:0 0 58px;display:grid;place-items:center;font-size:21px;font-weight:800}
 @media(max-height:700px){.haipa-msg{height:54px}.haipa-s b{font-size:23px}.haipa-s.l b{font-size:19px}.haipa-s span{font-size:12.5px}.haipa-o{width:50px;height:50px}.haipa-o span{width:40px;height:40px;font-size:17px}.haipa-c,.haipa-r{height:48px}.haipa-c button.k img{width:54px}.haipa-r{margin-top:6px}.haipa-p{height:44px}.haipa-top.many{gap:5px}.haipa-top.many .haipa-p{height:38px}}
 .haipa-t{stroke-linecap:round;opacity:.36;fill:none}`;
 
@@ -89,11 +89,12 @@ async start(ctx){
  /* 通った道を薄く残す。今すべっている1本は、コマに合わせて伸びる */
  function trail(ms){if(ctx.auto)return;const p=c=>`${(c&15)*10+5} ${((c>>4)*10+5)*KY}`;svg.innerHTML=mvs.map(([f],i)=>`<path class="haipa-t" d="M${p(hist[i][f])}L${p((hist[i+1]||pos)[f])}" stroke="${FISH[f].c}" stroke-width="2.4"/><circle cx="${p(hist[i][f]).split(' ')[0]}" cy="${p(hist[i][f]).split(' ')[1]}" r="1.8" fill="${FISH[f].c}" opacity=".5"/>`).join('');
   const l=svg.querySelector('path:last-of-type');if(ms&&l&&l.animate){const n=l.getTotalLength();l.style.strokeDasharray=n;l.animate([{strokeDashoffset:n},{strokeDashoffset:0}],{duration:ms,easing:'cubic-bezier(.35,.1,.35,1)'})}}
- function hints(){bd.querySelectorAll('.haipa-d,.haipa-a').forEach(e=>e.remove());els.forEach((e,i)=>e.classList.toggle('on',i==sel&&mode!='wait'));chips.querySelectorAll('.k').forEach((e,i)=>e.classList.toggle('on',i==sel&&mode!='wait'));
-  if(ctx.auto||busy||mode=='wait')return;for(let d=0;d<4;d++){const b=slide(sea,pos,sel,d),a=pos[sel];if(b==a)continue;bd.append(el(`<div class="haipa-d" style="--c:${FISH[sel].c};${box(b)}"></div>`));
-   if(mode=='move')bd.append(el(`<div class="haipa-a" style="--c:${FISH[sel].c};${box(a+DR[d]*16+DC[d])}"><svg viewBox="0 0 20 20" style="rotate:${d*90}deg"><path d="M10 6L14 12.5H6Z" fill="${FISH[sel].c}" stroke="${FISH[sel].c}" stroke-width="1.5" stroke-linejoin="round"/></svg></div>`))}}
- const pickF=i=>{if(mode=='wait')return;sel=i;ctx.sfx('select');hints()};
- function chipRow(extra){chips.innerHTML='';FISH.forEach((f,i)=>{const e=el(`<button class="k" aria-label="${f.n}を選ぶ"><img src="${IMG('f'+i)}" alt="" draggable="false"></button>`);e.onclick=()=>pickF(i);chips.append(e)});if(extra){const e=el(`<button class="btn sub">${extra.t}</button>`);e.onclick=extra.f;chips.append(e)}hints()}
+ function hints(){bd.querySelectorAll('.haipa-d,.haipa-a').forEach(e=>e.remove());els.forEach((e,i)=>e.classList.toggle('on',i==sel&&mode=='move'));chips.querySelectorAll('.k').forEach((e,i)=>e.classList.toggle('on',i==sel&&mode=='move'));
+  if(ctx.auto||busy||mode!='move')return;for(let d=0;d<4;d++){const b=slide(sea,pos,sel,d),a=pos[sel];if(b==a)continue;bd.append(el(`<div class="haipa-d" style="--c:${FISH[sel].c};${box(b)}"></div>`));
+   bd.append(el(`<div class="haipa-a" style="--c:${FISH[sel].c};${box(a+DR[d]*16+DC[d])}"><svg viewBox="0 0 20 20" style="rotate:${d*90}deg"><path d="M10 6L14 12.5H6Z" fill="${FISH[sel].c}" stroke="${FISH[sel].c}" stroke-width="1.5" stroke-linejoin="round"/></svg></div>`))}}
+ const pickF=i=>{if(mode!='move')return;sel=i;ctx.sfx('select');hints()};
+ // 魚のボタンは、自分が動かす番だけ出す（fish）。待つ間は、押す意味のある物だけにする
+ function chipRow(extra,fish){chips.innerHTML='';if(fish)FISH.forEach((f,i)=>{const e=el(`<button class="k" aria-label="${f.n}を選ぶ"><img src="${IMG('f'+i)}" alt="" draggable="false"></button>`);e.onclick=()=>pickF(i);chips.append(e)});if(extra){const e=el(`<button class="btn sub">${extra.t}</button>`);e.onclick=extra.f;chips.append(e)}hints()}
  function showGoal(){bd.querySelectorAll('.haipa-g,.haipa-k').forEach(e=>e.remove());if(goal){const k=goal.f<0?4:goal.f,x=(goal.g&15)*10+5,y=((goal.g>>4)*10+5)*KY;bd.querySelector('[data-goal]').innerHTML=`<g class="haipa-g" style="--c:${FISH[goal.f].c}"><rect x="${x-5}" y="${y-4.85}" width="10" height="9.7" rx="2.6"/><image href="${IMG('l'+k)}" x="${x-6.25}" y="${y-6.25}" width="12.5" height="12.5"/><image href="${IMG('s'+goal.s)}" x="${x-5}" y="${y-5.2}" width="10" height="10"/></g>`;bd.append(el(`<span class="haipa-k"><img src="${IMG('k'+k)}" alt="今回は${FISH[goal.f].cn||''}の${SIGN[goal.s]}"><img src="${IMG('q'+goal.s)}" alt=""></span>`))}}
  /* 送られてきた手順を確かめながら並べる。印に着くまでの手だけを認める */
  const walk=v=>{if(!Array.isArray(v))return null;const p=start.slice(),h=[];for(const m of v){if(h.length&&who(goal.f).some(f=>p[f]==goal.g)||!okMove(m,p))return null;h.push(p.slice());p[m[0]]=slide(sea,p,m[0],m[1])}return who(goal.f).some(f=>p[f]==goal.g)?{p,h}:null},
@@ -114,10 +115,10 @@ async start(ctx){
  /* 指：なぞると、離す前に動きだす。押すと、魚を選ぶか、矢印・行き先へ動く */
  let sw=null;const pt=e=>{const r=bd.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},ctr=c=>[((c&15)+.5)*S/16,((c>>4)+.5)*S/16*KY];
  const nearF=(x,y,lim)=>{let b=-1,m=lim;pos.forEach((c,i)=>{const [a,z]=ctr(c),d=Math.hypot(a-x,z-y);if(d<m){m=d;b=i}});return[b,m]};
- ctx.on(bd,'pointerdown',e=>{if(e.button||mode=='wait'||sw)return;e.preventDefault();const [x,y]=pt(e);sw={id:e.pointerId,x,y,f:nearF(x,y,S/16*1.15)[0]}});
- ctx.on(window,'pointermove',e=>{if(!sw||e.pointerId!=sw.id||sw.done)return;const [x,y]=pt(e),dx=x-sw.x,dy=y-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;sw.done=true;const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);if(mode=='move')user(d,sw.f>=0?sw.f:sel);else if(sw.f>=0)pickF(sw.f)});
- ctx.on(window,'pointerup',e=>{if(!sw||e.pointerId!=sw.id)return;const s=sw;sw=null;if(s.done||busy||mode=='wait')return;const u=S/16;let bf=nearF(s.x,s.y,u*1.4),bm=99,bdv=-1;
-  if(mode=='move')for(let d=0;d<4;d++){const b=slide(sea,pos,sel,d);if(b==pos[sel])continue;for(const c of [b,pos[sel]+DR[d]*16+DC[d]]){const [a,z]=ctr(c),m=Math.hypot(a-s.x,z-s.y);if(m<Math.min(bm,u*1.5)){bm=m;bdv=d}}}
+ ctx.on(bd,'pointerdown',e=>{if(e.button||mode!='move'||sw)return;e.preventDefault();const [x,y]=pt(e);sw={id:e.pointerId,x,y,f:nearF(x,y,S/16*1.15)[0]}});
+ ctx.on(window,'pointermove',e=>{if(!sw||e.pointerId!=sw.id||sw.done)return;const [x,y]=pt(e),dx=x-sw.x,dy=y-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;sw.done=true;const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);user(d,sw.f>=0?sw.f:sel)});
+ ctx.on(window,'pointerup',e=>{if(!sw||e.pointerId!=sw.id)return;const s=sw;sw=null;if(s.done||busy||mode!='move')return;const u=S/16;let bf=nearF(s.x,s.y,u*1.4),bm=99,bdv=-1;
+  for(let d=0;d<4;d++){const b=slide(sea,pos,sel,d);if(b==pos[sel])continue;for(const c of [b,pos[sel]+DR[d]*16+DC[d]]){const [a,z]=ctr(c),m=Math.hypot(a-s.x,z-s.y);if(m<Math.min(bm,u*1.5)){bm=m;bdv=d}}}
   if(bdv>=0&&(bf[0]<0||bm<bf[1]))user(bdv);else if(bf[0]>=0)pickF(bf[0])});
  ctx.on(window,'pointercancel',e=>{if(sw&&e.pointerId==sw.id)sw=null});ctx.on(window,'resize',layout);
  const KEY={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3};ctx.on(window,'keydown',e=>{if(e.key in KEY&&mode=='move'){e.preventDefault();user(KEY[e.key])}});
@@ -151,15 +152,15 @@ async start(ctx){
   goal={f:sea.gf[k0],g:sea.goals[k0],s:sea.gs[k0]};sel=Math.max(0,goal.f);const rec={start:start.slice(),f:goal.f,g:goal.g,opt,best};log.push(rec);showGoal();head();const F=FISH[goal.f].n,SG=SIGN[goal.s],CS=goal.f<0?SG:FISH[goal.f].cn+'の'+SG,task=goal.f<0?'どれか1匹を、うず潮へ':`${F}を、${CS}へ`;
   say(goal.f<0?'どれでもうず潮へ':`${F}を${SG}へ`,vs?`${CS}に、ぴったり止めます`:'矢印を押して、少ない手数で止めよう');await ctx.toast(`第${q}問${q==1&&race?`<br><small>${all17?'17枚がなくなるまで':`先に${need}枚で勝ち`}</small>`:''}`,q==1&&race?1300:700);if(ctx.dead)return;
   if(!vs){
-   const v=await ctx.decide(0,()=>new Promise(r=>{mode='move';chipRow();onMove=()=>{if(arrived()){mode='wait';r(mvs)}};
+   const v=await ctx.decide(0,()=>new Promise(r=>{mode='move';chipRow(null,true);onMove=()=>{if(arrived()){mode='wait';r(mvs)}};
     setBtns([{t:'1手戻す',sub:true,f:undo},{t:'最初に戻す',sub:true,f:reset},{t:'答えを見る',sub:true,f:()=>{if(!busy&&mode=='move'){mode='wait';r(null)}}}])}),()=>best);
-   if(ctx.dead)return;onMove=null;mode='wait';const w=walk(v);if(ctx.auto&&!w)throw Error('haipa: 答えが違う');
+   if(ctx.dead)return;onMove=null;mode='wait';chipRow();const w=walk(v);if(ctx.auto&&!w)throw Error('haipa: 答えが違う');
    if(w){hist=w.h;mvs=v;setPos(w.p);const k=v.length,g=Math.max(1,5-(k-opt));if(k<opt)throw Error('haipa: 最短より短い');P[0].score+=g;if(k==opt)perfect++;ctx.sfx('good');head();say('ゴール！',k==opt?`${k}手。最短です。+${g}点`:`${k}手。最短は${opt}手。+${g}点`);await after(best,k==opt);if(ctx.dead)return;settle(w.p)}
    else{setBtns([]);if(!ctx.ff)await replay(best);if(ctx.dead)return;await after(best,true);if(ctx.dead)return;settle(start)}
   }else{
    /* 宣言：早い者勝ち。届いた順がそのまま「先に言った順」になる。
       CPUがいつ何手と言うかは進行の乱数で先に決めるので、親が替わっても同じ予定を引き継げる */
-   mode='look';const plan=[],r3=x=>rnd(x);
+   const plan=[],r3=x=>rnd(x);
    P.forEach((p,i)=>{const [b,s,w,over,miss,re,rest]=MIND[ctx.lvOf(i)],t=b+opt*s+ctx.random()*w,d=opt+over(r3),route=n=>{let e=Math.min(n,ans.length-1);while(!ans[e])e--;return ans[e]};
     if(opt>3&&ctx.random()<miss)plan.push({i,t,n:opt-1,mv:best.slice(0,-1)});// 数えまちがい
     else{plan.push({i,t,n:d,mv:route(d)});if(d>opt&&ctx.random()<re){const e=opt+rest(r3);if(e<d)plan.push({i,t:t+8+ctx.random()*20,n:e,mv:route(e)})}}});
@@ -191,7 +192,7 @@ async start(ctx){
     const tk=()=>{if(!run)return;const n=performance.now(),d=Date.now();if(ctx.net)r-=Math.max(0,d-w)/1000;else if(!document.querySelector('.veil'))r-=Math.min(n-l,500)/1000;l=n;w=d;clock=`残り${Math.max(0,Math.ceil(r))}秒`;tag();
      if(r<=0&&mineNow){late=true;if(act){const a=act;act=null;a('x')}}ctx.later(tk,150)};if(!ctx.auto&&(mineNow||!p.cpu))tk();
     const bt=()=>setBtns([{t:back?'1手戻す<wbr>（1回だけ）':'もう戻せない',sub:true,dis:!back||!hist.length,f:()=>{if(act&&hist.length&&back){const a=act;act=null;a('u')}}},{t:'あきらめる',sub:true,f:()=>{if(act){const a=act;act=null;a('x')}}}]);
-    if(mineNow)sel=Math.max(0,goal.f);line();
+    if(mineNow){sel=Math.max(0,goal.f);chipRow(null,true)}line();
     while(ok==null){
      const v=await ctx.decide(b.i,()=>new Promise(z=>{if(late)return z('x');act=z;mode='move';bt();hints();if(queued){const [d,f]=queued;queued=null;user(d,f)}}),
       async()=>{await ctx.wait(300);return mvs.every((m,k)=>route[k]&&m[0]==route[k][0]&&m[1]==route[k][1])&&route[hist.length]||'x'});
@@ -199,7 +200,7 @@ async start(ctx){
      if(v==='u'&&back&&hist.length){back=false;ctx.sfx('select');mvs.pop();setPos(hist.pop());line();continue}
      if(!okMove(v,pos)){ok=false;break}
      await go(v[0],v[1]);if(ctx.dead)return;line();if(arrived())ok=true;else if(hist.length>=b.n)ok=false}
-    run=false;act=null;queued=null;mode='wait';setBtns([]);clock='';hints();b.mv=mvs.slice();
+    run=false;act=null;queued=null;mode='wait';setBtns([]);chipRow();clock='';b.mv=mvs.slice();
     if(ok){won=p;p.score++;ctx.sfx('good');head();say('成功！',`${p.name}が${hist.length}手。チップ+1${hist.length>opt?`（最短は${opt}手）`:''}`);break}
     ctx.sfx('bad');say('届かなかった…',`${p.name}の挑戦は失敗`);await ctx.toast('届かなかった',900);if(ctx.dead)return;settle(start)}
    if(!won&&!ctx.auto){say(bids.length?'全員失敗':'宣言なし',`最短は${opt}手でした`)}
