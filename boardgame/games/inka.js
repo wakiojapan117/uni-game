@@ -39,7 +39,7 @@ const CSS=`
 @media(max-height:700px){.inka-top{height:32px}.inka-path{height:54px;margin-top:6px}.inka-msg{height:46px}.inka-msg b{font-size:20px}.inka-msg span{font-size:13px}.inka-act{height:50px}.inka-ps{margin:7px 0 6px}.inka-re span{display:inline-block}.inka-re{max-width:102px;text-align:center;line-height:1.3}.inka-p{height:119px}.inka-ps.many .inka-p{height:84px}}`;
 SEA.add({id:'inka',name:'イーンカの黄金',kind:'card',icon:'ship',color:'var(--gold)',people:'1〜8人',min:3,max:8,total:5,
 rules:['沈んだ船に潜って宝を集めます。全部で5回。','札をめくるたび、全員が同時に「潜る」か「浮上」を選びます。','宝は潜っている人で山分け。余りは道に残ります。上の札の「1/5」は、宝5個のうち1個が残っている印です。','浮上すると手持ちが確定。確定した数は自分だけに見え、ほかの人の数は最後の結果まで分かりません。同じ時に浮上した人で、道の余りも分けます。','秘宝は5枚。始める前の設定で「最初から5枚とも混ぜる」か「1回ごとに1枚ずつ足す」かを選べます。道に出たら、ひとりだけで浮上した人のもの。2人以上なら道に残ります。','秘宝は持ち帰った順に、3つ目までが5点、4つ目から10点。','同じ危険が2枚出たら、残っていた人は今回の手持ちを全部失います。2枚目の札は次の回から抜きます。'],
-options:[{key:'rel',label:'秘宝の混ぜ方',choices:[[5,'最初から5枚'],[1,'1回に1枚ずつ']],def:5}],
+options:[{key:'rel',label:'秘宝の混ぜ方',choices:[[1,'1回に1枚ずつ'],[5,'最初から5枚']],def:1}],
 async start(ctx){
  const {root,el,shuffle,sfx,u,opts}=ctx,n=ctx.n;
  const ps=ctx.players().map(p=>({...p,color:PC[p.i%8],bag:0,safe:0,relics:0,in:true,fear:.7+u.random()*1.6})),me=ps[ctx.me];
@@ -90,7 +90,7 @@ async start(ctx){
  const RO=shuffle([0,1,2,3,4]); // 秘宝が出る順。全員の端末で同じ
  let pool=[...GOLD.map(v=>({k:'g',v})),...HZ.flatMap((_,i)=>[0,1,2].map(()=>({k:'h',i})))];
  for(round=1;round<=ROUNDS;round++){
-  if(opts.rel!=1){if(round==1)pool.push(...RO.map(r=>({k:'r',r})))}else pool.push({k:'r',r:RO[round-1]});deck=shuffle(pool);seen=[0,0,0,0,0];loot=[];relics=[];hitI=-1;path.innerHTML='';slots();big.innerHTML=`<img class="d" src="${IMG('dish')}" alt=""><div class="inka-k"><img src="${IMG('cb')}" alt=""></div>`;
+  if(opts.rel==5){if(round==1)pool.push(...RO.map(r=>({k:'r',r})))}else pool.push({k:'r',r:RO[round-1]});deck=shuffle(pool);seen=[0,0,0,0,0];loot=[];relics=[];hitI=-1;path.innerHTML='';slots();big.innerHTML=`<img class="d" src="${IMG('dish')}" alt=""><div class="inka-k"><img src="${IMG('cb')}" alt=""></div>`;
   ps.forEach(p=>{p.in=true;p.bag=0;p.lost=false;tag(p,'潜水中')});draw();T('round');
   say(`${round}回目`,'みんなで潜ります');sfx('turn');await ctx.wait(1000);
   let crash=false;
