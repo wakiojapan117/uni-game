@@ -80,7 +80,8 @@ const {rnd,pick,shuffle,el,auto,sfx,icon}=ctx,n=ctx.n,goal=ctx.opts.goal||10,ps=
 /* ---- 状態 ---- */
 let hex;do{const t=shuffle([0,0,0,0,1,1,1,2,2,2,2,3,3,3,3,4,4,4,-1]),m=shuffle([2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12]);hex=t.map(r=>({r,n:r<0?0:m.pop()}))}while(hex.some((h,i)=>(h.n==6||h.n==8)&&HX[i].n.some(j=>hex[j].n==6||hex[j].n==8)));
 let rob=hex.findIndex(h=>h.r<0);
-const port={},ports=[];{let k=rnd(30);const kinds=shuffle([0,1,2,3,4,5,5,5,5]);[3,3,4,3,3,4,3,3,4].forEach((d,i)=>{const e=COAST[k%30];ports.push({e,t:kinds[i]});port[E[e].a]=port[E[e].b]=kinds[i];k+=d})}
+const port={},ports=[];// 港の場所は本家の盤と同じ：9つのうち3つは角のマスの外側の辺（2マスのつなぎ目に触れない）、6つはつなぎ目に触れる辺。向きと種類は毎回変わる
+{const tip=COAST.map((e,i)=>i).filter(i=>[E[COAST[i]].a,E[COAST[i]].b].every(v=>V[v].h.length==1));let k=tip[rnd(tip.length)];const kinds=shuffle([0,1,2,3,4,5,5,5,5]);[3,4,3,3,4,3,3,4,3].forEach((d,i)=>{const e=COAST[k%30];ports.push({e,t:kinds[i]});port[E[e].a]=port[E[e].b]=kinds[i];k+=d})}
 const B=V.map(()=>null),R=E.map(()=>-1),H=ps.map(()=>[0,0,0,0,0]),bank=[19,19,19,19,19],dev=ps.map(()=>({k:0,v:0,r:0,y:0,m:0})),fresh=ps.map(()=>({k:0,v:0,r:0,y:0,m:0})),kn=ps.map(()=>0);
 const deck=shuffle([...'kkkkkkkkkkkkkkvvvvvrryymm']);let lr=-1,la=-1,len=ps.map(()=>0),turn=0,cur=0,rolled=false,played=false,over=false,dice=null,lastNew='',hit=[];
 /* ---- 規則 ---- */
