@@ -11,7 +11,7 @@ const CSS=`
 .charenja-k i{flex:0 0 1.4em;height:100%;font-style:normal;font-size:1.9em;line-height:1;display:grid;place-items:center;background:var(--c);color:#fff;border-radius:.52em 0 .4em 0}
 .charenja-k b{flex:1;min-width:0;font-size:1.12em;line-height:1.15;letter-spacing:-.04em;white-space:nowrap}.charenja-k b.s{font-size:.93em}.charenja-k b.l{font-size:.94em;white-space:normal;word-break:keep-all}
 .charenja-k img{display:block;flex:1 1 0;min-height:0;width:calc(100% - .9em);margin:.3em .45em 0;border-radius:.6em;object-fit:cover}
-.charenja-k p{flex:none;min-height:3.6em;display:grid;place-items:center;margin:0;padding:.4em .45em;font-size:1em;font-weight:700;line-height:1.32;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}.charenja-k p.lg{font-size:.92em;line-height:1.26;padding:.3em .35em}.charenja-k p.no{min-height:2.3em;color:#8d98a5}
+.charenja-k p{flex:none;min-height:3.6em;display:grid;place-items:center;margin:0;padding:.4em .45em;font-size:1em;font-weight:700;line-height:1.32;line-break:strict;word-break:normal;word-break:auto-phrase;text-wrap:balance}.charenja-k p.lg{font-size:.92em;line-height:1.26;padding:.3em .35em}.charenja-k p.no{min-height:2.3em;color:#8d98a5}
 .charenja-k footer{flex:none;height:2.3em;display:flex;align-items:center;justify-content:center;gap:.35em;background:var(--c);color:#fff;font-size:1.12em;letter-spacing:-.03em;white-space:nowrap;border-radius:0 0 .88em .88em}.charenja-k svg{width:1.65em;flex:none;display:block}
 .charenja-k u{position:absolute;right:.7em;top:2.9em;z-index:2;min-width:1.7em;height:1.7em;padding:0 .4em;border-radius:.9em;background:#2f3640;color:#fff;font-size:1.15em;line-height:1.7em;text-decoration:none}
 /* 小さいカード（控え・低い画面の試合）：力・紋章・絵・仲間の名 */
@@ -29,10 +29,15 @@ const CSS=`
 /* いまのデッキ：えらぶ画面の下に小さく並べる */
 .charenja-dk{flex:none;margin-top:8px;padding:6px 8px 8px;border-radius:16px;background:#ffffff8c}.charenja-dk>small{display:block;height:18px;font-size:12.5px;line-height:15px;font-weight:800;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .charenja-dk>div{display:flex;gap:5px;overflow-x:auto;padding:5px 4px 3px 1px;scrollbar-width:none}.charenja-dk>div::-webkit-scrollbar{display:none}
-.charenja-dk .charenja-k{width:42px;height:54px;font-size:4.3px}.charenja-dk .charenja-k.m footer{height:6px;font-size:0;border-radius:0 0 7px 7px}.charenja-dk .charenja-k.m header{height:17px;padding-right:3px}.charenja-dk .charenja-k.m i{flex-basis:19px;font-size:14px}.charenja-dk .charenja-k.m img{margin:2px 3px}.charenja-dk .charenja-k.see{box-shadow:0 0 0 3px #ea7751}
+.charenja-dk .charenja-k{width:42px;height:54px;font-size:4.3px}.charenja-dk .charenja-k.m footer{height:6px;font-size:0;border-radius:0 0 7px 7px}.charenja-dk .charenja-k.m header{height:17px;padding-right:3px}.charenja-dk .charenja-k.m i{flex-basis:19px;font-size:14px}.charenja-dk .charenja-k.m img{margin:2px 3px}
 @media(min-height:740px){.charenja-dk>div{flex-wrap:wrap;gap:7px 5px;max-height:137px;overflow-y:auto}.charenja-dk .charenja-k{height:60px}}
 @media(min-width:600px){.charenja-hold .charenja-list:not(.two){--w:min((100cqw - 16px)/3,158px,(100cqh - 32px)/3.2)}}
 @media(max-height:700px){.charenja-lead{font-size:18px;margin:0 0 4px}.charenja-lead small{font-size:12px}.charenja-hold .charenja-list{gap:12px 7px;padding:6px 0 0}.charenja-it{font-size:calc(var(--w)/10.6);height:min(var(--w)*1.82,(100cqh - 20px)/2)}.charenja-foot{margin-top:8px}.charenja-foot .btn{min-height:46px;padding:6px 14px}}
+/* 吹き出し：押したカードのすぐ上（入らなければ下）に出る */
+.charenja-tip{position:absolute;z-index:30;width:max-content;max-width:min(252px,calc(100% - 8px));padding:10px 13px 11px;border-radius:15px;background:#2f3640;color:#fff;box-shadow:0 6px 20px #3f547366;font-size:14px;line-height:1.45;font-weight:700;pointer-events:none;transform-origin:var(--x) 100%;animation:charenja-tp .2s cubic-bezier(.3,1.5,.5,1) both}.charenja-tip.dn{transform-origin:var(--x) 0}@keyframes charenja-tp{from{opacity:0;transform:scale(.6)}}
+.charenja-tip::after{content:"";position:absolute;left:var(--x);bottom:-6px;width:14px;height:14px;margin-left:-7px;border-radius:3px;background:inherit;transform:rotate(45deg)}.charenja-tip.dn::after{bottom:auto;top:-6px}
+.charenja-tip b{display:block;font-size:16px;font-weight:800}.charenja-tip span{display:inline-flex;align-items:center;gap:4px;margin:3px 0 5px;padding:1px 9px 1px 6px;border-radius:9px;background:var(--c);font-size:12px;font-weight:800}.charenja-tip svg{width:16px}.charenja-tip p{margin:0;line-break:strict;word-break:auto-phrase;text-wrap:pretty}
+.charenja-k.see{box-shadow:0 0 0 3px #ea7751}
 /* 山をえらぶ */
 .charenja-plan{flex:1;display:flex;gap:18px;align-items:center;justify-content:center}.charenja-plan button{width:min(44%,190px);color:#2f3640;text-align:center}.charenja-plan b{display:block;margin-top:20px;font-size:19px}.charenja-plan small{font-size:13px;font-weight:700;color:var(--sub)}
 .charenja-bk{background:#4b5570 radial-gradient(circle at 50% 50%,#ffffff24 0 34%,#0000 35%);border:.5em solid #fff;border-radius:1em;display:grid;place-items:center;color:#fff;font-weight:900}
@@ -307,7 +312,13 @@ const item=(k,cls='',at='')=>card(k,{tag:'button',cls:'charenja-it '+cls,at,fx:1
 /* いまのデッキ。押すと、上の行にそのカードの効果が出る */
 const deckBar=()=>{const n={},f={};me.deck.forEach(k=>{const m=C[k].n;n[m]=(n[m]||0)+1;f[m]=k});const o=Object.keys(SETS),ks=Object.values(f).sort((a,b)=>o.indexOf(C[a].set)-o.indexOf(C[b].set)||C[a].p-C[b].p);
  return `<div class="charenja-dk"><small>いまのデッキ　${me.deck.length}枚・${ks.length}種類</small><div>${ks.map(k=>card(k,{tag:'button',mini:1,n:n[C[k].n]>1?'×'+n[C[k].n]:''})).join('')}</div></div>`};
-const deckTap=()=>{const d=box.querySelector('.charenja-dk'),t=d.firstChild,t0=t.textContent;d.onclick=e=>{const b=e.target.closest('.charenja-k'),on=b&&!b.classList.contains('see');d.querySelectorAll('.see').forEach(x=>x.classList.remove('see'));if(b)sfx('select');if(on){b.classList.add('see');const c=C[b.dataset.k];t.textContent=`${c.n}：${c.t}`}else t.textContent=t0;t.style.fontSize='';const z=t.scrollWidth/t.clientWidth;if(z>1)t.style.fontSize=Math.max(9.5,12.5/z-.1)+'px'}};
+/* 小さいカードを押すと、その場に吹き出しで説明が出る。もう一度押すか、ほかを押すと消える */
+let tipK=null;const tipOff=()=>{const t=box.querySelector('.charenja-tip');if(t)t.remove();box.querySelectorAll('.see').forEach(x=>x.classList.remove('see'));tipK=null};
+function tip(b){const k=b.dataset.k,c=C[k],t=el(`<div class="charenja-tip" role="status" style="--c:${SETS[c.set][0]}"><b>${c.n}</b><span>${mark(k)}${c.set}　力${c.p}</span><p>${c.t}</p></div>`);b.classList.add('see');box.append(t);tipK=k;
+ const o=box.getBoundingClientRect(),r=b.getBoundingClientRect(),x=r.x+r.width/2-o.x,w=t.offsetWidth,h=t.offsetHeight,l=Math.max(0,Math.min(o.width-w,x-w/2)),up=r.y-o.y>=h+10;
+ t.style.left=l+'px';t.style.top=(up?r.y-o.y-h-11:r.bottom-o.y+11)+'px';t.style.setProperty('--x',Math.max(18,Math.min(w-18,x-l))+'px');t.classList.toggle('dn',!up)}
+box.addEventListener('click',e=>{const b=e.target.closest('.charenja-dk .charenja-k,.charenja-bench .charenja-k,.charenja-field .charenja-k'),k=tipK;tipOff();if(b&&b.dataset.k!=k){sfx('select');tip(b)}});
+box.addEventListener('scroll',tipOff,true);
 const head=(r,foe)=>`<div class="charenja-top"><span>${r<7?`第${r+1}回戦／全7回`:'決勝のまえに'}</span><span style="display:flex;align-items:center;gap:6px">つぎの相手 ${plHTML(foe)}</span></div>`;
 const LVT={A:'弱め（力3まで）',B:'中くらい（力5まで）',C:'強い（力10まで）'};
 /* 全員が自分の端末で同時に決める。決め終わった人には、まだの人の名前を見せる。view=自分の画面だけの前の用事（終わってから選ぶ） */
@@ -316,13 +327,13 @@ async function all(who,ui,cpu,view){const left=new Set(who);let mine=!who.includ
  if(mine)Promise.resolve(view).then(wait);
  const vs=await Promise.all(who.map(async(p,k)=>{const v=await ctx.decide(p.i,async()=>{await view;if(over||!left.has(p))return null;const v=await ui(p);mine=true;left.delete(p);wait();return v},async()=>{await ctx.wait(20+k*30);return cpu(p)});left.delete(p);if(p==me)mine=true;if(left.size){await null;if(view)Promise.resolve(view).then(wait);else wait()}return v}));over=true;return vs}
 /* どちらの山からもらうか */
-const planUI=(r,foe)=>until(done=>{box.innerHTML=head(r,foe)+`<div class="charenja-lead">どちらの山からもらう？<small>先に決めてから5枚めくります</small></div><div class="charenja-plan">${PLAN[r].map(([a,c],i)=>`<button data-p="${i}"><em class="charenja-bk"><span>${a}</span></em><b>${c}枚もらう</b><small>${LVT[a]}</small></button>`).join('')}</div>${deckBar()}`;deckTap();
+const planUI=(r,foe)=>until(done=>{box.innerHTML=head(r,foe)+`<div class="charenja-lead">どちらの山からもらう？<small>先に決めてから5枚めくります</small></div><div class="charenja-plan">${PLAN[r].map(([a,c],i)=>`<button data-p="${i}"><em class="charenja-bk"><span>${a}</span></em><b>${c}枚もらう</b><small>${LVT[a]}</small></button>`).join('')}</div>${deckBar()}`
   box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sfx('select');done(+b.dataset.p)})});
 /* カードを取る。返り値 {re,keep,pick,deck} */
 async function draft(r,foe,l,cap,o,pre){let re=0,keep=-1,sel=[],got=[],xs=[];const canPay=ks=>{let d=me.deck.slice(),n=0;for(const k of ks){const q=need(k),w=d.filter(x=>q==1||C[x].set=='宇宙').slice(0,q);if(q&&w.length==q){d=less(d,w);n++}}return n},lim=()=>cap+canPay([...got,...sel.map(i=>o[i])])-got.length;
  await until(done=>{const draw=()=>{box.innerHTML=head(r,foe)+`<div class="charenja-lead"></div><div class="charenja-hold"><div class="charenja-list">${got.map(k=>item(k,'on got')).join('')}${o.map((k,i)=>item(k,'dl',`data-i="${i}" style2`).replace(' style2','').replace('style="',`style="animation-delay:${i*70}ms;`)).join('')}</div></div>${deckBar()}
  <div class="charenja-foot row"><button class="btn sub" data-re></button><button class="btn" data-ok></button></div>`;
-  deckTap();const bs=[...box.querySelectorAll('[data-i]')],A=box.querySelector('[data-re]'),B=box.querySelector('[data-ok]');
+  const bs=[...box.querySelectorAll('[data-i]')],A=box.querySelector('[data-re]'),B=box.querySelector('[data-ok]');
   const upd=()=>{const t=got.length+sel.length;bs.forEach(x=>{x.classList.toggle('on',sel.includes(+x.dataset.i));x.setAttribute('aria-pressed',sel.includes(+x.dataset.i))});
    box.querySelector('.charenja-lead').innerHTML=`${lim()+got.length>cap?`さらに${lim()+got.length-cap}枚もらえます`:cap==1?'もらうカードを1枚えらぶ':got.length?'もう1枚えらべます':'もらうカードを2枚までえらぶ'}<small>${lim()+got.length>cap?'余分にもらう時は、デッキのカードと別れます':`強さ${l}の山から5枚。左上の数字が力`}</small>`;
    A.disabled=re||t>=cap||!pre.length;A.textContent=re?'引き直しずみ':!pre.length?'山にカードがありません':sel.length&&t<cap?'1枚残して引き直す':'引き直す';B.disabled=!t;B.textContent=t?t+'枚もらう':'もらう'};
@@ -359,10 +370,10 @@ async function show(S,x,y,title,tv){
   ln[i].classList.toggle('def',d&&S.stack.length>0);const h=Math.min(ln[i].clientHeight-14,174),mini=h<112,cw=h/1.5,w=ln[i].clientWidth-104,ov=cs.length>1?Math.min(5,(w-cw)/(cs.length-1)-cw):0;
   ln[i].children[0].innerHTML=cs.map(c=>card(c.k,{mini,p:d?defPow(S):c.v,cls:'charenja-c'+(c==neu?' in':'')+(d&&S.stack.length>1?' pile':''),back:c==neu,css:`width:${cw}px;height:${h}px;font-size:${cw/10}px;--ov:${ov}px;--dy:${i?40:-40}px`})).join('');
   ln[i].children[1].innerHTML=S.stack.length?(d?`${FLAG}守り<b>${defPow(S)}</b>`:`攻め<b>${S.sum}</b>`):''}};
- box.onclick=e=>{const b=e.target.closest('.charenja-k');if(b)tell(`${nm(b.dataset.k)}（${C[b.dataset.k].set}）力${C[b.dataset.k].p}`,C[b.dataset.k].t)};
  q('[data-f]')[0].onclick=e=>{sfx('select');fast=!fast;e.target.textContent=fast?'ふつうの速さ':'はやく'};
  q('[data-k]')[0].onclick=()=>{sfx('select');skip=true;if(wake)wake()};
- const pause=ms=>skip?null:new Promise(r=>{wake=r;ctx.later(r,fast?ms/3:ms)});
+ // 吹き出しを読んでいる間は、試合を先へ進めない
+ const pause=async ms=>{if(skip)return;await new Promise(r=>{wake=r;ctx.later(r,fast?ms/3:ms)});while(tipK&&!skip&&!ctx.dead&&box.querySelector('.charenja-tip'))await new Promise(r=>{wake=r;ctx.later(r,120)})};
  paint();tell('試合開始',`先に旗を持つのは ${who[S.hold].name}`);await pause(900);let e;
  do{const at0=rects(),had=[0,1].map(i=>Object.fromEntries(S.s[at[i]].bench.map(b=>[b.k,b.c.length])));e=step(S);if(ctx.dead)return;if(skip&&S.win==null)continue;
   const pn=who[e.s].name,b=e.c&&C[e.c.k];paint(e.t=='take'?null:e.c);if(e.t=='take'&&!skip){const i=at.indexOf(1-e.s);fly(at0[i],i,had[i])}
@@ -373,7 +384,7 @@ async function show(S,x,y,title,tv){
  const w=who[S.win],l=who[1-S.win],mine=x.me||y.me;sfx(w.me?'win':mine?'bad':'good');
  tell(`${w.name}の勝ち！${tv?`　${w.me||open?`勝ち星 +${tv}点`:'勝ち星 +1'}`:''}`,e.why=='full'?`${l.name}の控えが6枠をこえた`:`${l.name}の山が尽きた`);
  if(w.me||!mine)for(let i=0;i<14;i++){const z=10+R(26),b=el(`<i class="charenja-bub" style="left:${R(92)}%;width:${z}px;height:${z}px;animation-delay:${R(500)}ms"></i>`);box.append(b);ctx.later(()=>b.remove(),2000)}
- const f=q('.charenja-foot')[0];f.innerHTML='<button class="btn">つぎへ</button>';await until(r=>f.firstChild.onclick=()=>{sfx('select');r()});box.onclick=null}
+ const f=q('.charenja-foot')[0];f.innerHTML='<button class="btn">つぎへ</button>';await until(r=>f.firstChild.onclick=()=>{sfx('select');r()})}
 /* 途中の成績。4人以上では相手の点を見せない（勝ち星の回と、おまけの点だけ） */
 const board=(title,btns,res,note='')=>until(done=>{const show=p=>open||p.me,rk=open?rankOf(ps):ps.slice().sort((a,b)=>b.tro.length-a.tro.length||lastT(b)-lastT(a)||a.i-b.i);
  box.innerHTML=`<div class="charenja-lead" style="font-size:20px">${title}<small>${note||(open?'11点差がつくと終わり':'丸は勝った回。相手の点は最後まで見えません')}</small></div><div class="charenja-list">${rk.map(p=>`<div class="charenja-rk ${p.me?'me':''}">${plHTML(p)}<span class="charenja-tr">${p.tro.map(t=>`<i>${t.r+1}</i>`).join('')}</span><small>${p.fan?`おまけ${p.fan}`:''}</small><u>${show(p)?pts(p)+'点':'？点'}</u></div>`).join('')}</div><div class="charenja-foot row">${btns.map((b,i)=>`<button class="btn ${i?'sub':''}">${b}</button>`).join('')}</div>`;
