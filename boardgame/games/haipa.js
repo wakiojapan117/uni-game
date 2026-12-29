@@ -111,7 +111,6 @@ async start(ctx){
   // 勝負の実演は、1手ずつ全員に送ってから動かす
   if(vs){if(slide(sea,pos,f,d)==pos[f])return void go(f,d);const a=act;act=null;return a([f,d])}
   const ok=await go(f,d);if(ctx.dead||mode!='move')return;if(ok&&onMove)onMove();if(mode=='move'){hints();if(queued){const [a,b]=queued;user(a,b)}}else queued=null}
- async function show(mv){mode='wait';hints();for(const [f,d] of mv){await ctx.wait(260);if(ctx.dead)return;await go(f,d);if(ctx.dead)return}}
  /* 指：なぞると、離す前に動きだす。押すと、魚を選ぶか、矢印・行き先へ動く */
  let sw=null;const pt=e=>{const r=bd.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},ctr=c=>[((c&15)+.5)*S/16,((c>>4)+.5)*S/16*KY];
  const nearF=(x,y,lim)=>{let b=-1,m=lim;pos.forEach((c,i)=>{const [a,z]=ctr(c),d=Math.hypot(a-x,z-y);if(d<m){m=d;b=i}});return[b,m]};
@@ -125,14 +124,11 @@ async start(ctx){
 
  const undo=()=>{if(busy||!hist.length||mode!='move')return;ctx.sfx('select');mvs.pop();setPos(hist.pop())},reset=()=>{if(busy||!hist.length||mode!='move')return;ctx.sfx('select');clear();setPos(start)};
  const until=(f)=>new Promise(f);
- // 問題のあと：答えを見るか、次へ
- async function after(ans,seen){if(ctx.auto||ctx.ff)return;
-  if(ctx.net&&vs){await ctx.wait(seen?1800:2400);if(!seen){await replay(ans);await ctx.wait(1800)}return}
-  for(;;){chipRow();const v=await until(r=>setBtns([...(seen?[]:[{t:'答えを見る',sub:true,f:()=>r(1)}]),{t:last()?'結果を見る':'次の問題へ',f:()=>r(0)}]));if(ctx.dead)return;ctx.sfx('select');if(!v)return;seen=true;setBtns([]);await replay(ans);if(ctx.dead)return}}
- /* 答えを見たあとは、本当の並び（成功した人の終わりの場所、失敗なら元の場所）へ戻す */
+ // 問題のあと：次へ。最短の手数や動かし方は、どこにも出さない
+ async function after(){if(ctx.auto||ctx.ff)return;if(ctx.net&&vs)return ctx.wait(2000);
+  chipRow();await until(r=>setBtns([{t:last()?'結果を見る':'次の問題へ',f:()=>r(0)}]));if(!ctx.dead)ctx.sfx('select')}
+ /* 次の問題の前に、本当の並び（成功した人の終わりの場所、失敗なら元の場所）へ戻す */
  const settle=p=>{clear();setPos(p)};
- async function replay(ans){mode='wait';clear();setPos(start);say(`最短は${ans.length}手`,'こう動かします');await ctx.wait(500);if(ctx.dead)return;await show(ans);if(!ctx.dead)say(`最短は${ans.length}手`,'これが一番少ない動かし方です')}
-
  sea=makeSea(rnd,ctx.shuffle);while(pos.length<4){const c=rnd(256);if(!rock(c)&&!pos.includes(c)&&!sea.goals.includes(c))pos.push(c)}
  drawSea();chipRow();setBtns([]);q=1;head();layout();const WANT=[[3,4],[3,5],[4,5],[4,6],[5,7],[4,6]];ctx.debug={sea,log,P,need,all17};
  /* 問題作り。探索は時間で打ち切るので、1台だけが行い、結果を全員に配る */
@@ -153,10 +149,10 @@ async start(ctx){
   say(goal.f<0?'どれでもうず潮へ':`${F}を${SG}へ`,vs?`${CS}に、ぴったり止めます`:'矢印を押して、少ない手数で止めよう');await ctx.toast(`第${q}問${q==1&&race?`<br><small>${all17?'17枚がなくなるまで':`先に${need}枚で勝ち`}</small>`:''}`,q==1&&race?1300:700);if(ctx.dead)return;
   if(!vs){
    const v=await ctx.decide(0,()=>new Promise(r=>{mode='move';chipRow(null,true);onMove=()=>{if(arrived()){mode='wait';r(mvs)}};
-    setBtns([{t:'1手戻す',sub:true,f:undo},{t:'最初に戻す',sub:true,f:reset},{t:'答えを見る',sub:true,f:()=>{if(!busy&&mode=='move'){mode='wait';r(null)}}}])}),()=>best);
+    setBtns([{t:'1手戻す',sub:true,f:undo},{t:'最初に戻す',sub:true,f:reset},{t:'あきらめる',sub:true,f:()=>{if(!busy&&mode=='move'){mode='wait';r(null)}}}])}),()=>best);
    if(ctx.dead)return;onMove=null;mode='wait';chipRow();const w=walk(v);if(ctx.auto&&!w)throw Error('haipa: 答えが違う');
-   if(w){hist=w.h;mvs=v;setPos(w.p);const k=v.length,g=Math.max(1,5-(k-opt));if(k<opt)throw Error('haipa: 最短より短い');P[0].score+=g;if(k==opt)perfect++;ctx.sfx('good');head();say('ゴール！',k==opt?`${k}手。最短です。+${g}点`:`${k}手。最短は${opt}手。+${g}点`);await after(best,k==opt);if(ctx.dead)return;settle(w.p)}
-   else{setBtns([]);if(!ctx.ff)await replay(best);if(ctx.dead)return;await after(best,true);if(ctx.dead)return;settle(start)}
+   if(w){hist=w.h;mvs=v;setPos(w.p);const k=v.length,g=Math.max(1,5-(k-opt));if(k<opt)throw Error('haipa: 最短より短い');P[0].score+=g;if(k==opt)perfect++;ctx.sfx('good');head();say('ゴール！',`${k}手。+${g}点`);await after();if(ctx.dead)return;settle(w.p)}
+   else{setBtns([]);say('ざんねん','この問題は0点です');await after();if(ctx.dead)return;settle(start)}
   }else{
    /* 宣言：早い者勝ち。届いた順がそのまま「先に言った順」になる。
       CPUがいつ何手と言うかは進行の乱数で先に決めるので、親が替わっても同じ予定を引き継げる */
@@ -201,10 +197,10 @@ async start(ctx){
      if(!okMove(v,pos)){ok=false;break}
      await go(v[0],v[1]);if(ctx.dead)return;line();if(arrived())ok=true;else if(hist.length>=b.n)ok=false}
     run=false;act=null;queued=null;mode='wait';setBtns([]);chipRow();clock='';b.mv=mvs.slice();
-    if(ok){won=p;p.score++;ctx.sfx('good');head();say('成功！',`${p.name}が${hist.length}手。チップ+1${hist.length>opt?`（最短は${opt}手）`:''}`);break}
+    if(ok){won=p;p.score++;ctx.sfx('good');head();say('成功！',`${p.name}が${hist.length}手。チップ+1`);break}
     ctx.sfx('bad');say('届かなかった…',`${p.name}の挑戦は失敗`);await ctx.toast('届かなかった',900);if(ctx.dead)return;settle(start)}
-   if(!won&&!ctx.auto){say(bids.length?'全員失敗':'宣言なし',`最短は${opt}手でした`)}
-   if(!won)used.pop();rec.bids=bids.map(b=>({...b}));rec.won=won?won.i:-1;const end=pos.slice();await after(best,ctx.net&&!!won&&hist.length==opt);if(ctx.dead)return;settle(end)}
+   if(!won&&!ctx.auto){say(bids.length?'全員失敗':'宣言なし','魚を戻して、別の印へ')}
+   if(!won)used.pop();rec.bids=bids.map(b=>({...b}));rec.won=won?won.i:-1;const end=pos.slice();await after();if(ctx.dead)return;settle(end)}
   if(ctx.dead)return;rec.end=pos.slice();if(last())break}
  const s=P.slice().sort((a,b)=>b.score-a.score),tops=s.filter(p=>p.score==s[0].score);
  ctx.result({title:!vs?'おつかれさま':tops.length>1?(tops.some(p=>p.me)?'同点で1位':'同点で引き分け'):s[0].me?'あなたの勝ち':`${s[0].name}の勝ち`,rows:s.map(p=>({seat:p.i,name:p.name,score:p.score+(vs?'枚':'／25点'),me:p.me,rank:s.findIndex(z=>z.score==p.score)+1})),note:vs?'':`最短どおりに解けたのは${perfect}問`});
