@@ -49,7 +49,7 @@ function Board(N,starts){const g=new Int8Array(N*N).fill(-1),pid=new Int16Array(
   moves(p,ks,f){const an=B.corners(p);for(const k of ks)for(const o of ORI[k])for(const [r,c] of an)for(const [a,b] of o)if(!B.why(p,o,r-a,c-b)&&f(k,o,r-a,c-b))return true;return false},
   put(p,o,r,c,id){o.forEach(([a,b])=>{g[(a+r)*N+b+c]=p;pid[(a+r)*N+b+c]=id});B.used[p]=true}};
  return B}
-function think(B,p,left,n,lv,rand){const N=B.N,opp=new Set();for(let q=0;q<n;q++)if(q!=p)B.corners(q).forEach(([r,c])=>opp.add(r*N+c));
+function think(B,p,left,n,lv,rand){const N=B.N,opp=new Set();for(let q=0;q<4;q++)if(q%n!=p%n)B.corners(q).forEach(([r,c])=>opp.add(r*N+c));
  const t0=performance.now();let best=null,bv=-1e9,cnt=0;const m=(N-1)/2,early=Math.max(0,1-(21-left.length)/8);
  // 大きい順に見る。時間で打ち切って画面を止めない
  // よわい：初めての人のように、置きやすい3〜4マスから気まぐれに使い、自分の角の近くにかたまる（大きい物が後で余る）
@@ -60,30 +60,32 @@ function think(B,p,left,n,lv,rand){const N=B.N,opp=new Set();for(let q=0;q<n;q++
   if(v>bv){bv=v;best={k,o,r,c}}return cnt%256==0&&performance.now()-t0>120});return best}
 
 SEA.add({id:'burokkus',name:'ブーロックス',kind:'board',icon:'coral',color:'var(--coral)',people:'1〜4人',min:2,max:4,total:2,ok:n=>n!=3,
-rules:['自分のブロックを1つずつ盤に置いて広げる。最初は丸い印の上（自分はいつも左下）。','2つ目からは、自分のブロックと角どうしでつなぐ。辺がくっつく所には置けない。','ほかの色とは、くっついても平気。','下から選び、盤の上で引っぱって動かす。軽く押すと回る。最後に「置く」。','置けなくなった人は休み。残ったマスが少ない人の勝ち。','全部置けたら+15点。最後が1マスのブロックなら、さらに+5点。','2人なら14マス、4人なら20マスの盤。3人で集まった時は、CPUが1人入って4人になる。'],
+rules:['自分のブロックを1つずつ盤に置いて広げる。最初の1つは、盤の角のマス（丸い印）に重ねる。自分の角は左下。','2つ目からは、自分のブロックと角どうしでつなぐ。辺がくっつく所には置けない。','ほかの色とは、くっついても平気。','下から選び、盤の上で引っぱって動かす。軽く押すと回る。最後に「置く」。','置けなくなった人は休み。残ったマスが少ない人の勝ち。','全部置けたら+15点。最後が1マスのブロックなら、さらに+5点。','2人の時は、1人が2色を受け持つ。向かい合う2つの角から始めて2色を交互に置き、最後に2色分を合わせて数える。','3人で集まった時は、CPUが1人入って4人になる。'],
 async start(ctx){
- const {el}=ctx,n=ctx.n,me=ctx.me,N=n==2?14:20;
+ const {el}=ctx,n=ctx.n,me=ctx.me,N=20;
+ // 色は必ず4色。2人の時は1人が2色（席0＝色0と2、席1＝色1と3。どちらも向かい合う角）を受け持つ
+ const CN=['オレンジ','青緑','紫','紺'],two=n==2,own=q=>q%n==me;let my=me;// my＝いま手元に出している自分の色
  // 盤は自分の開始点が左下に来るよう、端末ごとに回して持つ。やりとりは回す前の番号（行×N+列）で行う
- const rt=n==2?me*2:me,toMy=(r,c)=>{for(let i=0;i<rt;i++)[r,c]=[N-1-c,r];return[r,c]},toAll=(r,c)=>{for(let i=0;i<rt;i++)[r,c]=[c,N-1-r];return r*N+c};
- const B=Board(N,(n==2?[[9,4],[4,9]]:[[19,0],[0,0],[0,19],[19,19]]).map(([r,c])=>toMy(r,c)));
+ const rt=me,toMy=(r,c)=>{for(let i=0;i<rt;i++)[r,c]=[N-1-c,r];return[r,c]},toAll=(r,c)=>{for(let i=0;i<rt;i++)[r,c]=[c,N-1-r];return r*N+c};
+ const B=Board(N,[[19,0],[0,0],[0,19],[19,19]].map(([r,c])=>toMy(r,c)));
  const pack=m=>[m.k,...m.o.map(([a,b])=>toAll(a+m.r,b+m.c)).sort((a,b)=>a-b)];
  const unpack=v=>{const cs=v.slice(1).map(x=>toMy(Math.floor(x/N),x%N)),r=Math.min(...cs.map(z=>z[0])),c=Math.min(...cs.map(z=>z[1]));return{k:v[0],o:norm(cs),r,c}};
  // 届いた手を確かめる。おかしければ、どの端末でも同じになる手（番号の並びがいちばん小さい手）に直す
  const legal=(p,v)=>{if(Array.isArray(v)&&P[p].left.includes(v[0])&&v.slice(1).every(x=>Number.isInteger(x)&&x>=0&&x<N*N)&&v.length==KINDS[v[0]].length+1){const m=unpack(v);if(canon(m.o)==canon(KINDS[m.k])&&!B.why(p,m.o,m.r,m.c))return m}
   let b=null,bk='';B.moves(p,P[p].left,(k,o,r,c)=>{const x=pack({k,o,r,c}),q=x.map(z=>String(z).padStart(3,'0')).join();if(!b||q<bk){b=x;bk=q}});return unpack(b)};
- const P=ctx.players().map((p,i)=>({...p,color:COL[i],left:KINDS.map((_,k)=>k),out:false,rest:TOTAL,lastK:-1}));
+ const PL=ctx.players(),P=[0,1,2,3].map(i=>({...PL[i%n],i,seat:i%n,nm:PL[i%n].name+(two?`（${CN[i]}）`:''),color:COL[i],left:KINDS.map((_,k)=>k),out:false,rest:TOTAL,lastK:-1}));
  ctx.root.append(el(`<style id="css-burokkus">${CSS}</style>`));
- const top=el(`<div class="burokkus-top lite" style="grid-template-columns:repeat(${n},minmax(0,1fr))"></div>`),msg=el('<div class="burokkus-m" aria-live="polite"><b></b><span></span></div>'),wrap=el('<div class="burokkus-w"><div class="burokkus-bd"><canvas></canvas></div></div>'),pn=el(`<div class="burokkus-pn"><div class="burokkus-tray"></div><div class="burokkus-b"><button class="btn sub">${I_.rot}回す</button><button class="btn sub">${I_.flip}裏返す</button><button class="btn sub">${I_.zoom}<span>拡大</span></button><button class="btn sub">やめる</button><button class="btn go">置く</button></div></div>`),[tray,btns]=pn.children;
+ const top=el(`<div class="burokkus-top lite" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>`),msg=el('<div class="burokkus-m" aria-live="polite"><b></b><span></span></div>'),wrap=el('<div class="burokkus-w"><div class="burokkus-bd"><canvas></canvas></div></div>'),pn=el(`<div class="burokkus-pn"><div class="burokkus-tray"></div><div class="burokkus-b"><button class="btn sub">${I_.rot}回す</button><button class="btn sub">${I_.flip}裏返す</button><button class="btn sub">${I_.zoom}<span>拡大</span></button><button class="btn sub">やめる</button><button class="btn go">置く</button></div></div>`),[tray,btns]=pn.children;
  ctx.root.append(top,msg,wrap,pn);const bd=wrap.firstChild,cv=bd.firstChild,g=cv.getContext('2d'),[bR,bF,bZ,bX,bP]=btns.children,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  let turn=-1,sel=null,drag=null,can=new Set(KINDS.keys()),shape=KINDS.map(c=>{const [h,w]=size(c);return h>=w?c:rot(c)}),ids=0,last=null,resolveMe=null,S=300,V={z:1,x:0,y:0},T=null,raf=0,corners=[],put=[],ver=0,anim=null,endT=0;
- const mine=()=>turn==me&&resolveMe,say=(a,b='',bad)=>{msg.children[0].textContent=a;msg.children[1].textContent=b;msg.classList.toggle('bad',!!bad)};
+ const mine=()=>turn==my&&resolveMe,say=(a,b='',bad)=>{msg.children[0].textContent=a;msg.children[1].textContent=b;msg.classList.toggle('bad',!!bad)};
  const hd=[...P.slice(me),...P.slice(0,me)].map(p=>{const e=el(`<div class="burokkus-c" style="--c:${COL[p.i]}"><i>${ctx.icon(p.icon,'#fff')}</i><div><span>${p.name}</span><b></b></div></div>`);top.append(e);return[p,e]});
  const head=()=>hd.forEach(([p,e])=>{e.classList.toggle('on',p.i==turn);e.classList.toggle('out',p.out);e.querySelector('b').textContent=!p.left.length?'完了！':`${p.out?'終了':'残り'}${p.rest}`});
  /* ---- 盤の絵 ---- V: 拡大率 z と、左上に見えているマス(x,y) */
  const u=()=>S*V.z/N,vis=()=>N/V.z,fit=v=>{v.z=Math.max(1,Math.min(3,v.z));const m=N-N/v.z;v.x=Math.max(0,Math.min(m,v.x));v.y=Math.max(0,Math.min(m,v.y));return v};
  function outline(cs,r,c,col,w,dash){const s=u(),H=new Set(cs.map(([a,b])=>a*9+b)),X=v=>(v-V.x)*s,Y=v=>(v-V.y)*s;g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.setLineDash(dash||[]);g.beginPath();
   cs.forEach(([a,b])=>{const y=a+r,x=b+c;if(!H.has((a-1)*9+b)){g.moveTo(X(x),Y(y));g.lineTo(X(x+1),Y(y))}if(!H.has((a+1)*9+b)){g.moveTo(X(x),Y(y+1));g.lineTo(X(x+1),Y(y+1))}if(b==0||!H.has(a*9+b-1)){g.moveTo(X(x),Y(y));g.lineTo(X(x),Y(y+1))}if(!H.has(a*9+b+1)){g.moveTo(X(x+1),Y(y));g.lineTo(X(x+1),Y(y+1))}});g.stroke();g.setLineDash([])}
- const why=()=>sel?B.why(me,sel.cells,sel.r,sel.c):'none';
+ const why=()=>sel?B.why(my,sel.cells,sel.r,sel.c):'none';
  // 動かない物（盤と置いたブロック）は1枚に描いておき、見える範囲が変わった時だけ描き直す
  const base=mk(1,1);let gridC=null,bkey='';
  const wob=(k,a=.1)=>k<=0||k>=1?0:Math.sin(k*Math.PI*3)*(1-k)**2*a;// ぷるん
@@ -92,7 +94,7 @@ async start(ctx){
  function drawBase(c,s,X,Y,dp,skip){
   if(!gridC){gridC=mk(N*64,N*64);const q=gridC.getContext('2d');for(let r=0;r<N;r++)for(let k=0;k<N;k++)q.drawImage(GR,k*64,r*64,64,64)}
   c.drawImage(gridC,X(0),Y(0),N*s,N*s);
-  B.starts.forEach(([r,k],p)=>{if(!B.used[p]){c.fillStyle=COL[p]+'2e';c.strokeStyle=COL[p];c.lineWidth=Math.max(2,s*.12);c.beginPath();c.arc(X(k+.5),Y(r+.5),s*.32,0,7);c.fill();c.stroke()}});
+  B.starts.forEach(([r,k],p)=>{if(!B.used[p]){c.fillStyle=COL[p]+(p==my?'99':'2e');c.strokeStyle=COL[p];c.lineWidth=Math.max(2,s*.12);c.beginPath();c.arc(X(k+.5),Y(r+.5),s*.32,0,7);c.fill();c.stroke()}});
   const L=put.filter(m=>m!=skip&&X(m.c+6)>0&&Y(m.r+6)>0&&X(m.c-1)<S&&Y(m.r-1)<S).sort((a,b)=>a.r-b.r);
   L.forEach(m=>putShadow(c,sprite(m.o,m.p,s*dp,m.k),X(m.c),Y(m.r),s));L.forEach(m=>{c.save();clipFor(c,m,X,Y,s);putBody(c,sprite(m.o,m.p,s*dp,m.k),X(m.c),Y(m.r),s);c.restore()})}
  // 真ん中を軸に、のび縮み・回転させて描く
@@ -109,41 +111,41 @@ async start(ctx){
    if(q>0){g.strokeStyle=`rgba(${TINT[mv.p]},${.5*(1-q)})`;g.lineWidth=2.5;g.beginPath();const e=(.1+q*.7)*s;if(g.roundRect)g.roundRect(X(mv.c)-e,Y(mv.r)-e,o.w*s+2*e,o.h*s+2*e,s*.5+e);else g.rect(X(mv.c)-e,Y(mv.r)-e,o.w*s+2*e,o.h*s+2*e);g.stroke()}
    block(o,mv.r,mv.c,s,X,Y,{lift:li,a:mv.from>1?Math.min(1,k*1.6):1,sx:1+w,sy:1-w})}
   else if(last&&!en)outline(last.o,last.r,last.c,INK+'b0',1.6);
-  if(turn>=0&&!P[me].out&&B.used[me])corners.forEach(([r,c])=>{g.fillStyle=COL[me];g.beginPath();g.arc(X(c+.5),Y(r+.5),Math.max(2.4,s*.17),0,7);g.fill()});
-  if(sel){const bad=why(),on=drag&&drag.on&&!drag.pan,o=sprite(sel.cells,me,s*dp,sel.k);
-   sel.cells.forEach(([a,b])=>{const x=X(b+sel.c),y=Y(a+sel.r);g.fillStyle=bad?'#6b768a3d':`rgba(${TINT[me]},.3)`;g.fillRect(x,y,s,s);if(bad){g.save();g.beginPath();g.rect(x,y,s,s);g.clip();g.strokeStyle='#6b768a80';g.lineWidth=1.4;g.beginPath();for(let i=-s;i<s;i+=Math.max(4.5,s/3)){g.moveTo(x+i,y+s);g.lineTo(x+i+s,y)}g.stroke();g.restore()}});
+  if(turn>=0&&!P[my].out&&B.used[my])corners.forEach(([r,c])=>{g.fillStyle=COL[my];g.beginPath();g.arc(X(c+.5),Y(r+.5),Math.max(2.4,s*.17),0,7);g.fill()});
+  if(sel){const bad=why(),on=drag&&drag.on&&!drag.pan,o=sprite(sel.cells,my,s*dp,sel.k);
+   sel.cells.forEach(([a,b])=>{const x=X(b+sel.c),y=Y(a+sel.r);g.fillStyle=bad?'#6b768a3d':`rgba(${TINT[my]},.3)`;g.fillRect(x,y,s,s);if(bad){g.save();g.beginPath();g.rect(x,y,s,s);g.clip();g.strokeStyle='#6b768a80';g.lineWidth=1.4;g.beginPath();for(let i=-s;i<s;i+=Math.max(4.5,s/3)){g.moveTo(x+i,y+s);g.lineTo(x+i+s,y)}g.stroke();g.restore()}});
    let r=sel.r,c=sel.c,f={lift:.5,a:bad?.5:1};
    if(on){[r,c]=shown();f.lift=1.1;f.a=1;if(now-drag.t<140)more=true}
    else if(anim){const k=(now-anim.t)/200;if(k>=1)anim=null;else{more=true;const e=(1-k)**3;r+=anim.dr*e;c+=anim.dc*e;if(anim.k=='rot')f.ro=-Math.PI/2*e;else if(anim.k=='flip')f.sx=1-2*e;else f.a*=1-e}}
-   outline(sel.cells,sel.r,sel.c,bad?'#6b768a':COL[me],bad?1.8:2.4,bad?[5,5]:0);block(o,r,c,s,X,Y,f)}
+   outline(sel.cells,sel.r,sel.c,bad?'#6b768a':COL[my],bad?1.8:2.4,bad?[5,5]:0);block(o,r,c,s,X,Y,f)}
   if(more)paint()}
  const paint=()=>{if(!raf&&!ctx.auto)raf=requestAnimationFrame(draw)};
  const zlab=z=>{const o=z>1.05;if(bZ.o!=o){bZ.o=o;bZ.innerHTML=(o?I_.out:I_.zoom)+`<span>${o?'全体':'拡大'}</span>`}};
  const viewTo=v=>{T={t:performance.now(),a:{...V},b:fit(v)};zlab(v.z);paint()};
 function layout(){const pd=(bd.offsetWidth-cv.offsetWidth)||18,s=Math.floor(Math.min(wrap.clientWidth-pd,wrap.clientHeight-pd-4));if(s<50)return;S=s;const d=Math.min(3,devicePixelRatio||1);cv.width=cv.height=S*d;cv.style.width=cv.style.height=S+'px';paint();trayAll()}
  /* ---- 影の操作 ---- */
- const near=(cs,r,c,lim)=>{let b=null,bd=lim*lim+.001;const m=Math.ceil(lim);for(let i=Math.floor(r)-m;i<=r+m+1;i++)for(let j=Math.floor(c)-m;j<=c+m+1;j++){const d=(i-r)**2+(j-c)**2;if(d<bd&&!B.why(me,cs,i,j)){bd=d;b=[i,j]}}return b};
+ const near=(cs,r,c,lim)=>{let b=null,bd=lim*lim+.001;const m=Math.ceil(lim);for(let i=Math.floor(r)-m;i<=r+m+1;i++)for(let j=Math.floor(c)-m;j<=c+m+1;j++){const d=(i-r)**2+(j-c)**2;if(d<bd&&!B.why(my,cs,i,j)){bd=d;b=[i,j]}}return b};
  const clamp=(cs,r,c)=>{const [h,w]=size(cs);return[Math.max(0,Math.min(N-h,Math.round(r))),Math.max(0,Math.min(N-w,Math.round(c)))]};
  // 近くに置ける場所があれば吸い付く
  const settle=(r,c,lim)=>{[sel.r,sel.c]=near(sel.cells,r,c,lim)||clamp(sel.cells,r,c)};
- const WHY={out:'盤からはみ出している',hit:'ほかのブロックと重なっている',side:'自分のブロックと辺がくっついている',far:()=>B.used[me]?'自分のブロックの角につなげて':'丸い印の上に重ねて'};
- function info(){pn.classList.toggle('s',!!sel);bX.disabled=!sel;const w=why();bP.disabled=!mine()||!!w;bR.disabled=bF.disabled=!sel;if(!mine())return;const t=WHY[w];if(!sel)say('あなたの番',B.used[me]?'下のブロックを盤へ引っぱる':'丸い印に重なるように置く');else if(w)say('ここは置けない',typeof t=='function'?t():t,1);else say('ここに置ける！',B.used[me]?'角がつながっています':'丸い印に重なっています')}
+ const WHY={out:'盤からはみ出している',hit:'ほかのブロックと重なっている',side:two?'同じ色のブロックと辺がくっついている':'自分のブロックと辺がくっついている',far:()=>B.used[my]?(two?'同じ色のブロックの角につなげて':'自分のブロックの角につなげて'):'盤の角の丸い印に重ねて'};
+ function info(){pn.classList.toggle('s',!!sel);bX.disabled=!sel;const w=why();bP.disabled=!mine()||!!w;bR.disabled=bF.disabled=!sel;if(!mine())return;const t=WHY[w];if(!sel)say(two?`あなたの番（${CN[my]}）`:'あなたの番',B.used[my]?'下のブロックを盤へ引っぱる':'最初は、盤の角の丸い印に重ねて置く');else if(w)say('ここは置けない',typeof t=='function'?t():t,1);else say('ここに置ける！',B.used[my]?'角がつながっています':'盤の角に重なっています')}
  // 手元：残りを全部、1枚の絵に並べる。押す所だけ上に重ねる
  const tc=mk(1,1),tg=tc.getContext('2d');let cells=[];tray.append(tc);
- function trayAll(){if(ctx.auto)return;const p=P[me],L=p.left,W=tray.clientWidth,H=tray.clientHeight;if(!W)return;tray.querySelectorAll('button,p').forEach(b=>b.remove());
+ function trayAll(){if(ctx.auto)return;const p=P[my],L=p.left,W=tray.clientWidth,H=tray.clientHeight;if(!W)return;tray.querySelectorAll('button,p').forEach(b=>b.remove());
   const C=7,rows=Math.max(2,Math.ceil(L.length/C)),bw=(W-14)/C,bh=(H-10)/rows;cells=L.map((k,i)=>({k,x:7+(i%C)*bw,y:5+Math.floor(i/C)*bh+(L.length<=C?bh/2:0),bw,bh}));
   cells.forEach(o=>{const b=el(`<button data-k="${o.k}" class="${can.has(o.k)?'':'no'}" aria-label="${KINDS[o.k].length}マスのブロック" style="left:${o.x}px;top:${o.y}px;width:${bw}px;height:${bh}px"></button>`);tray.append(b)});if(!L.length)tray.append(el('<p>全部置けました！</p>'));trayDraw()}
  function trayDraw(){if(ctx.auto||ready<2||!cells.length&&!tc.width)return;const d=Math.min(3,devicePixelRatio||1),W=tray.clientWidth,H=tray.clientHeight;tc.width=W*d;tc.height=H*d;tg.setTransform(d,0,0,d,0,0);tg.fillStyle='#fbfcfd';tg.fillRect(0,0,W,H);
-  cells.forEach(({k,x,y,bw,bh})=>{const c=shape[k],[h,w]=size(c),s=Math.min(13.5,bh/5.9,bw/(w+.7)),o=sprite(c,me,s*d,k),a=can.has(k)?1:.28,X=x+(bw-w*s)/2+s*.1,Y=y+(bh-h*s)/2;putShadow(tg,o,X,Y,s,0,a);putBody(tg,o,X,Y,s,a)})}
- function choose(k,quiet){if(P[me].out)return;const o=sel;sel={k,cells:shape[k],r:0,c:0};anim=still?null:{t:performance.now(),k:'in',dr:.8,dc:0};
-  if(!quiet){ctx.sfx('select');const [h,w]=size(sel.cells),r=o?o.r:B.used[me]?V.y+vis()/2-h/2:B.starts[me][0]-h+1,c=o?o.c:B.used[me]?V.x+vis()/2-w/2:B.starts[me][1];settle(r,c,N);
+  cells.forEach(({k,x,y,bw,bh})=>{const c=shape[k],[h,w]=size(c),s=Math.min(13.5,bh/5.9,bw/(w+.7)),o=sprite(c,my,s*d,k),a=can.has(k)?1:.28,X=x+(bw-w*s)/2+s*.1,Y=y+(bh-h*s)/2;putShadow(tg,o,X,Y,s,0,a);putBody(tg,o,X,Y,s,a)})}
+ function choose(k,quiet){if(P[my].out)return;const o=sel;sel={k,cells:shape[k],r:0,c:0};anim=still?null:{t:performance.now(),k:'in',dr:.8,dc:0};
+  if(!quiet){ctx.sfx('select');const [h,w]=size(sel.cells),r=o?o.r:B.used[my]?V.y+vis()/2-h/2:B.starts[my][0]-h+1,c=o?o.c:B.used[my]?V.x+vis()/2-w/2:B.starts[my][1];settle(r,c,N);
    // 拡大中に影が外に出たら追いかける
    if(V.z>1&&(sel.r<V.y||sel.c<V.x||sel.r+h>V.y+vis()||sel.c+w>V.x+vis()))viewTo({z:V.z,x:sel.c+w/2-vis()/2,y:sel.r+h/2-vis()/2})}
   info();paint()}
  function change(f){if(!sel||drag&&drag.on)return;const [h,w]=size(sel.cells),r=sel.r+h/2,c=sel.c+w/2;sel.cells=shape[sel.k]=f(sel.cells);const [h2,w2]=size(sel.cells);settle(r-h2/2,c-w2/2,1.6);anim=still?null:{t:performance.now(),k:f==rot?'rot':'flip',dr:r-h2/2-sel.r,dc:c-w2/2-sel.c};ctx.sfx('select');trayDraw();info();paint()}
  bR.onclick=()=>change(rot);bF.onclick=()=>change(flip);
- bX.onclick=()=>{sel=null;drag=null;ctx.sfx('select');info();if(!mine()&&turn>=0)say(`${P[turn].name}の番`,'考え中');paint()};
- bZ.onclick=()=>{ctx.sfx('select');if((T?T.b.z:V.z)>1.05)return viewTo({z:1,x:0,y:0});const z=N==20?2.2:1.8,v=N/z;let r=N/2,c=N/2;if(sel){const [h,w]=size(sel.cells);r=sel.r+h/2;c=sel.c+w/2}viewTo({z,x:c-v/2,y:r-v/2})};
+ bX.onclick=()=>{sel=null;drag=null;ctx.sfx('select');info();if(!mine()&&turn>=0)say(`${P[turn].nm}の番`,'考え中');paint()};
+ bZ.onclick=()=>{ctx.sfx('select');if((T?T.b.z:V.z)>1.05)return viewTo({z:1,x:0,y:0});const z=2.2,v=N/z;let r=N/2,c=N/2;if(sel){const [h,w]=size(sel.cells);r=sel.r+h/2;c=sel.c+w/2}viewTo({z,x:c-v/2,y:r-v/2})};
  bP.onclick=()=>{if(!mine()||why())return;const f=resolveMe;resolveMe=null;const m={k:sel.k,o:sel.cells,r:sel.r,c:sel.c};sel=null;f(m)};
  /* ---- 指 ---- */
  const pts=new Map();let pinch=null,pull=null;
@@ -161,7 +163,7 @@ function layout(){const pd=(bd.offsetWidth-cv.offsetWidth)||18,s=Math.floor(Math
  let pulled=0;ctx.on(tray,'click',e=>{const b=e.target.closest('button');if(b&&performance.now()-pulled>300)choose(+b.dataset.k)});
  ctx.on(tray,'dragstart',e=>e.preventDefault());
  ctx.on(window,'pointermove',e=>{
-  if(pull&&pull.id==e.pointerId&&!drag){const dy=pull.y-e.clientY,dx=Math.abs(e.clientX-pull.x);if(Math.hypot(dx,dy)>10){const [x,y]=loc(e);if(P[me].out){pull=null;return}choose(pull.k,true);const [h,w]=size(sel.cells),s=u();drag={id:e.pointerId,x,y,ox:w/2,oy:h/2,touch:pull.touch};anim=null;begin(drag,y/s+V.y-h/2,x/s+V.x-w/2);pull=null;pulled=1e15}else return}
+  if(pull&&pull.id==e.pointerId&&!drag){const dy=pull.y-e.clientY,dx=Math.abs(e.clientX-pull.x);if(Math.hypot(dx,dy)>10){const [x,y]=loc(e);if(P[my].out){pull=null;return}choose(pull.k,true);const [h,w]=size(sel.cells),s=u();drag={id:e.pointerId,x,y,ox:w/2,oy:h/2,touch:pull.touch};anim=null;begin(drag,y/s+V.y-h/2,x/s+V.x-w/2);pull=null;pulled=1e15}else return}
   const [x,y]=loc(e);if(pts.has(e.pointerId))pts.set(e.pointerId,[x,y]);
   if(pinch&&pts.size>=2){const [a,b]=[...pts.values()];V.z=Math.max(1,Math.min(3,pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d));V.x=pinch.cx-(a[0]+b[0])/2/u();V.y=pinch.cy-(a[1]+b[1])/2/u();fit(V);zlab(V.z);paint();return}
   const d=drag;if(!d||d.id!=e.pointerId)return;d.x=x;d.y=y;
@@ -175,20 +177,22 @@ function layout(){const pd=(bd.offsetWidth-cv.offsetWidth)||18,s=Math.floor(Math
 
  ctx.debug={B,P,N,n,KINDS};// 検査用
  head();trayAll();info();layout();if(!ctx.auto)ctx.later(layout,60);
- turn=ctx.rnd(n);say(`${P[turn].name}から`,'角と角をつないで広げる');await ctx.wait(1200);
- for(let guard=0;guard<100*n;guard++){if(ctx.dead)return;if(P.every(p=>p.out))break;const p=P[turn];
-  if(p.out){turn=(turn+1)%n;continue}
-  if(!p.left.length||!B.moves(turn,p.left,()=>true)){p.out=true;if(SEA.check)SEA.check(ctx.debug,'pass',turn);if(turn==me){sel=null;drag=null;can=new Set();trayAll();info();paint()}head();if(p.left.length){say(`${p.name}はもう置けない`,`残り${p.rest}マスで終了`);await ctx.wait(1300)}turn=(turn+1)%n;continue}
-  head();const mineNow=turn==me&&!ctx.auto;
-  if(!mineNow){if(!sel||turn!=me)say(`${p.name}の番`,'考え中');bP.disabled=true}
-  const got=await ctx.decide(turn,()=>{can=new Set(p.left.filter(k=>B.moves(me,[k],()=>true)));corners=B.corners(me);if(sel&&!(drag&&drag.on))settle(sel.r,sel.c,1.6);trayAll();ctx.sfx('turn');const w=new Promise(r=>resolveMe=r);info();paint();return w.then(pack)},
-   async()=>{const t=performance.now(),q=P.some((z,i)=>!ctx.isCpu(i)&&!z.out)?1:.5;await ctx.wait(450*q);const m=think(B,turn,p.left,n,ctx.lvOf(turn),ctx.u.random);await ctx.wait(Math.max(0,750*q-(performance.now()-t)));return pack(m)});
-  if(ctx.dead)return;const m=legal(turn,got);if(turn==me){resolveMe=null;sel=null;drag=null}
+ // 次に自分が使う色を手元に出す（2人の時だけ切り替わる）
+ const swap=t=>{if(!two)return;let q=-1;for(let i=0;i<4&&q<0;i++){const k=(t+i)%4;if(own(k)&&!P[k].out)q=k}if(q<0||q==my)return;my=q;sel=null;drag=null;pull=null;ver++;can=new Set(P[my].left.filter(k=>B.moves(my,[k],()=>true)));corners=B.corners(my);trayAll();info();paint()};
+ turn=ctx.rnd(n);swap(turn);say(`${P[turn].name}から`,'角と角をつないで広げる');await ctx.wait(1200);
+ for(let guard=0;guard<400;guard++){if(ctx.dead)return;if(P.every(p=>p.out))break;const p=P[turn];
+  if(p.out){turn=(turn+1)%4;continue}
+  if(!p.left.length||!B.moves(turn,p.left,()=>true)){p.out=true;if(SEA.check)SEA.check(ctx.debug,'pass',turn);if(turn==my){sel=null;drag=null;can=new Set();trayAll();info();paint()}head();if(p.left.length){say(`${p.nm}はもう置けない`,`残り${p.rest}マスで終了`);await ctx.wait(1300)}turn=(turn+1)%4;continue}
+  swap(turn);head();const mineNow=own(turn)&&!ctx.auto;
+  if(!mineNow){if(!sel||!own(turn))say(`${p.nm}の番`,'考え中');bP.disabled=true}
+  const got=await ctx.decide(p.seat,()=>{can=new Set(p.left.filter(k=>B.moves(my,[k],()=>true)));corners=B.corners(my);if(sel&&!(drag&&drag.on))settle(sel.r,sel.c,1.6);trayAll();ctx.sfx('turn');const w=new Promise(r=>resolveMe=r);info();paint();return w.then(pack)},
+   async()=>{const t=performance.now(),q=P.some(z=>!ctx.isCpu(z.seat)&&!z.out)?1:.5;await ctx.wait(450*q);const m=think(B,turn,p.left,n,ctx.lvOf(p.seat),ctx.u.random);await ctx.wait(Math.max(0,750*q-(performance.now()-t)));return pack(m)});
+  if(ctx.dead)return;const m=legal(turn,got);if(own(turn)){resolveMe=null;sel=null;drag=null}
   if(SEA.check)SEA.check(ctx.debug,'put',turn,m);
-  B.put(turn,m.o,m.r,m.c,ids);p.left=p.left.filter(k=>k!=m.k);p.rest-=m.o.length;p.lastK=m.k;last={...m,p:turn,id:ids++,t:still||ctx.ff?-1e9:performance.now(),from:turn==me?.5:1.5};put.push(last);ver++;ctx.sfx('play');corners=B.corners(me);
-  if(turn==me){info();trayAll()}say(`${p.name}が${m.o.length}マス置いた`,p.left.length?`残り${p.rest}マス`:'全部置けた！');head();if(sel)bP.disabled=true;paint();turn=(turn+1)%n;await ctx.wait(turn==me?250:300)}
+  B.put(turn,m.o,m.r,m.c,ids);p.left=p.left.filter(k=>k!=m.k);p.rest-=m.o.length;p.lastK=m.k;last={...m,p:turn,id:ids++,t:still||ctx.ff?-1e9:performance.now(),from:own(turn)?.5:1.5};put.push(last);ver++;ctx.sfx('play');corners=B.corners(my);
+  if(turn==my){info();trayAll()}say(`${p.nm}が${m.o.length}マス置いた`,p.left.length?`残り${p.rest}マス`:'全部置けた！');head();if(sel)bP.disabled=true;paint();turn=(turn+1)%4;await ctx.wait(300)}
  turn=-1;sel=null;head();info();if(!still&&!ctx.ff)endT=performance.now();paint();say('みんな置けなくなった','残りのマスを数えます');await ctx.wait(1500);
- P.forEach(p=>p.score=p.left.length?-p.rest:15+(KINDS[p.lastK].length==1?5:0));const s=P.slice().sort((a,b)=>b.score-a.score);
- ctx.result({title:s[0].score==s[1].score?'引き分け':s[0].me?'あなたの勝ち':`${s[0].name}の勝ち`,rows:s.map(p=>({seat:p.i,name:p.name,score:p.left.length?`残り${p.rest}マス`:`+${p.score}点`,me:p.me,rank:s.findIndex(z=>z.score==p.score)+1})),note:'残りが少ないほど上'});
+ P.forEach(p=>p.score=p.left.length?-p.rest:15+(KINDS[p.lastK].length==1?5:0));const W=PL.map((p,i)=>{const L=P.filter(z=>z.seat==i),score=L.reduce((a,z)=>a+z.score,0),rest=L.reduce((a,z)=>a+z.rest,0);return{...p,i,score,txt:L.some(z=>!z.left.length)?`${score>0?'+':''}${score}点`:`残り${rest}マス`}}),s=W.sort((a,b)=>b.score-a.score);
+ ctx.result({title:s[0].score==s[1].score?'引き分け':s[0].me?'あなたの勝ち':`${s[0].name}の勝ち`,rows:s.map(p=>({seat:p.i,name:p.name,score:p.txt,me:p.me,rank:s.findIndex(z=>z.score==p.score)+1})),note:two?'2色分の合計。残りが少ないほど上':'残りが少ないほど上'});
 }});
 })();
