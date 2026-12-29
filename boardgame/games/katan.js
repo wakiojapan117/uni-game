@@ -199,11 +199,12 @@ const moving=()=>!auto&&!ctx.ff&&!matchMedia('(prefers-reduced-motion:reduce)').
 const put=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
 const pcs=new Map,PCB=$('[data-pc]');let flies=[];
 // うすく：土台を透かさず、上に白い膜を1枚かける（濃さはCSSの .3）
+// z は重なりの順。画面の下（手前）にある物ほど上に描く。道は真ん中の位置で比べるので、家より手前へ伸びる道は家の前に来る
 function piece(k,n,x,y,z,c){let e=pcs.get(k);if(e&&e.n!=n){e.e.remove();e=null}if(!e){PCB.insertAdjacentHTML('beforeend',at(n,x,y,c));e={n,e:PCB.lastElementChild};e.e.style.zIndex=z;pcs.set(k,e)}return e.e}
 function board(){
 if(hit.length)$('[data-h]').innerHTML=hit.map(i=>`<polygon class="katan-hit" points="${pt(HX[i],.9)}" fill="#ffe9a8" fill-opacity=".35" stroke="#f2b93b" stroke-width="4" stroke-linejoin="round"/>`).join('');hit=[];
-R.forEach((p,e)=>{if(p<0)return;const a=V[E[e].a],b=V[E[e].b],k=Math.abs(a.x-b.x)<1?0:(b.y-a.y)/(b.x-a.x)<0?1:2,[x,y]=PX(E[e].x,E[e].y);piece('e'+e,`r${ps[p].i%4}${k}`,x,y,10,lastNew=='e'+e?'katan-nr':'')});
-{const o=HX[rob],[x,y]=PX(o.x+1,o.y-(hex[rob].r<0?6:4),.2),e=piece('rob','shark',x,y,12,'katan-sh'),q=SP.shark;e.style.left=(x-q[2]).toFixed(2)+'em';e.style.top=(y-q[3]).toFixed(2)+'em';svg.querySelectorAll('[data-n]').forEach(t=>t.setAttribute('opacity',+t.dataset.n==rob?.35:1))}
+R.forEach((p,e)=>{if(p<0)return;const a=V[E[e].a],b=V[E[e].b],k=Math.abs(a.x-b.x)<1?0:(b.y-a.y)/(b.x-a.x)<0?1:2,[x,y]=PX(E[e].x,E[e].y);piece('e'+e,`r${ps[p].i%4}${k}`,x,y,20+Math.round(y),lastNew=='e'+e?'katan-nr':'')});
+{const o=HX[rob],[x,y]=PX(o.x+1,o.y-(hex[rob].r<0?6:4),.2),e=piece('rob','shark',x,y,12,'katan-sh'),q=SP.shark;e.style.zIndex=20+Math.round(y);e.style.left=(x-q[2]).toFixed(2)+'em';e.style.top=(y-q[3]).toFixed(2)+'em';svg.querySelectorAll('[data-n]').forEach(t=>t.setAttribute('opacity',+t.dataset.n==rob?.35:1))}
 B.forEach((b,v)=>{if(!b)return;const [x,y]=PX(V[v].x,V[v].y);piece('v'+v,(b.c?'c':'h')+ps[b.p].i%4,x,y,20+Math.round(y),lastNew=='v'+v?'katan-new':'')});
 put($('[data-p]'),mode?mode.list.map(i=>{if(mode.t=='h')return `<polygon class="katan-glow" points="${pt(HX[i],.84)}" fill="#ffffff55" stroke="#ea7751" stroke-width="3" stroke-linejoin="round"/>`;
 if(mode.t=='e'){const a=V[E[i].a],b=V[E[i].b],f=.24,p=PX(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f),q=PX(b.x-(b.x-a.x)*f,b.y-(b.y-a.y)*f),d=`M${p.map(v=>v.toFixed(1))}L${q.map(v=>v.toFixed(1))}`;return `<g class="katan-glow" stroke-linecap="round"><path d="${d}" stroke="#ea7751" stroke-width="11"/><path d="${d}" stroke="#fff" stroke-width="5.5"/></g>`}
