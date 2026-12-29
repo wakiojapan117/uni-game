@@ -11,7 +11,7 @@ const CSS=`
 .charenja-k i{flex:0 0 1.4em;height:100%;font-style:normal;font-size:1.9em;line-height:1;display:grid;place-items:center;background:var(--c);color:#fff;border-radius:.52em 0 .4em 0}
 .charenja-k b{flex:1;min-width:0;font-size:1.12em;line-height:1.15;letter-spacing:-.04em;white-space:nowrap}.charenja-k b.s{font-size:.93em}.charenja-k b.l{font-size:.94em;white-space:normal;word-break:keep-all}
 .charenja-k img{display:block;flex:1 1 0;min-height:0;width:calc(100% - .9em);margin:.3em .45em 0;border-radius:.6em;object-fit:cover}
-.charenja-k p{flex:none;min-height:3.6em;display:grid;place-items:center;margin:0;padding:.4em .45em;font-size:1em;font-weight:700;line-height:1.32;word-break:keep-all;overflow-wrap:anywhere}.charenja-k p.no{min-height:2.3em;color:#8d98a5}
+.charenja-k p{flex:none;min-height:3.6em;display:grid;place-items:center;margin:0;padding:.4em .45em;font-size:1em;font-weight:700;line-height:1.32;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}.charenja-k p.no{min-height:2.3em;color:#8d98a5}
 .charenja-k footer{flex:none;height:2.3em;display:flex;align-items:center;justify-content:center;gap:.35em;background:var(--c);color:#fff;font-size:1.12em;letter-spacing:-.03em;white-space:nowrap;border-radius:0 0 .88em .88em}.charenja-k svg{width:1.65em;flex:none;display:block}
 .charenja-k u{position:absolute;right:.7em;top:2.9em;z-index:2;min-width:1.7em;height:1.7em;padding:0 .4em;border-radius:.9em;background:#2f3640;color:#fff;font-size:1.15em;line-height:1.7em;text-decoration:none}
 /* 小さいカード（控え・低い画面の試合）：力・紋章・絵・仲間の名 */
@@ -69,7 +69,7 @@ const FX={
  fanL:v=>`めくった時、山の残りが1枚以下なら おまけ ${sg(v)}点`,fanT:v=>`めくった時、自分の勝ち星が3つ以下なら おまけ ${sg(v)}点`,
  // 旗を取った時・奪われた時
  fan:v=>`旗を取ると、おまけ ${sg(v)}点`,cow:()=>'旗を取ると、相手の山の一番上を相手の控えへ',
- pod:()=>'旗を奪われると、このカードとお別れし、強さBのカードを1枚もらう（使い終わりへ）',seer:()=>'旗を奪われると、山から1枚えらんで一番上へ',nextA:v=>`旗を奪われると、次にめくるカードは攻めの間 ${sg(v)}`,pilot:()=>'旗を奪われると、山の上2枚を見て1枚を上、1枚を底へ',prince:()=>'旗を奪われると、控えに行かず使い終わりへ',
+ pod:()=>'旗を奪われるとお別れ。強さBを1枚もらう（次の試合から使える）',seer:()=>'旗を奪われると、山から1枚えらんで一番上へ',nextA:v=>`旗を奪われると、次にめくるカードは攻めの間 ${sg(v)}`,pilot:()=>'旗を奪われると、山の上2枚を見て1枚を上、1枚を底へ',prince:()=>'旗を奪われると、控えに行かず使い終わりへ',
  // もらう時
  shape:()=>'もらう時、デッキのカード1枚と別れると、もう1枚もらえる',geek:()=>'もらう時、デッキの「宇宙」のカード2枚と別れると、もう1枚もらえる',clone:v=>`もらう時、おまけ ${sg(v)}点`};
 const sg=v=>(v<0?'−':'+')+Math.abs(v);
