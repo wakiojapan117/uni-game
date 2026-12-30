@@ -1,13 +1,13 @@
 // 人生環状線：ルール本体。画面から切り離してあり、質問(yield)に答えると進む
 (function(root){
 const D=typeof require!=='undefined'?require('./data.js'):root.D;
-const K={over12:15,start:120,seat:30,over:14,overRank:2,taxi:150,bet:40,pension:40,goal:[500,300,150],album:400,heartEnd:60,cardEnd:0,partner:600,kid:400,pet:220,retire:260,ride:50,ride5:30,k6:{over:19,solo:1.4,home:45,full:60,stay:[230, 45],haishin:[90, 300, 600],ryoshi:58,seg:{B1:.65,C1:1.6,C2:1.9,E1:.65,E2:1.3}},divorce:400,wake:1,worst:3,worstCap:1800,hurry:6,fit:.3,hv:65,cv:60,fam:{no:150,k:50,kp:250,kd:20,pd:20}};
+const K={mul14:{consul:1.68,koukoku:1.58},seg14:{C1:1.85},over12:15,start:120,seat:30,over:14,overRank:2,taxi:150,bet:40,pension:40,goal:[500,300,150],album:400,heartEnd:60,cardEnd:0,partner:600,kid:400,pet:220,retire:260,ride:50,ride5:30,k6:{over:19,solo:1.4,home:45,full:60,stay:[230, 45],haishin:[90, 300, 600],ryoshi:58,seg:{B1:.65,C1:1.6,C2:1.9,E1:.65,E2:1.3}},divorce:400,wake:1,worst:3,worstCap:1800,hurry:6,fit:.3,hv:65,cv:60,fam:{no:150,k:50,kp:250,kd:20,pd:20}};
 // 駅：[道, 何番目, 線路の位置]。ST0は駅が4つだったころ（途中の保存用）
 // 線路の位置（3つ目）は盤の担当の ST.md に合わせる
 const ST5=[['A',8,9],['B2',3,33],['B1',5,48],['B1',16,69],['C1',6,48],['C2',9,354],['D',2,288],['D',13,255],['D',24,253],['E1',9,237],['E1',20,295],['E2',8,310],['F',2,339]];
 const ST=[['A',8],['D',2],['D',24],['F',2]],EM=['喜','怒','哀','楽'];
 class Game{
-constructor(o){this.o=o;this.K={...K,...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.from4=o.from4||0;this.from5=o.from5||0;this.from6=o.from6||0;this.from7=o.from7||0;this.from8=o.from8||0;this.from9=o.from9||0;this.from10=o.from10||0;this.from11=o.from11||0;this.from12=o.from12||0;this.from13=o.from13||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
+constructor(o){this.o=o;this.K={...K,...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.from4=o.from4||0;this.from5=o.from5||0;this.from6=o.from6||0;this.from7=o.from7||0;this.from8=o.from8||0;this.from9=o.from9||0;this.from10=o.from10||0;this.from11=o.from11||0;this.from12=o.from12||0;this.from13=o.from13||0;this.from14=o.from14||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
 // 2026-12-30に足したルール（離婚・離職・火事・社内便なし）。途中の保存は from の周から効く
 get r2(){return this.round>=this.from}
 get r3(){return this.round>=this.from3}
@@ -21,6 +21,7 @@ get r11(){return this.round>=this.from11}
 // 定時は＋0円・元気＋1、残業はお金・元気−1だけ（例外なし）
 get r12(){return this.round>=this.from12}
 get r13(){return this.round>=this.from13}
+get r14(){return this.round>=this.from14}
 // 1着が出たあとの、残りの人への加算（2026-12-30に廃止）
 get rush(){return this.goaled&&!this.r13?this.K.hurry:0}
 // 独身の人には、家族のマスは何も起きない（止まりもしない）
@@ -91,8 +92,8 @@ static odds(pr){return[pr,1-pr].map(x=>Math.round(30/x/10)*10)}
 *table(p,sp,why){const big=Math.max(...sp.map(x=>Math.abs(x[2].m||0)))>=150,win=v=>{const e=sp.find(x=>v<=x[0])[2];return(e.m||0)>=0&&(e.h||0)>=0},b=big&&sp.length==2?yield*this.bets(p,why,win):null;const v=yield*this.spin(p,why,{good:1,table:sp});const r=sp.find(x=>v<=x[0]);yield{q:'result',p:p.i,t:r[1],e:r[2],v,why};yield*this.payBets(b,win(v));yield*this.gain(p,r[2],why,'tile')}
 // ---- 給料
 // ---- 2026-12-30の強さ調整（r6）。数値はここだけ見ればよい
-mulOf(k){const j=D.JOB[k]||{mul:1};return this.r6&&j.mul6||j.mul||1}
-segPay(s){return this.r6&&this.K.k6.seg[s]||1}
+mulOf(k){const j=D.JOB[k]||{mul:1};return this.r14&&this.K.mul14[k]||this.r6&&j.mul6||j.mul||1}
+segPay(s){return this.r14&&this.K.seg14[s]||this.r6&&this.K.k6.seg[s]||1}
 altPay(j,v){const h=this.r6?this.K.k6.haishin:[30,290,700];return j=='shacho'?190:j=='ramen'?v*60:j=='ryoshi'?v*(this.r6?this.K.k6.ryoshi:50):h[v<=3?0:v<=7?1:2]}
 // 画面の「次の給料」用：いまの道で通ったときの最小と最大（元気の割増し・道の倍率・子どもの費用こみ）
 payRange(p){const j=D.JOB[p.job];if(!j)return null;const up=p.h>=4||p.job=='consul'&&p.h>=3,f=this.segPay(p.seg)*(up?1+this.K.fit:1),kd=p.kids*10+(p.kx||0),b=j.alt?[this.altPay(p.job,1),this.altPay(p.job,10)]:p.job=='eigyo'?[1,10].map(v=>D.BASE[p.rank]*this.mulOf(p.job)+v*12):[1,1].map(()=>D.BASE[p.rank]*this.mulOf(p.job));return{lo:Math.round(b[0]*f/5)*5-kd,hi:Math.round(b[1]*f/5)*5-kd,up,k:this.segPay(p.seg)}}
