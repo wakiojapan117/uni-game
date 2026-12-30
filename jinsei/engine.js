@@ -1,13 +1,14 @@
 // 人生環状線：ルール本体。画面から切り離してあり、質問(yield)に答えると進む
 (function(root){
 const D=typeof require!=='undefined'?require('./data.js'):root.D;
-const K={start:120,seat:30,over:14,overRank:2,taxi:150,bet:40,pension:40,goal:[500,300,150],album:400,heartEnd:60,cardEnd:0,partner:600,kid:400,pet:220,retire:260,ride:50,wake:1,worst:3,worstCap:1800,hurry:3,fit:.3,hv:65,cv:60};
+const K={start:120,seat:30,over:14,overRank:2,taxi:150,bet:40,pension:40,goal:[500,300,150],album:400,heartEnd:60,cardEnd:0,partner:600,kid:400,pet:220,retire:260,ride:50,wake:1,worst:3,worstCap:1800,hurry:3,fit:.3,hv:65,cv:60,fam:{no:150,k:50,kp:250,kd:20,pd:20}};
 const ST=[['A',8],['D',1],['D',19],['F',0]],EM=['喜','怒','哀','楽'];
 class Game{
-constructor(o){this.o=o;this.K={...K,...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
+constructor(o){this.o=o;this.K={...K,...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.from4=o.from4||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
 // 2026-12-30に足したルール（離婚・離職・火事・社内便なし）。途中の保存は from の周から効く
 get r2(){return this.round>=this.from}
 get r3(){return this.round>=this.from3}
+get r4(){return this.round>=this.from4}
 stops(t){return t.stop||t.stop3&&this.r3}
 rnd(){let t=this.sd+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
 d10(){return 1+Math.floor(this.rnd()*10)}
@@ -59,7 +60,7 @@ static odds(pr){return[pr,1-pr].map(x=>Math.round(30/x/10)*10)}
 *payBets(b,w){if(!b)return;const pay=Game.odds(b.pr)[w?0:1],hit=Object.keys(b).filter(i=>b[i]==(w?1:0)).map(Number);for(const i of hit){this.P[i].m+=pay;this.P[i].n.bet=(this.P[i].n.bet||0)+1}yield{q:'betend',b,hit,w,m:pay}}
 *table(p,sp,why){const big=Math.max(...sp.map(x=>Math.abs(x[2].m||0)))>=150,win=v=>{const e=sp.find(x=>v<=x[0])[2];return(e.m||0)>=0&&(e.h||0)>=0},b=big&&sp.length==2?yield*this.bets(p,why,win):null;const v=yield*this.spin(p,why,{good:1,table:sp});const r=sp.find(x=>v<=x[0]);yield{q:'result',p:p.i,t:r[1],e:r[2],v,why};yield*this.payBets(b,win(v));yield*this.gain(p,r[2],why,'tile')}
 // ---- 給料
-*payday(p,k){if(p.out){p.out=0;yield{q:'pay',p:p.i,m:0,k,out:1};return}const j=this.job(p);let a;const kd=p.kids*10;
+*payday(p,k){if(p.out){p.out=0;yield{q:'pay',p:p.i,m:0,k,out:1};return}const j=this.job(p);let a;const kd=p.kids*10+(p.kx||0);
  if(j.alt){if(p.job=='shacho')a=190;else{const v=yield*this.spin(p,`${j.n}の売上`,{good:1});a=p.job=='ramen'?v*60:p.job=='ryoshi'?v*50:v<=3?30:v<=7?290:700}if(p.job=='ryoshi')yield*this.hp(p,1)}
  else{a=D.BASE[p.rank]*j.mul;if(p.job=='eigyo'){const v=yield*this.spin(p,'今月の歩合',{good:1});a+=v*12}}
  const fit=p.h>=4&&!(p.job=='consul'&&0)||p.job=='consul'&&p.h>=3;if(fit)a*=1+this.K.fit;a=Math.round(a*k/5)*5-kd;let r=0;if(p.m<0){r=Math.round(p.m*.1);a+=r}p.m+=a;p.n.pay=(p.n.pay||0)+a;yield{q:'pay',p:p.i,m:a,k,fit,kd,r:-r,name:j.alt?j.n:D.RANK[p.rank]};if(p.job=='shokuhin')yield*this.hp(p,1);if(p.job=='henshu')yield*this.draw(p)}
@@ -84,9 +85,9 @@ nextSt(p){const o=['A','B2','B1','C1','C2','D','E2','E1','F'],r=s=>({A:0,B1:1,B2
  if(H.id=='chintai'){yield*this.gain(p,{h:2,c:1},H.l,'bonus');yield*this.stamp(p,'楽');return}p.house=H.id;const HC=Math.round(H.cost*k);p.houseCost=HC;this.say(p,`${H.l}を買った`);yield{q:'buy',p:p.i,id:H.id,m:HC};p.m-=HC;yield{q:'fx',p:p.i,m:-HC,h:0,src:'house'};yield*this.stamp(p,'喜')}
 *family0(p,t){const a=yield*this.ask(p,{q:'pick',kind:'family',t:t.t,d:t.d,tile:t,opts:[{l:'子どもを迎える',d:`-60万。給料日ごとに-10万。終点で+${this.K.kid}万`,v:this.K.kid-90},{l:'犬か猫を迎える',d:`元気+1。終点で+${this.K.pet}万`,v:p.pet?0:this.K.pet+(p.h<4?55:0)},{l:'観葉植物を育てる',d:'元気+2、+40万',v:40+Math.min(2,this.hmax(p)-p.h)*55}]});
  if(a==0){p.kids++;this.say(p,'子どもを迎えた');yield*this.gain(p,{m:-60},t.t,'bonus');yield{q:'born',p:p.i,k:'kid'};yield*this.home(p,'初めての子育て。分担できた？ ')}else if(a==1){p.pet++;this.say(p,'犬か猫を迎えた');yield*this.gain(p,{h:1},t.t,'bonus');yield{q:'born',p:p.i,k:'pet'}}else yield*this.gain(p,{h:2,m:40},t.t,'bonus');yield*this.stamp(p,'喜')}
-*family(p,t,late){if(!this.r3){yield*this.family0(p,t);return}if(t==D.SEG.D.tiles[7])p.famed=1;const K=this.K,h=Math.min(2,this.hmax(p)-p.h);const a=yield*this.ask(p,{q:'pick',kind:'family',t:t.t,d:(late?'電車で通りすぎたので、ここで選びます。':'')+t.d,tile:t,opts:[{l:'子どもなし',d:'自分の時間を大事にする。元気+2、+40万',v:40+h*55},{l:'子どもあり',d:`男の子か女の子かはルーレット。-60万、給料日ごとに-10万。終点で+${K.kid}万`,v:K.kid-90},{l:'子ども＋犬か猫',d:`-180万、給料日ごとに-10万。終点で+${K.kid+K.pet}万。犬か猫かは、次の画面で選ぶ`,v:K.kid+K.pet-210-(p.m<180?200:0)}]});
- if(a==0){this.say(p,'自分の時間を選んだ');yield*this.gain(p,{h:2,m:40},t.t,'bonus');yield*this.stamp(p,'喜');return}
- yield*this.gain(p,{m:a==1?-60:-180},t.t,'bonus');const v=this.d10(),b=v<=5;yield{q:'spin',p:p.i,v,why:'男の子か、女の子か。1〜5は男の子、6〜10は女の子'};p.kids++;p[b?'boys':'girls']=(p[b?'boys':'girls']||0)+1;this.say(p,`${b?'男の子':'女の子'}が生まれた`);yield{q:'result',p:p.i,ok:1,v,t:`元気な${b?'男の子':'女の子'}が、家族になった。`};yield{q:'born',p:p.i,k:'kid'};
+*family(p,t,late){if(!this.r3){yield*this.family0(p,t);return}if(t==D.SEG.D.tiles[7])p.famed=1;const K=this.K,h=Math.min(2,this.hmax(p)-p.h),N=this.r4,F=N?K.fam:{no:40,k:60,kp:180,kd:10,pd:0};const a=yield*this.ask(p,{q:'pick',kind:'family',t:t.t,d:(late?'電車で通りすぎたので、ここで選びます。':'')+t.d,tile:t,opts:[{l:'子どもなし',d:'自分の時間を大事にする。元気+2、すぐに+'+F.no+'万',v:F.no+h*55},{l:'子どもあり',d:`男の子か女の子かはルーレット。-${F.k}万、給料日ごとに-${F.kd}万。終点で+${K.kid}万`,v:K.kid-F.k-F.kd*6},{l:'子ども＋犬か猫',d:`-${F.kp}万、給料日ごとに-${F.kd+F.pd}万。終点で+${K.kid+K.pet}万。犬か猫かは、次の画面で選ぶ`,v:K.kid+K.pet-F.kp-(F.kd+F.pd)*6-(p.m<F.kp?200:0)}]});
+ if(a==0){this.say(p,'自分の時間を選んだ');yield*this.gain(p,{h:2,m:F.no},t.t,'bonus');yield*this.stamp(p,'喜');return}
+ yield*this.gain(p,{m:-(a==1?F.k:F.kp)},t.t,'bonus');p.kx=(p.kx||0)+F.kd-10+(a==2?F.pd:0);const v=this.d10(),b=v<=5;yield{q:'spin',p:p.i,v,why:'男の子か、女の子か。1〜5は男の子、6〜10は女の子'};p.kids++;p[b?'boys':'girls']=(p[b?'boys':'girls']||0)+1;this.say(p,`${b?'男の子':'女の子'}が生まれた`);yield{q:'result',p:p.i,ok:1,v,t:`元気な${b?'男の子':'女の子'}が、家族になった。`};yield{q:'born',p:p.i,k:'kid'};
  if(a==2){const c=yield*this.ask(p,{q:'pick',kind:'pet',t:'犬か、猫か',d:'家族会議は、10分で終わった。',opts:[{l:'犬を迎える',d:'毎日の散歩で、元気+2',v:h*55+10},{l:'猫を迎える',d:'ふらりと、カードを1枚くわえてくる',v:60}]});p.pet++;p[c?'cats':'dogs']=(p[c?'cats':'dogs']||0)+1;this.say(p,`${c?'猫':'犬'}を迎えた`);yield{q:'born',p:p.i,k:'pet'};yield*this.gain(p,c?{c:1}:{h:2},t.t,'bonus')}
  yield*this.stamp(p,'喜');yield*this.home(p,'初めての子育て。分担できた？ ')}
 // 結婚後：残業と子どもの行事のたびに回す。3以下がたまって3回で離婚
