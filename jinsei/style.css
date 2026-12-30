@@ -190,3 +190,5 @@ i.ci,.kd i.ci,.ul i.ci,.hc i.ci{flex:none;background:none!important;box-shadow:n
 .emo4 img{width:78px;height:78px;object-fit:contain;animation:seal .6s var(--e1) both}
 
 @media(max-width:599px){.ck4:has(>:nth-child(3)){grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;padding:7px 7px 0}}
+
+#pn{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .25s}#pn.on{opacity:1}#pn i{position:absolute;left:0;top:-7px;width:27px;height:27px;border-radius:50%;background:var(--c);color:#fff;font:700 14px/27px var(--g,inherit);font-style:normal;text-align:center;box-shadow:0 0 0 2.5px #fffdf8,0 4px 9px #2a3c4a66;transform-origin:50% 100%}#pn i:after{content:'';position:absolute;left:50%;top:100%;margin:1px 0 0 -5px;border:5px solid transparent;border-top:7px solid var(--c)}#pn i.me{z-index:2;box-shadow:0 0 0 3px #fffdf8,0 0 0 6px var(--c),0 5px 12px #2a3c4a88}
