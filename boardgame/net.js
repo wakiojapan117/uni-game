@@ -41,6 +41,7 @@ function cmd(m){ // 親だけが実行する
  else if(m.t=='start'){S.game={gid:Math.random().toString(36).slice(2,10),id:m.id,opts:m.opts,seed:Math.random()*2**32>>>0,seats:m.seats,bot:{},log:[]};cast(pub());fire('game')}
  else if(m.t=='home'){S.game=null;cast(pub());fire('game')}
  else if(m.t=='bot'){if(g){m.on?g.bot[m.s]=true:delete g.bot[m.s];cast(pub());fire('bot')}}
+ else if(m.t=='tab'){cast({t:'tab',to:m.to,by:m.by,nm:m.nm});fire('tab',m)} // カードとボードの切り替えを全員へ
  else if(m.t=='name'){const p=S.roster.find(p=>p.uid==m.uid);if(p)p.name=m.name;roster()}}
 const roster=()=>{cast({t:'roster',roster:S.roster});fire('roster')};
 function back(uid){const g=S.game;if(!g)return;const s=g.seats.findIndex(x=>x&&x.uid==uid);if(s>=0&&g.bot[s])delete g.bot[s]}
@@ -61,6 +62,7 @@ function onUp(m){S.heard=now();if(!m)return;
   if(same&&old.log.every((e,i)=>m.game.log[i]&&m.game.log[i][0]===e[0]&&JSON.stringify(m.game.log[i][1])===JSON.stringify(e[1]))){fire('log');fire('bot')}
   else if(old||m.game)fire(same?'replay':'game');fire('roster')}
  else if(m.t=='log'){const g=S.game;if(!g||g.gid!=m.gid)return;if(m.i==g.log.length){g.log.push([m.k,m.v]);fire('log')}else if(m.i>g.log.length)hello()}
+ else if(m.t=='tab')fire('tab',m)
  else if(m.t=='roster'){S.roster=m.roster;fire('roster')}
  else if(m.t=='need')S.up.send({t:'have',game:S.game});
  else if(m.t=='full'){leave();fire('full')}}
@@ -85,6 +87,8 @@ return{on:f=>cb=f,get s(){return S},get code(){return S?.code},get uid(){return 
  get leader(){return !S||!!S.hub&&now()>=(S.graceTo||0)},get game(){return S?.game||null},get roster(){return S?.roster||[]},
  async create(name){for(let i=0;i<6;i++){const code=String(1000+Math.floor(Math.random()*9000));begin(code,name);const s=S;await link(true);if(S!==s)return null;if(S.hub){S.joined=true;keep(true);return code}}leave();return null},
  async join(code,name){begin(code,name);const s=S,end=now()+20000;let none=0;while(S===s&&now()<end){const r=await link();if(S!==s)return false;if(S.up){S.joined=true;keep(true);return true}if(r=='none'&&++none>=2)break;await new Promise(r=>setTimeout(r,500))}const miss=none>=2;if(S===s)leave();return miss?'none':false},
+ // 番号の部屋に入る。だれもいなければ自分が親になる
+ async enter(code,name){begin(code,name);S.joined=true;keep(true);const s=S,end=now()+20000;while(S===s&&now()<end){await link();if(S!==s)return false;if(S.up||S.hub)return true;await new Promise(r=>setTimeout(r,300+Math.random()*500))}return S===s},
  // 画面を開き直した時に、前の部屋へ戻る
  async resume(){let r;try{r=JSON.parse(sessionStorage.bg_room)}catch{}if(!r)return false;begin(r[0],r[1]);S.joined=true;keep(true);const s=S,end=now()+15000;while(S===s&&now()<end){await link();if(S!==s)return false;if(S.up||S.hub)return true;await new Promise(r=>setTimeout(r,600))}return S===s},
  leave,send(m){if(!S)return;S.hub?cmd({...m,uid:S.uid}):S.up?.send(m)}};
