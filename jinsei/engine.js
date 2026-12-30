@@ -13,7 +13,7 @@ const K5={sign:{...K3.sign,se:900},seg:{...K3.seg,B2:300},alt:{...K3.alt,ryoshi:
 // 盤面4（芸能界）で盤面3と変える数字だけ
 const K4={sign:{...K3.sign,se:800,fudosan:400}};
 class Game{
-constructor(o){if(o.bd&&D.setBoard)D.setBoard(o.bd);this.o=o;this.b3=o.bd>=3;this.K={...K,...(this.b3?K3:{}),...(o.bd==4?K4:o.bd==5?K5:{}),...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.from4=o.from4||0;this.from5=o.from5||0;this.from6=o.from6||0;this.from7=o.from7||0;this.from8=o.from8||0;this.from9=o.from9||0;this.from10=o.from10||0;this.from11=o.from11||0;this.from12=o.from12||0;this.from13=o.from13||0;this.from14=o.from14||0;this.from15=o.from15||0;this.from16=o.from16||0;this.from17=o.from17||0;this.from18=o.from18||0;this.from19=o.from19||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
+constructor(o){if(o.bd&&D.setBoard)D.setBoard(o.bd);this.o=o;this.b3=o.bd>=3;this.K={...K,...(this.b3?K3:{}),...(o.bd==4?K4:o.bd==5?K5:{}),...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.from4=o.from4||0;this.from5=o.from5||0;this.from6=o.from6||0;this.from7=o.from7||0;this.from8=o.from8||0;this.from9=o.from9||0;this.from10=o.from10||0;this.from11=o.from11||0;this.from12=o.from12||0;this.from13=o.from13||0;this.from14=o.from14||0;this.from15=o.from15||0;this.from16=o.from16||0;this.from17=o.from17||0;this.from18=o.from18||0;this.from19=o.from19||0;this.from20=o.from20||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
 // 2026-12-30に足したルール（離婚・離職・火事・社内便なし）。途中の保存は from の周から効く
 get r2(){return this.round>=this.from}
 get r3(){return this.round>=this.from3}
@@ -33,13 +33,15 @@ get r14(){return this.round>=this.from14}
 // すれ違いは3以下（前は2以下）。カード「ごきげんな休日」が出る
 get r18(){return this.round>=this.from18}
 get r19(){return this.round>=this.from19}
+get r20(){return this.round>=this.from20}
 isEx(t){return t.ex&&(t.ex<2||this.r19)}
 get r17(){return this.round>=this.from17}
 get r16(){return this.round>=this.from16}
 rideWay(p,k){const[S,I]=ST5[k],f=(s,i,acc)=>{const T=D.SEG[s].tiles;for(let n=i+1;n<T.length;n++){if(s==S&&n==I)return acc;if(T[n].k=='pay')acc=[...acc,[s,n]]}for(const x of s==p.seg&&p.go?[p.go]:D.SEG[s].next){const r=f(x,-1,acc);if(r)return r}return null};return(f(p.seg,p.pos,[])||[]).filter(([s,n])=>!(p.paid||{})[s+n])}
 *ridePay(p,k){for(const[s,n]of this.rideWay(p,k)){const a=p.seg,b=p.pos;p.seg=s;p.pos=n;yield*this.payday(p,1);p.seg=a;p.pos=b}}
 get r15(){return this.round>=this.from15}
-loves(){const L=this.r5?D.LOVE2:D.LOVE,B=this.b3;if(B)return D.LOVE3;return this.r15?L.map(o=>o.id=='solo'?{...o,d:`確実に、すぐ+${this.K.solo15}万`,eff:{m:this.K.solo15,solo:1}}:o):L}
+loves(){const L=this.loves0();/* 結婚しやすく：必要な目を2つ下げる */return this.r20?L.map(o=>o.sp?{...o,d:o.d.replace(/^\d+以上/,`${o.sp[0][0]-1}以上`),sp:[[o.sp[0][0]-2,...o.sp[0].slice(1)],...o.sp.slice(1)]}:o):L}
+loves0(){const L=this.r5?D.LOVE2:D.LOVE,B=this.b3;if(B)return D.LOVE3;return this.r15?L.map(o=>o.id=='solo'?{...o,d:`確実に、すぐ+${this.K.solo15}万`,eff:{m:this.K.solo15,solo:1}}:o):L}
 // 1着が出たあとの、残りの人への加算（2026-12-30に廃止）
 get rush(){return this.goaled&&!this.r13?this.K.hurry:0}
 // 独身の人には、家族のマスは何も起きない（止まりもしない）
