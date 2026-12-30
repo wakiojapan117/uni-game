@@ -337,7 +337,10 @@ var SE = {
     E.T(o, t, f * 0.75, 0.11, 0.3, { f2: f, gt: 0.045, wet: 0.1 }); E.T(o, t + 0.01, f * 3.93, 0.04, 0.05); E.N(o, t, 0.014, 0.12, { f: 1300 }); },
   coin: function (E, o, t, p) { var n = p.big ? [77, 81, 84, 89, 93, 96] : [84, 89]; n.forEach(function (m, i) { E.I.bel(o, t + i * (p.big ? 0.07 : 0.085), m, p.big ? 0.55 : 0.42, p.big ? 0.95 : 1.25); });
     E.N(o, t, 0.03, 0.09, { type: 'highpass', f: 6000 }); if (p.big) { [65, 69, 72].forEach(function (m) { E.I.ep(o, t + 0.02, m, 0.7, 0.45); }); for (var i = 0; i < 6; i++) E.N(o, t + 0.1 + i * 0.075, 0.03, 0.06, { f: 7000 + i * 300, q: 4, pan: i % 2 ? .3 : -.3 }); } },
-  pay: function (E, o, t) { E.T(o, t, 1860, 0.03, 0.2, { h: 0.075, a: 0.003 }); E.T(o, t, 3720, 0.02, 0.035, { h: 0.07 }); [84, 88, 91, 96].forEach(function (m, i) { E.I.bel(o, t + 0.2 + i * 0.06, m, 0.5, 0.8); }); [60, 64, 69].forEach(function (m) { E.I.ep(o, t + 0.2, m, 0.5, 0.45); }); },
+  /* 給料日：レジの引き出し「チャ」→ 硬貨の鈴「リーン」。金属らしく、倍音の比をわざとずらす */
+  pay: function (E, o, t) { E.N(o, t, 0.022, 0.5, { type: 'highpass', f: 5200, a: 0.001 }); E.N(o, t + 0.055, 0.028, 0.42, { f: 3300, q: 1.6, a: 0.001 }); E.T(o, t + 0.055, 2350, 0.05, 0.16, { a: 0.001 });
+    [[0.115, 1], [0.205, 0.72]].forEach(function (c, k) { [[2637, 0.3, 0.85], [2637 * 1.505, 0.2, 0.65], [2637 * 2.03, 0.13, 0.5], [2637 * 2.74, 0.07, 0.32]].forEach(function (p) { E.T(o, t + c[0], p[0] * (k ? 1.122 : 1), p[2], p[1] * c[1], { a: 0.001, wet: 0.22, pan: k ? 0.2 : -0.15 }); }); });
+    [84, 91].forEach(function (m, i) { E.I.bel(o, t + 0.3 + i * 0.07, m, 0.5, 0.45); }); },
   lose: function (E, o, t) { [76, 72, 69, 65].forEach(function (m, i) { E.I.mar(o, t + i * 0.085, m, 0.1, 1); }); E.T(o, t + 0.36, 260, 0.3, 0.34, { f2: 105, type: 'triangle', lp: 900, vib: 0.05, vr: 13 }); },
   heartUp: function (E, o, t) { [69, 72, 77, 81].forEach(function (m, i) { E.I.vib(o, t + i * 0.07, m, 0.3, 0.8); }); E.I.bel(o, t + 0.29, 89, 0.45, 0.6); },
   heartDown: function (E, o, t) { E.I.flu(o, t, 72, 0.16, 1.25); E.I.flu(o, t + 0.17, 68, 0.16, 1.15); E.T(o, t + 0.34, hz(65), 0.36, 0.2, { type: 'triangle', lp: 1300, f2: hz(60), a: 0.03, wet: 0.3, vib: 0.012 }); },
@@ -370,7 +373,7 @@ var SE = {
   turn: function (E, o, t) { [72, 79].forEach(function (m, i) { E.I.vib(o, t + i * 0.13, m, i ? 0.5 : 0.2, 0.95); E.I.mar(o, t + i * 0.13, m, 0.2, 0.45); }); }
 };
 /* 音量のそろえ（測定して決めた倍率） */
-var TRIM = { tap: 1.25, tick: 1.5, hop: 1.3, coin: 1.6, card: 1.45, turn: 0.85, heartUp: 0.8, heartDown: 1.1, use: 0.8, ng: 0.78, stop: 0.9, reveal: 0.95, news: 0.95, stamp: 0.95 };
+var TRIM = { pay: 1.15, tap: 1.25, tick: 1.5, hop: 1.3, coin: 1.6, card: 1.45, turn: 0.85, heartUp: 0.8, heartDown: 1.1, use: 0.8, ng: 0.78, stop: 0.9, reveal: 0.95, news: 0.95, stamp: 0.95 };
 
 /* ================= 本番の動作 ================= */
 var E = null, ctx = null, vB = 0.6, vS = 0.9, want = null, cur = null, timer = 0, paused = false, live = [], lastAt = {};
