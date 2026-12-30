@@ -81,3 +81,4 @@ body.phone{overflow:auto;height:auto;min-height:100%;background:linear-gradient(
 .ic{align-self:start;display:block}.pay{display:flex;flex-wrap:wrap;gap:0 7px;font-size:11px;line-height:1.45;white-space:nowrap;margin-top:1px;letter-spacing:-.01em}.pay span:first-child:not(:last-child){display:none}.pay em{font-style:normal;display:none}.pay i{font-style:normal;color:#2f7d6c;font-weight:700;margin-left:1px}
 .hw2{font:400 20px var(--n)}.hw2 small{font:500 12px var(--g);color:#2f7d6c;margin-left:8px}.ho small{color:var(--sub);font-size:12.5px;margin-left:12px}
 @media(min-width:600px){.pay span:first-child:not(:last-child){display:inline}.pay{font-size:13px;gap:0 9px}.pay em{display:inline;margin-right:5px;color:var(--sub)}}
+.ck .v small{font-size:.5em;margin-left:4px}
