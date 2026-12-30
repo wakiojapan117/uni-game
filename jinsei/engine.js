@@ -7,13 +7,18 @@ const K={start:120,seat:30,over:14,overRank:2,taxi:150,bet:40,pension:40,goal:[5
 const ST5=[['A',8,9],['B2',3,33],['B1',5,48],['B1',16,69],['C1',6,48],['C2',9,354],['D',2,288],['D',13,255],['D',24,253],['E1',9,237],['E1',20,295],['E2',8,310],['F',2,339]];
 const ST=[['A',8],['D',2],['D',24],['F',2]],EM=['喜','怒','哀','楽'];
 class Game{
-constructor(o){this.o=o;this.K={...K,...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.from4=o.from4||0;this.from5=o.from5||0;this.from6=o.from6||0;this.from7=o.from7||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
+constructor(o){this.o=o;this.K={...K,...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.from4=o.from4||0;this.from5=o.from5||0;this.from6=o.from6||0;this.from7=o.from7||0;this.from8=o.from8||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
 // 2026-12-30に足したルール（離婚・離職・火事・社内便なし）。途中の保存は from の周から効く
 get r2(){return this.round>=this.from}
 get r3(){return this.round>=this.from3}
 get r4(){return this.round>=this.from4}
 get r6(){return this.round>=this.from6}
 get r7(){return this.round>=this.from7}
+get r8(){return this.round>=this.from8}
+// 2回目のマス：一度止まったマス（通っただけの昇進試験も）は、戻ってきても何も起きない。駅・分かれ道・給料日・終点は別あつかい
+seen(p,t,k){if(!this.r8||!t||/^(station|j1|j2|j3|pay|goal)$/.test(t.k||''))return false;return!!((p.once||{})[k]||t.k=='love'&&p.love||t.k=='house'&&p.home||t.k=='family'&&p.famed&&k=='D7')}
+mark(p){(p.once=p.once||{})[p.seg+p.pos]=1}
+halt(p,t){return this.stops(t)&&!this.seen(p,t,p.seg+p.pos)}
 get r5(){return this.round>=this.from5}
 now(t){return t&&t.old&&!(t.k=='station'?this.r5:this.r2)?t.old:t}
 // これから行ける駅（分かれ道の先は、道ごとに1つ）
@@ -86,7 +91,7 @@ payRange(p){const j=D.JOB[p.job];if(!j)return null;const up=p.h>=4||p.job=='cons
  else{a=D.BASE[p.rank]*this.mulOf(p.job);if(p.job=='eigyo'){const v=yield*this.spin(p,'今月の歩合',{good:1});a+=v*12}}
  const fit=p.h>=4&&!(p.job=='consul'&&0)||p.job=='consul'&&p.h>=3;if(fit)a*=1+this.K.fit;a*=this.segPay(p.seg);a=Math.round(a*k/5)*5-kd;let r=0;if(p.m<0){r=Math.round(p.m*.1);a+=r}p.m+=a;p.n.pay=(p.n.pay||0)+a;yield{q:'pay',p:p.i,m:a,k,fit,kd,r:-r,name:j.alt?j.n:D.RANK[p.rank]};if(p.job=='shokuhin')yield*this.hp(p,1);if(p.job=='henshu')yield*this.draw(p)}
 // ---- 移動
-*walk(p,n){while(n>0){const T=D.SEG[p.seg].tiles;if(p.pos+1>=T.length){const nx=p.go||D.SEG[p.seg].next[0];(p.fr=p.fr||{})[nx]=p.seg;p.seg=nx;p.pos=-1;p.go=null;continue}p.pos++;n--;const t=T[p.pos];yield{q:'step',p:p.i,left:n,last:n==0||!!this.stops(t)};if(this.stops(t))return;if(t.k=='pay'&&n>0)yield*this.payday(p,1);if(t.k=='exam'&&n>0)yield*this.exam(p,t)}}
+*walk(p,n){while(n>0){const T=D.SEG[p.seg].tiles;if(p.pos+1>=T.length){const nx=p.go||D.SEG[p.seg].next[0];(p.fr=p.fr||{})[nx]=p.seg;p.seg=nx;p.pos=-1;p.go=null;continue}p.pos++;n--;const t=T[p.pos];yield{q:'step',p:p.i,left:n,last:n==0||!!this.halt(p,t)};if(this.halt(p,t))return;if(t.k=='pay'&&n>0)yield*this.payday(p,1);if(t.k=='exam'&&n>0&&!this.seen(p,t,p.seg+p.pos)){this.mark(p);yield*this.exam(p,t)}}}
 nextSt(p){const o=['A','B2','B1','C1','C2','D','E2','E1','F'],r=s=>({A:0,B1:1,B2:1,C1:1,C2:1,D:2,E1:3,E2:3,F:4})[s];return ST.findIndex(([s,i])=>r(s)>r(p.seg)||(s==p.seg&&i>p.pos))}
 *ride(p,to,why){const f=[p.seg,p.pos];[p.seg,p.pos]=ST[to];p.go=null;yield{q:'train',p:p.i,f,to,why};yield*this.catchUp(p)}
 *catchUp(p){const aft=(s,i)=>['E1','E2','F'].includes(p.seg)||p.seg=='D'&&p.pos>i;if(aft('D',3)&&!p.love)yield*this.love(p,1);if(this.r5&&['E1','E2','F'].includes(p.seg)&&!p.j3)yield*this.change(p,D.SEG.D.tiles[29],1);if(this.r3&&aft('D',7)&&!p.famed)yield*this.family(p,D.SEG.D.tiles[7],1);if(aft('D',11)&&!p.home)yield*this.house(p,1)}
@@ -137,9 +142,10 @@ stayPay(p){const[a,b]=this.r6?this.K.k6.stay:[200,40];return a+p.rank*b}
 *duel(p,t){const o=this.P.filter(x=>x!=p);yield*this.tshow(p,t);const a=yield*this.ask(p,{q:'pick',kind:'who',t:'誰と勝負する？',d:'',opts:o.map(x=>({l:x.name,d:`持ち金 ${x.m.toLocaleString()}万`,who:x.i,v:this.worth(x)/1000}))}),r=o[a];const v=yield*this.spinAll(t.t,[p.i,r.i]),W=v[0]>v[1]?p:r,L=W==p?r:p;yield{q:'result',p:W.i,ok:1,t:`${W.name}の勝ち。${L.name}から${t.v}万をもらいます。`};const b=L.m;yield*this.gain(L,{m:-t.v},t.t,'duel');yield*this.gain(W,{m:Math.max(0,b-L.m)},t.t,'bonus');yield*this.stamp(p,W==p?t.e:'哀')}
 *land(p){const t0=this.tile(p);let t=t0;if(!t)return;t=this.now(t);const kid=t.kid&&p.kids;if(t.alt&&(t.alt.need=='corp'?this.job(p).alt:!p[t.alt.need]))t={...t,...t.alt};
  const mate=this.P.filter(x=>x!=p&&!x.goal&&x.seg==p.seg&&x.pos==p.pos&&x.pos>=0);
- if(t.x=='quit')yield*this.quit(p,t);else if(t.x=='fire')yield*this.fire(p,t);else switch(t.k){case'pay':yield*this.tshow(p,t);yield*this.payday(p,1.5);break;
+ const sn=this.seen(p,t0,p.seg+p.pos);this.mark(p);
+ if(sn)yield{q:'seen',p:p.i,t:t0};else if(t.x=='quit')yield*this.quit(p,t);else if(t.x=='fire')yield*this.fire(p,t);else switch(t.k){case'pay':yield*this.tshow(p,t);yield*this.payday(p,1.5);break;
  case'j1':case'j2':yield*this.route(p,t,D.SEG[p.seg].next);break;
- case'j3':yield*this.change(p,t);yield*this.route(p,t,['E1','E2']);break;
+ case'j3':if(!(this.r8&&p.j3))yield*this.change(p,t);yield*this.route(p,t,['E1','E2']);break;
  case'exam':yield*this.exam(p,t);break;case'love':if(!p.love)yield*this.love(p);break;case'house':if(!p.home)yield*this.house(p);break;case'family':yield*this.family(p,t);break;case'last':yield*this.last(p,t);break;
  case'all':yield*this.all(p,t);break;case'duel':yield*this.duel(p,t);break;
  case'station':{if(this.r5){const L=this.nexts(p),free=p.job=='ekiin',c=this.K.ride5;if(!L.length){yield*this.tshow(p,t);yield*this.gain(p,{h:1},t.t,'bonus');yield*this.stamp(p,t.e);break}const a=yield*this.ask(p,{q:'pick',kind:'station',t:t.t,d:t.d,tile:t,opts:[{l:'ホームでひとやすみ',d:'元気+1と「楽」スタンプ',v:80},...L.map(k=>({l:`${this.stT(k)}まで乗る`,d:`${free?'無料':`-${c}万`}。「楽」スタンプとカード1枚。途中の給料日は通らない${L.length>1?`（${D.SEG[ST5[k][0]].n}）`:''}`,v:free?70:20}))]});yield*this.stamp(p,t.e);if(a==0)yield*this.gain(p,{h:1},t.t,'bonus');else{if(!free)yield*this.gain(p,{m:-c},t.t,'bonus');yield*this.draw(p);yield*this.ride5(p,L[a-1],'ride')}break}const nx=this.nextSt(p),free=p.job=='ekiin';if(nx<0){yield*this.tshow(p,t);yield*this.gain(p,{h:1},t.t,'bonus');yield*this.stamp(p,t.e);break}const nt=D.SEG[ST[nx][0]].tiles[ST[nx][1]];const a=yield*this.ask(p,{q:'pick',kind:'station',t:t.t,d:t.d,tile:t,opts:[{l:'ホームでひとやすみ',d:'元気+1と「楽」スタンプ',v:80},{l:`${nt.t}まで乗る`,d:`${free?'無料':`-${this.K.ride}万`}。「楽」スタンプとカード1枚。途中の給料日は通らない${p.seg=='D'?'。転職と、20〜33年目もまるごと飛ばす':''}`,v:free?70:20}]});yield*this.stamp(p,t.e);if(a==0)yield*this.gain(p,{h:1},t.t,'bonus');else{if(!free)yield*this.gain(p,{m:-this.K.ride},t.t,'bonus');yield*this.draw(p);yield*this.ride(p,nx,'ride')}break}
