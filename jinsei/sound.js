@@ -10,7 +10,7 @@ var hz = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
 var EPS = 0.0001;
 
 /* ================= 音源エンジン（本番と検査で同じものを使う） ================= */
-function Engine(ctx) {
+function Engine(ctx, raw) { /* raw=録音用：音量と安全弁の手前をそのまま出す */
   var E = { ctx: ctx }, sr = ctx.sampleRate;
   function G(v) { var g = ctx.createGain(); g.gain.value = v; return g; }
   function comp(th, ra, at, re) {
@@ -39,7 +39,7 @@ function Engine(ctx) {
     cv[i] = (x < 0 ? -1 : 1) * (a < 0.6 ? a : 0.6 + 0.26 * Math.tanh((a - 0.6) / 0.26));
   }
   clip.curve = cv;
-  master.connect(lim); lim.connect(pre); pre.connect(clip); clip.connect(ctx.destination);
+  if (raw) master.connect(ctx.destination); else master.connect(lim); lim.connect(pre); pre.connect(clip); clip.connect(ctx.destination);
   pre.gain.value = 0.8;
   var conv = ctx.createConvolver(); conv.buffer = ir;
   var rev = G(0.9); conv.connect(rev); rev.connect(master);
@@ -102,7 +102,7 @@ function Engine(ctx) {
   var I = E.I = {};
   /* エレピ：FM。強く弾くと明るい */
   function ep(o, t, m, d, v, bright, wet, pan) {
-    var f = hz(m), r = 0.22, dec = clamp(2.6 - (m - 50) * 0.03, 0.9, 2.6), e = t + d + r + 0.05;
+    var f = hz(m), r = 0.22, dec = clamp(2.6 - (m - 50) * 0.03, 0.9, 2.6), e = t + d + r + 0.4;
     var c = osc('sine', f, t, e), md = osc('sine', f * 1.002, t, e), mg = G(0), g = out(o, wet, pan, c);
     var ix = f * (0.5 + 1.5 * v) * bright;
     mg.gain.setValueAtTime(ix, t); mg.gain.setTargetAtTime(ix * 0.22, t, 0.22);
@@ -118,7 +118,7 @@ function Engine(ctx) {
   I.epc = function (o, t, m, d, v) { ep(o, t, m, d, v, 0.6, 0.16, (m % 5 - 2) * 0.09); };
   /* ビブラフォン */
   I.vib = function (o, t, m, d, v) {
-    var f = hz(m), e = t + d + 0.75, c = osc('sine', f, t, e), g = out(o, 0.4, 0.14, c), tr = G(1);
+    var f = hz(m), e = t + d + 1.2, c = osc('sine', f, t, e), g = out(o, 0.4, 0.14, c), tr = G(1);
     var l = osc('sine', 4.6, t, e), lg = G(0.16); l.connect(lg); lg.connect(tr.gain);
     c.connect(tr); tr.connect(g);
     var h = osc('sine', f * 4, t, t + 0.36), hg = G(0); env(hg.gain, t, 0.002, 0, 0.3, 0.2 * v); h.connect(hg); hg.connect(g);
@@ -134,7 +134,7 @@ function Engine(ctx) {
   };
   /* 木管風：三角波を丸めて息を足す */
   I.flu = function (o, t, m, d, v) {
-    var f = hz(m), e = t + d + 0.2, c = osc('triangle', f, t, e), b = filt('lowpass', Math.min(f * 2.6, 3400), 0.4), g = out(o, 0.42, 0.06, c);
+    var f = hz(m), e = t + d + 0.45, c = osc('triangle', f, t, e), b = filt('lowpass', Math.min(f * 2.6, 3400), 0.4), g = out(o, 0.42, 0.06, c);
     var l = osc('sine', 5.1, t, e), lg = G(0); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.45, d)); l.connect(lg); lg.connect(c.frequency);
     c.frequency.setValueAtTime(f * 0.985, t); c.frequency.linearRampToValueAtTime(f, t + 0.05);
     c.connect(b); b.connect(g);
@@ -144,7 +144,7 @@ function Engine(ctx) {
   };
   /* ウッドベース風：倍音で小さいスピーカーでも聞こえるようにする */
   I.bas = function (o, t, m, d, v) {
-    var f = hz(m), e = t + d + 0.16, a = osc('triangle', f, t, e), h = osc('sine', f * 2.003, t, e), hg = G(0.5), b = filt('lowpass', 900, 0.6), g = out(o, 0.04, 0, a);
+    var f = hz(m), e = t + d + 0.35, a = osc('triangle', f, t, e), h = osc('sine', f * 2.003, t, e), hg = G(0.5), b = filt('lowpass', 900, 0.6), g = out(o, 0.04, 0, a);
     b.frequency.setValueAtTime(1300, t); b.frequency.setTargetAtTime(560, t, 0.13);
     a.frequency.setValueAtTime(f * 1.018, t); a.frequency.exponentialRampToValueAtTime(f, t + 0.035);
     a.connect(b); h.connect(hg); hg.gain.setTargetAtTime(0.26, t, 0.3); hg.connect(b); b.connect(g);
@@ -154,7 +154,7 @@ function Engine(ctx) {
   };
   /* やわらかい弦のパッド */
   I.pad = function (o, t, m, d, v) {
-    var f = hz(m), e = t + d + 0.75, a = osc('sawtooth', f * 0.9975, t, e), c = osc('sawtooth', f * 1.0028, t, e), b = filt('lowpass', 780, 0.3), g = out(o, 0.5, (m % 3 - 1) * 0.3, a);
+    var f = hz(m), e = t + d + 1.8, a = osc('sawtooth', f * 0.9975, t, e), c = osc('sawtooth', f * 1.0028, t, e), b = filt('lowpass', 780, 0.3), g = out(o, 0.5, (m % 3 - 1) * 0.3, a);
     a.connect(b); c.connect(b); b.connect(g); var A = Math.min(0.5, d * 0.4);
     g.gain.setValueAtTime(EPS, t); g.gain.linearRampToValueAtTime(v * 0.055, t + A);
     g.gain.setTargetAtTime(0, t + d, 0.2);
@@ -175,12 +175,12 @@ function Engine(ctx) {
   };
   /* 打楽器 */
   I.kck = function (o, t, m, d, v) { E.T(o, t, 125, 0.2, v * 0.36, { f2: 52, gt: 0.07 }); E.N(o, t, 0.012, v * 0.06, { f: 1200 }); };
-  I.rim = function (o, t, m, d, v) { E.T(o, t, 1180, 0.04, v * 0.15, { a: 0.001, wet: 0.2, pan: 0.22 }); E.N(o, t, 0.028, v * 0.42, { f: 2100, q: 2.5, a: 0.001, wet: 0.2, pan: 0.22 }); };
-  I.bru = function (o, t, m, d, v) { E.N(o, t, 0.13, v * 0.27, { f: 3400, q: 0.5, a: 0.035, wet: 0.08, pan: -0.2 }); };
-  I.brt = function (o, t, m, d, v) { E.N(o, t, 0.12, v * 0.36, { f: 2500, q: 0.5, a: 0.003, wet: 0.14, pan: -0.1 }); };
-  I.shk = function (o, t, m, d, v) { E.N(o, t, 0.04, v * 0.11, { type: 'highpass', f: 6200, a: 0.012, pan: 0.3 }); };
+  I.rim = function (o, t, m, d, v) { E.T(o, t, 1180, 0.04, v * 0.15, { a: 0.001, wet: 0.2, pan: 0.22 }); E.N(o, t, 0.028, v * 0.2, { f: 1700, q: 2.5, a: 0.002, wet: 0.2, pan: 0.22 }); };
+  I.bru = function (o, t, m, d, v) { E.N(o, t, 0.1, v * 0.13, { type: 'lowpass', f: 1500, a: 0.03, wet: 0.06, pan: -0.2 }); };
+  I.brt = function (o, t, m, d, v) { E.N(o, t, 0.1, v * 0.2, { type: 'lowpass', f: 1900, a: 0.006, wet: 0.12, pan: -0.1 }); };
+  I.shk = function (o, t, m, d, v) { E.T(o, t, 1480, 0.03, v * 0.018, { a: 0.003, pan: 0.3 }); }; /* 高い雑音はジリジリ聞こえるので、小さな木の音にする */
   I.tim = function (o, t, m, d, v) { var f = hz(m); E.T(o, t, f * 1.06, 0.5, v * 0.32, { f2: f, gt: 0.05, wet: 0.2 }); E.T(o, t, f * 3, 0.24, v * 0.17, { wet: 0.2 }); E.N(o, t, 0.06, v * 0.3, { f: 520, q: 0.8 }); };
-  I.cym = function (o, t, m, d, v) { E.N(o, t, d, v * 0.085, { type: 'highpass', f: 4600, a: 0.004, wet: 0.3 }); };
+  I.cym = function (o, t, m, d, v) { E.N(o, t, d, v * 0.05, { type: 'bandpass', f: 4200, q: 0.8, a: 0.004, wet: 0.3 }); };
   return E;
 }
 
@@ -379,7 +379,26 @@ function fire(EE, dst, name, t, opt) {
   var o = EE.bus(dst), g = TRIM[name] || 1; o.d.gain.value = g; o.w.gain.value = g; SE[name](EE, o, t, opt || {}); return o;
 }
 function kill(o, t, r) { [o.d, o.w].forEach(function (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, r); }); setTimeout(function () { o.d.disconnect(); o.w.disconnect(); }, r * 7000 + 200); }
+/* 録音ずみのBGM（bgm-名前.js）。計算が軽く、3Dが重いときも音が途切れない。読めないときだけ、その場で合成する */
+var REC = {}, base = (document.currentScript && document.currentScript.src || '').replace(/[^\/]*$/, '');
+function record(name, done) {
+  var R = REC[name]; if (R) { R.buf ? done(R) : R.bad ? done(null) : R.q.push(done); return; }
+  R = REC[name] = { q: [done] }; var end = function (b) { R.buf = b; R.bad = !b; R.q.splice(0).forEach(function (f) { f(b ? R : null); }); };
+  var s = document.createElement('script'); s.src = base + 'bgm-' + name + '.js'; s.onerror = function () { end(null); };
+  s.onload = function () { try { var d = window.BGMDATA[name], x = atob(d.d), u = new Uint8Array(x.length); for (var i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); d.d = ''; R.s = d.s; R.L = d.L;
+    ctx.decodeAudioData(u.buffer, function (b) { end(b); }, function () { end(null); }); } catch (e) { end(null); } };
+  document.head.appendChild(s);
+}
 function startBgm(name) {
+  if (cur && cur.name !== name) { if (cur.src) { var old = cur; kill(cur.o, ctx.currentTime, 0.28); setTimeout(function () { try { old.src.stop(); } catch (e) {} }, 2200); } else if (cur.o) kill(cur.o, ctx.currentTime, 0.28); cur = null; clock(); }
+  if (!name) return;
+  record(name, function (R) {
+    if (want !== name || cur && cur.name === name) return; if (!R) return synth(name);
+    var t = ctx.currentTime, g = ctx.createGain(), z = ctx.createGain(), s = ctx.createBufferSource(); s.buffer = R.buf; s.loop = true; s.loopStart = R.s; s.loopEnd = R.s + R.L; s.connect(g); g.connect(E.B.duck);
+    g.gain.setValueAtTime(EPS, t); g.gain.linearRampToValueAtTime(1, t + 0.9); s.start(t + 0.05, R.s); cur = { name: name, src: s, o: { d: g, w: z } };
+  });
+}
+function synth(name) {
   var t = ctx.currentTime;
   if (cur) { kill(cur.o, t, 0.28); cur = null; }
   if (name) {
@@ -390,7 +409,7 @@ function startBgm(name) {
 }
 /* 0.1秒ごとに、0.4秒先までを予約する */
 function pump() {
-  if (!cur || paused) return; var c = cur, now = ctx.currentTime, sc = c.sc;
+  if (!cur || cur.src || paused) return; var c = cur, now = ctx.currentTime, sc = c.sc;
   for (var guard = 0; guard < 600; guard++) {
     if (c.i >= sc.ev.length) { c.i = 0; c.t0 += secOf(sc, sc.len); }
     var e = sc.ev[c.i], t = c.t0 + secOf(sc, e.p);
@@ -399,14 +418,14 @@ function pump() {
     c.i++;
   }
 }
-function clock() { clearInterval(timer); timer = 0; if (cur && !paused) timer = setInterval(pump, 100); }
+function clock() { clearInterval(timer); timer = 0; if (cur && !cur.src && !paused) timer = setInterval(pump, 100); }
 
 var Snd = window.Snd = {
   names: Object.keys(SE), bgms: Object.keys(SRC),
   init: function () {
     if (!AC) return false;
     if (!ctx) {
-      try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+      try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); }
       E = Engine(ctx); E.setVol(vB, vS, true);
       var s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
       /* iPhoneは電話や他アプリの後に止まったままになるので、次のタップで起こす */
@@ -434,6 +453,13 @@ var Snd = window.Snd = {
   /* 検査用：同じエンジンでオフライン描画／譜面データ */
   _test: {
     score: score, secOf: secOf,
+    tape: function (name) { /* 前の周の余韻3秒＋1周＋おまけ0.5秒 */
+      var sr = 44100, sc = score(name), L = secOf(sc, sc.len), c = new OAC(2, Math.ceil((L + 3.5) * sr), sr), e = Engine(c, true); e.setVol(1, 1, true); e.B.vd.gain.value = 1; e.B.vw.gain.value = 1;
+      var o = e.bus(e.B), Q = []; for (var r = -1; r < 2; r++) sc.ev.forEach(function (x) { var t = 3 + r * L + secOf(sc, x.p); if (t >= 0 && t < L + 3.4) Q.push([t, x]); });
+      Q.sort(function (p, q) { return p[0] - q[0]; }); var qi = 0, put = function (to) { while (qi < Q.length && Q[qi][0] < to) { sched(e, o, sc, Q[qi][1], Q[qi][0]); qi++; } }; put(2.5);
+      for (var k = 2; k < L + 3; k += 2) (function (k) { c.suspend(k).then(function () { put(k + 2.5); c.resume(); }); })(k); /* 少しずつ予約して速く書き出す */
+      return c.startRendering().then(function (b) { return { b: b, L: L }; });
+    },
     render: function (kind, name, sec, opt, vol) {
       var sr = 44100, c = new OAC(2, Math.ceil(sec * sr), sr), e = Engine(c); vol = vol || {}; e.setVol(vol.bgm == null ? 0.6 : vol.bgm, vol.se == null ? 0.9 : vol.se, true);
       if (kind !== 'se') { var sc = score(kind === 'mix' ? 'day' : name), o = e.bus(e.B), base = 0.05, L = secOf(sc, sc.len), from = (opt && opt.from) || 0; for (var r = 0; r < 4; r++) sc.ev.forEach(function (x) { var t = base + r * L + secOf(sc, x.p) - from; if (t >= 0 && t < sec && (!opt || !opt.part || opt.part === x.part)) sched(e, o, sc, x, t); }); }
