@@ -108,3 +108,5 @@ html,body,.sc,.mb,button{touch-action:pan-x pan-y}#gl{touch-action:none}html.zm,
 @media(min-width:820px) and (orientation:landscape){#chips{gap:20px}.hv{width:190px}}
 @media(max-width:599px){#chips .hv{display:none}.hb .hv{margin:2px 0 10px}.hb .hv span{font-size:12.5px;padding:1px 9px;border-radius:12px}}
 #sg .xt:after{display:none}
+#stp{position:fixed;left:0;top:0;z-index:6;pointer-events:none;background:var(--ink);color:#fff;border-radius:16px;padding:3px 14px 4px;font:400 25px/1.25 var(--n);text-align:center;white-space:nowrap}#stp small{font-size:15px;opacity:.8}#stp em{display:block;font:700 13px/1.5 var(--g)}
+.sx{display:flex;gap:7px;margin-top:7px}.sx button{height:34px;padding:0 15px;border-radius:17px;font-size:12.5px;box-shadow:inset 0 0 0 1px #24485a38;color:var(--sub)}.sx button.on{background:var(--teal);color:#fff;box-shadow:none}.rg .sx{margin:0 0 0 14px}
