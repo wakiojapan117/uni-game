@@ -9,6 +9,6 @@ const T={n:'水色の朝',pal:['#df7468','#4a7f98','#e0ac58','#84709c'],
  map:mapper({stone:['#e7a99b','#fdeee0'],glass:['#5fa3a8','#a9d6d0'],green:['#4f9a90','#8fc7ad'],red:['#d94f52','#f0785f'],ink:'#2c4a5c'}),
  tile:tile({top:'#fffaf2',ink:'#7f9aa0',sp:'#4f8088',spT:'#fffaf2',e:{喜:'#c9994a',怒:'#cf7466',哀:'#5b8ba3',楽:'#5f9a88'}}),
  key:K(['#000','#000','#ffe6c8',2.7,'#dff3f0','#e79a94',1.75,0]),
- look:{glyph:6.5,sea:'#8fcfcb',glint:'#ffffff',gdir:.5,air:['#bfe6e0','#fdeadb'],fog:[.86,1.5,.5,.6],fogp:[1.0,1.9,.1,.6],sun:[-26,34,20],pitch:.62,far:1.16,fov:14,skin:'#fff3e6',scarf:'#ffffff',heroP:{x:9.6,z:-3,y:4.6,yaw:.36,pitch:.16,dist:178,sw:.03},heroL:{x:-3,z:-3,y:7.6,yaw:.42,pitch:.15,dist:126,sw:.03}}};
+ look:{glyph:6.5,sea:'#88c4cb',glint:'#ffffff',gdir:.5,air:['#c3dbe6','#f7e6df'],fog:[.86,1.5,.5,.6],fogp:[1.0,1.9,.1,.6],sun:[-26,34,20],pitch:.62,far:1.16,fov:14,skin:'#fff3e6',scarf:'#ffffff',heroP:{x:9.6,z:-3,y:4.6,yaw:.36,pitch:.16,dist:178,sw:.03},heroL:{x:-3,z:-3,y:7.6,yaw:.42,pitch:.15,dist:126,sw:.03}}};
 T.confetti=['#e4695f','#8fcfcb','#f0c36f','#fffaf2','#fffaf2','#a9d6d0'];window.THEME=T;T.pal.forEach((x,i)=>{D.PAL[i][0]=x});['珊瑚','青','蜜','藤'].forEach((n,i)=>D.PAL[i][1]=n);Object.assign(D.EMO,{喜:'#c9994a',怒:'#cf7466',哀:'#5b8ba3',楽:'#5f9a88'});
 })();
