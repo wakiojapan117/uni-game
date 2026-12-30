@@ -1,7 +1,7 @@
 /* うーぼんご：かけらを輪郭にぴったり入れる早解きパズル */
 (()=>{
 const norm=c=>{const r=Math.min(...c.map(x=>x[0])),k=Math.min(...c.map(x=>x[1]));return c.map(x=>[x[0]-r,x[1]-k]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
-const rot=c=>norm(c.map(([r,k])=>[k,-r])),flip=c=>norm(c.map(([r,k])=>[r,-k]));
+const rot=c=>norm(c.map(([r,k])=>[k,-r])),rotL=c=>norm(c.map(([r,k])=>[-k,r])),flip=c=>norm(c.map(([r,k])=>[r,-k]));
 const size=c=>[Math.max(...c.map(x=>x[0]))+1,Math.max(...c.map(x=>x[1]))+1];
 const parse=s=>norm(s.split('/').flatMap((l,r)=>[...l].map((ch,k)=>ch=='#'?[r,k]:null).filter(Boolean)));
 const orients=c=>{const m=new Map();for(let f=0;f<2;f++){for(let i=0;i<4;i++){m.set(JSON.stringify(c),c);c=rot(c)}c=flip(c)}return[...m.values()]};
@@ -13,6 +13,10 @@ const GEM={4:['赤','#e58a86','M10 1L19 7 16 19H4L1 7Z'],3:['青','#8fb6ee','M10
 const gem=v=>`<svg class="ubongo-gem" viewBox="0 0 20 20" aria-label="${GEM[v][0]}${v}点"><path d="${GEM[v][2]}" fill="${GEM[v][1]}"/><text x="10" y="14.2" text-anchor="middle" font-size="12" font-weight="900" fill="#241a4a">${v}</text></svg>`;
 const cellsPath=(c,s)=>c.map(([r,k])=>`M${k*s} ${r*s}h${s}v${s}h${-s}z`).join('');
 function pieceSVG(c,s,col,m){const [h,w]=size(c),d=cellsPath(c,s);return `<svg width="${w*s}" height="${h*s}" style="display:block;overflow:visible"><path d="${d}" fill="none" stroke="#2a1d52" stroke-width="4" stroke-linejoin="round"/><path d="${d}" fill="${col}" stroke="#34235f2e" stroke-width="1"/>${c.map(([r,k])=>mark(m,k*s,r*s,s)).join('')}</svg>`}
+/* 操作の絵：矢印の向きに回る */
+const ARW='<path d="M5.2 13.500A8 8 0 1 0 8.300 6.300" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M10.800 1.600L4.600 6.700L11.600 10.400Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>';
+const ICO={l:ARW,r:`<g transform="translate(26 0) scale(-1 1)">${ARW}</g>`,f:'<path d="M13 3V23" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2.4 4.4"/><path d="M9.500 6V20H2.500Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.500 6V20H23.500Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
+const ibtn=(k,t)=>`<svg viewBox="0 0 26 26" aria-hidden="true">${ICO[k]}</svg><span>${t}</span>`;
 /* 出題：かけらをくっつけて穴のない形を作る（作った並べ方が答えになるので必ず解ける） */
 function make(n,rnd,shuffle){
  for(let t=0;t<4000;t++){
@@ -45,23 +49,24 @@ const CSS=`.ubongo-top{display:flex;justify-content:space-between;gap:6px;min-he
 .ubongo-shape{position:absolute;pointer-events:none}.ubongo-slot{position:absolute;border-radius:14px;background:#ffffff12;pointer-events:none;transition:background .15s}.ubongo-slot.on{background:#ffffff2e}
 .ubongo-pc{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2}.ubongo-pc.go{transition:transform .17s cubic-bezier(.2,.8,.3,1)}.ubongo-pc>div{position:absolute;transform-origin:0 0;transition:scale .15s,opacity .4s}.ubongo-pc.up{z-index:5}.ubongo-pc.up svg{filter:drop-shadow(0 8px 5px #0007)}
 .ubongo-pc.sel svg path:first-child{stroke:var(--cream)}
+.ubongo-tl{gap:7px}.ubongo-tl>.btn{padding:4px 2px;min-height:54px;font-size:13px;line-height:1.15;white-space:nowrap;display:grid;place-items:center;align-content:center;gap:1px}.ubongo-tl>.btn svg{width:26px;height:26px}
 .ubongo-ghost{position:absolute;pointer-events:none;z-index:1;display:none}
 .ubongo-crea{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);animation:ubongo-swim 1.1s cubic-bezier(.2,.7,.3,1) both}
 @keyframes ubongo-swim{0%{opacity:0;translate:0 14px;scale:.5}45%{opacity:1;translate:0 0;scale:1.1}100%{translate:0 -6px;scale:1}}
 .ubongo-res{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:center;animation:rise .3s both}.ubongo-res>div{background:#ffffff17;border-radius:12px;padding:5px 8px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;line-height:1.25}.ubongo-res>div:only-child{grid-column:1/3;justify-content:center}.ubongo-res i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none}.ubongo-res i svg{width:76%}.ubongo-res b{margin-left:auto;font-size:18px;color:var(--gold)}.ubongo-res small{font-size:12px;color:var(--mist)}.ubongo-res svg.ubongo-gem,svg.ubongo-gem{width:20px;height:20px;vertical-align:-4px;margin-right:2px}`;
 
 SEA.add({id:'ubongo',name:'うーぼんご',kind:'board',icon:'shell',color:'var(--sand)',people:'1〜4人',min:1,max:4,total:2,
-rules:['明るい形に、かけらを全部ぴったり入れれば完成。','指で引っぱって置く。軽く押すと回る。「裏返す」もある。','解けた人は袋から宝石を1つ引く。赤4・青3・緑2・茶1点。','さらに1番は青、2番は茶を必ずもらう。','時間切れは宝石なし。全員だめなら1回だけやり直し。','合計点で勝負。同点は決定戦。ひとりの時は残り10秒ごとに1点おまけ。'],
+rules:['明るい形に、かけらを全部ぴったり入れれば完成。','指で引っぱって置く。軽く押すと右に回る。「左に回す」「右に回す」「裏返す」でも向きを変えられる。','解けた人は袋から宝石を1つ引く。赤4・青3・緑2・茶1点。','さらに1番は青、2番は茶を必ずもらう。','時間切れは宝石なし。全員だめなら1回だけやり直し。','合計点で勝負。同点は決定戦。ひとりの時は残り10秒ごとに1点おまけ。'],
 options:[{key:'k',label:'むずかしさ',choices:[[3,'かけら3個'],[4,'かけら4個']],def:3},{key:'q',label:'問題の数',choices:[[5,'5問（短い版）'],[9,'9問（ふつう）']],def:5}],
 async start(ctx){
  const {el,rnd,opts}=ctx,n=ctx.n,me=ctx.me,K=opts.k||3,P=ctx.players().map(p=>({...p,score:0,gems:[]})),LIM=K==3?60:90,Q=opts.q||5;
  // 袋に4色を10個ずつ。青と茶は問題の数だけ別に並べておく
  let bag=ctx.shuffle([4,3,2,1].flatMap(v=>Array(10).fill(v))),track=[Q,Q],lim=LIM,extra=false,again=false,champ=null;
  ctx.root.append(el(`<style id="css-ubongo">${CSS}</style>`));
- const top=el('<div class="ubongo-top"></div>'),time=el('<div class="ubongo-time"><span></span><i></i><b></b></div>'),msg=el('<div class="msg"></div>'),play=el('<div class="ubongo-play"></div>'),btns=el('<div class="row" style="min-height:50px"></div>');
+ const top=el('<div class="ubongo-top"></div>'),time=el('<div class="ubongo-time"><span></span><i></i><b></b></div>'),msg=el('<div class="msg"></div>'),play=el('<div class="ubongo-play"></div>'),btns=el('<div class="row" style="min-height:54px"></div>');
  ctx.root.append(top,time,msg,play,btns);
  const say=t=>msg.textContent=t;
- const setBtns=a=>{btns.innerHTML='';a.forEach(b=>{const e=el(`<button class="btn ${b.sub?'sub':''}">${b.t}</button>`);e.onclick=b.f;btns.append(e)})};
+ const setBtns=a=>{btns.innerHTML='';btns.classList.toggle('ubongo-tl',a.length>2);a.forEach(b=>{const e=el(`<button class="btn ${b.sub?'sub':''}">${b.t}</button>`);e.onclick=b.f;btns.append(e)})};
  let q=0,pz,pcs=[],live=false,sel=null,drag=null,L={},shape,ghost,endRound=null,elapsed=0,res=[],st=[],run=false,cw=[],T=[],who=[],t0=0;
  const order=[...P.slice(me),...P.slice(0,me)],solved=i=>typeof st[i]=='number'&&st[i]>=0;
  const head=()=>{top.innerHTML=order.map(p=>ctx.plHTML(p,run&&solved(p.i),`${p.score}点${!run?'':solved(p.i)?'・とけた':st[p.i]===-1?'・あきらめ':''}`)).join('')};
@@ -83,10 +88,10 @@ async start(ctx){
  function snap(p,x,y,lim=.85){const c=(x-L.x)/L.s-p.w/2,r=(y-L.y)/L.s-p.h/2;let b=null,bd=lim*lim;
   for(let i=Math.floor(r)-1;i<=r+2;i++)for(let j=Math.floor(c)-1;j<=c+2;j++){const d=(i-r)**2+(j-c)**2;if(d<bd&&free(p,i,j)){bd=d;b={r:i,c:j}}}return b}
  function choose(p){sel=p;pcs.forEach(o=>{o.el.classList.toggle('sel',o==p);o.slot.classList.toggle('on',o==p)})}
- function turn(p,f,kind){if(!live)return;choose(p);const x=p.x,y=p.y,was=p.pos;p.cells=f(p.cells);p.pos=null;draw(p);
+ function turn(p,f,kind){if(!live||drag&&drag.on)return;choose(p);const x=p.x,y=p.y,was=p.pos;p.cells=f(p.cells);p.pos=null;draw(p);
   if(was){p.pos=snap(p,x,y,1.05);if(!p.pos)say('そこでは入らないので手元に戻した')}
   home(p);ctx.sfx('select');
-  p.in.firstChild.animate(kind=='r'?[{transform:'rotate(-90deg)'},{transform:'none'}]:[{transform:'scaleX(-1)'},{transform:'none'}],{duration:180,easing:'cubic-bezier(.2,.8,.3,1)'});check()}
+  p.in.firstChild.animate(kind!='f'?[{transform:`rotate(${kind=='r'?-90:90}deg)`},{transform:'rotate(0deg)'}]:[{transform:'scaleX(-1)'},{transform:'none'}],{duration:180,easing:'cubic-bezier(.2,.8,.3,1)'});check()}
  function check(){if(live&&pcs.every(p=>p.pos))finish(Math.min(Math.round(elapsed*1000),extra?Infinity:lim*1000-1))}
  // 自分の結果を送る：数=解けた時のミリ秒、null=時間切れ、-1=あきらめた
  function finish(v){if(!live)return;live=false;const f=endRound;endRound=null;setBtns([]);f(v)}
@@ -104,7 +109,7 @@ async start(ctx){
  const draw1=i=>{const lv=ctx.lvOf(i),u=ctx.u.random;return !extra&&u()<FAIL[lv]?Infinity:BASE[K][lv]*(.55+u()*1.1+(u()<.2?1.2:0))};
  function cpuSolve(i,lo){if(T[i]==null)T[i]=draw1(i);if(T[i]<lo)T[i]=lo+3+ctx.u.random()*LIM*.6;const t=T[i],v=()=>t<lim?Math.round(t*1000):null;
   return ctx.auto?v():new Promise(r=>cw.push(()=>{if(elapsed<Math.min(t,lim)&&!peopleDone())return false;r(v());return true}))}
- const play1=()=>new Promise(r=>{endRound=r;live=true;setBtns([{t:'裏返す',f:()=>sel?turn(sel,flip,'f'):say('先にかけらを選ぶ')},{t:ctx.net?'あきらめる':'答えを見る',sub:true,f:()=>finish(-1)}])});
+ const play1=()=>new Promise(r=>{endRound=r;live=true;const T=(k,t,f)=>({t:ibtn(k,t),f:()=>sel?turn(sel,f,k):say('先にかけらを選ぶ')});setBtns([T('l','左に回す',rotL),T('r','右に回す',rot),T('f','裏返す',flip),{t:ctx.net?'あきらめる':'答えを見る',sub:true,f:()=>finish(-1)}])});
  const celebrate=()=>{ctx.sfx('good');say('ぴったり！');if(ctx.auto)return;setBtns([]);pcs.forEach((p,i)=>ctx.later(()=>{p.in.style.scale=.7;p.in.style.opacity=0;const m=L.s*Math.min(2.1,Math.max(1.6,Math.min(p.w,p.h)*1));
      // 影は、かけらの重心にいちばん近いマスの上に出す
      const gy=p.cells.reduce((a,z)=>a+z[0],0)/p.cells.length+.5,gx=p.cells.reduce((a,z)=>a+z[1],0)/p.cells.length+.5;
