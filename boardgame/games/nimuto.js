@@ -104,7 +104,7 @@ async function deep(h,rows,out,n,u){if(h.length<2)return h[0];
  let b=0;for(let x=1;x<m;x++)if(S[x]<S[b])b=x;return h[b]}
 const CSS=`
 body:has(.nimuto){background:#f3f2f8;color:#29235a;--ink:#29235a;--mist:#6b6691;--sub:#6b6691;--plum:#fbfbfd}body:has(.nimuto) #sea{background:#f3f2f8}
-body:has(.nimuto) .btn{background:#29235a}body:has(.nimuto) .btn.sub{background:#29235a14;color:#29235a;box-shadow:none}body:has(.nimuto) .seg button.on{background:#29235a}body:has(.nimuto) .rank.me{background:#dcd9f0}
+body:has(.nimuto) .netbar{color:#fff}body:has(.nimuto) .btn{background:#29235a}body:has(.nimuto) .btn.sub{background:#29235a14;color:#29235a;box-shadow:none}body:has(.nimuto) .seg button.on{background:#29235a}body:has(.nimuto) .rank.me{background:#dcd9f0}
 #app:has(.nimuto){max-width:none;padding-bottom:0}.stage:has(>.nimuto){padding:0}
 .nimuto{--navy:#29235a;--deck:#3f367f;--deck2:#332c6c;--butter:#ffe9a3;--tint:#dcd9f0;--tint2:#c3bde6;--sb:env(safe-area-inset-bottom,0px);--cw:min(calc((100vw - 76px)/6),calc((100dvh - env(safe-area-inset-top,0px) - var(--sb) - var(--fx,310px))/7.85),86px);--tw:var(--cw);flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;color:var(--navy);font-weight:500}
 .nm-side{display:contents}
@@ -152,7 +152,7 @@ async start(ctx){
  const sty=p=>pend>=0&&last?.id===p.i||last?.ty==='take'&&last.id===p.i?'fury':ph==='pick'&&done.has(p.i)?'sleep':'open';
  const chips=()=>{const hot=last?last.id:ph==='row'?plays[at][1]:-1;C.innerHTML=disp.map(p=>`<div class="nm-chip ${p.i===me?'me':''} ${p.i===hot?'act':''}" data-p="${p.i}" aria-label="${p.name}、失点${p.sc}${ph==='pick'?done.has(p.i)?'、出した':'、考え中':''}"><small>${p.name}</small><span class="nm-av">${owl(p.i,sty(p))}</span>${num(p.sc)}</div>`).join('')};
  const say=()=>{const l=last,N=i=>ps[i].name;M.textContent=ph==='pick'?sent?`ほかの人を待っています（${done.size} / ${n}人）`:'1枚えらんでください':ph==='row'?pickRow?'引き取る列をタップ':`${N(plays[at][1])}が引き取る列をえらんでいます`:!l?'いっせいにオープン':l.ty==='put'?`${N(l.id)}の${l.c}は${l.row+1}列目`:l.ty==='six'?`6枚目！ ${N(l.id)}がアウト`:l.ty==='low'?`${N(l.id)}は${l.row+1}列目を引き取り`:`${N(l.id)}が${l.p}点を引き取り`};
- const btn=()=>{A.innerHTML=ph==='pick'&&!sent&&hands[me]?.length?`<button class="btn" ${sel?'':'disabled'}>${sel?sel+'を出す':'出す'}</button>`:''};
+ const btn=()=>{A.innerHTML=ph==='pick'&&!sent&&hands[me]?.length?`<button class="btn" ${sel?'':'disabled'}>${sel?sel+'を出す':'出す'}</button>`:ph==='pick'?'<i></i>':''};
  function draw(){if(ctx.dead||ctx.ff)return;const old=new Map([...W.querySelectorAll('[data-k]')].map(e=>[e.dataset.k,e.getBoundingClientRect()]));
   bar.textContent=`ニムート　${r}ラウンド ${Math.min(t+1,10)}/10枚目`;chips();
   B.innerHTML=rows.map((R,i)=>`<div class="nm-lane ${R.length===5?'full':''} ${pickRow?'pick':''} ${pend===i?'hit':''}" ${pickRow?`role="button" tabindex="0" data-row="${i}" aria-label="${i+1}列目を引き取る、失点${sum(R)}"`:''}>${[0,1,2,3,4,5].map(j=>R[j]?face(R[j]):`<div class="nm-slot ${j===5?'six':''}"></div>`).join('')}<div class="nm-sum">${num(sum(R.slice(0,5)))}</div></div>`).join('');say();
