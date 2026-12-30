@@ -38,7 +38,7 @@ function delta(i,m,h){if(ff)return;const c=$('#chips').children[i];if(!c)return;
 const dock=$('#dock');let cur=null;
 function put(e,cls='in'){if(cur&&cur!=e){const o=cur;o.classList.add('out');o.style.position='absolute';o.style.bottom='0';o._rm=setTimeout(()=>o.remove(),200)}cur=e;if(e){clearTimeout(e._rm);e.classList.remove('out');e.style.position=e.style.bottom='';e.classList.add(cls);dock.append(e)}inset()}
 const clear=()=>put(null);
-function inset(){if(!B||ff||!document.body.classList.contains('play'))return;const wide=innerWidth>=820&&innerWidth>=innerHeight,h=cur?cur.offsetHeight-10:0;B.setInset(wide?{top:70,bottom:0,left:255,right:430}:{top:innerWidth>=600?160:158,bottom:Math.min(h,innerHeight*.56),left:0,right:0})}
+function inset(){if(!B||ff||!document.body.classList.contains('play'))return;const wide=innerWidth>=820&&innerWidth>=innerHeight,h=cur?cur.offsetHeight-10:0;B.wideB=wide?{top:78,bottom:310,left:255,right:24}:null;B.setInset(wide?{top:70,bottom:0,left:255,right:430}:{top:innerWidth>=600?160:158,bottom:Math.min(h,innerHeight*.56),left:0,right:0})}
 let cq={};const auto=()=>S.spd>9||!g.P.some(p=>!p.cpu),mine=()=>cq.p==null||cq.p<0||[cq.p,cq.o,cq.to].some(i=>i!=null&&g.P[i]&&hum(i));
 // 3Dの人形で撮った挿絵。無い絵は何も出さない
 const IM=k=>k?`<div class="im"><img src="img/${k}.webp?v=${BV}" alt="" onerror="this.parentNode.remove()"></div>`:'';
