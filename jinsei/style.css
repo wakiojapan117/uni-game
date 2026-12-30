@@ -195,4 +195,4 @@ i.ci,.kd i.ci,.ul i.ci,.hc i.ci{flex:none;background:none!important;box-shadow:n
 
 .act .big i{display:block;font-style:normal;font-weight:700;font-size:21px;line-height:1.5;white-space:nowrap}.act .big b+i{margin-top:3px}
 
-.mf .k1{border-radius:5px!important}
+.mf .k1,.mf .k2{border-radius:5px!important}
