@@ -378,6 +378,29 @@ var TRIM = { pay: 1.15, tap: 1.25, tick: 1.5, hop: 1.3, coin: 1.6, card: 1.45, t
 /* ================= 本番の動作 ================= */
 var E = null, ctx = null, vB = 0.6, vS = 0.9, want = null, cur = null, timer = 0, paused = false, live = [], lastAt = {};
 function wake() { if (ctx && !paused && ctx.state !== 'running') { var p = ctx.resume(); p && p.catch && p.catch(function () {}); } }
+/* 音の装置を作る（作り直しにも使う） */
+function make() {
+  try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); }
+  E = Engine(ctx); E.setVol(vB, vS, true); lastAt = {}; live = []; cur = null; clock();
+  var s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
+}
+function rebuild() { var old = ctx; make(); lastT = -1; still = 0; try { old && old.close && old.close().catch(function () {}); } catch (e) {} wake(); if (want) startBgm(want); }
+/* 画面にさわったとき：止まったままなら起こし、起きなければ作り直す */
+function touch() {
+  if (document.hidden) return; paused = false;
+  if (still >= 2) { rebuild(); return; }
+  wake(); if (cur && !cur.src && !timer) clock();
+}
+/* 2秒ごとの見張り：表示中なのに音の時計が進んでいなければ起こす。だめなら画面に知らせる（still>=2） */
+var lastT = -1, still = 0;
+function watch() {
+  if (!ctx || document.hidden) { lastT = -1; still = 0; return; }
+  paused = false; var ok = ctx.state === 'running' && ctx.currentTime !== lastT; lastT = ctx.currentTime;
+  if (ok) still = 0; else { still++; wake(); }
+  live = live.filter(function (x) { if (x.end > ctx.currentTime) return true; drop(x.o); return false; });
+  if (Snd.onstate) Snd.onstate(still < 2);
+}
+function drop(o) { try { o.d.disconnect(); o.w.disconnect(); } catch (e) {} } /* 鳴り終わった音の線を外す（ためると重くなり、長く遊ぶと音が消える） */
 function fire(EE, dst, name, t, opt) {
   var o = EE.bus(dst), g = TRIM[name] || 1; o.d.gain.value = g; o.w.gain.value = g; SE[name](EE, o, t, opt || {}); return o;
 }
@@ -428,12 +451,10 @@ var Snd = window.Snd = {
   init: function () {
     if (!AC) return false;
     if (!ctx) {
-      try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); }
-      E = Engine(ctx); E.setVol(vB, vS, true);
-      var s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
+      make();
       /* iPhoneは電話や他アプリの後に止まったままになるので、次のタップで起こす */
-      ['touchend', 'pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, wake, { passive: true, capture: true }); });
-      wake(); if (want) startBgm(want);
+      ['touchend', 'pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, touch, { passive: true, capture: true }); });
+      wake(); if (want) startBgm(want); setInterval(watch, 2000);
     } else wake();
     return true;
   },
@@ -445,12 +466,13 @@ var Snd = window.Snd = {
     if (!E || paused || !SE[name] || vS <= 0) return null; wake();
     if (ctx.state !== 'running') { if (ctx.currentTime > 0) return null; } /* 止まっている間の音をためない（最初の1回だけ許す） */
     var t = ctx.currentTime, gap = name === 'tick' ? 0.03 : 0.045; if (t - (lastAt[name] == null ? -9 : lastAt[name]) < gap) return null; lastAt[name] = t;
-    live = live.filter(function (x) { return x.end > t; });
+    live = live.filter(function (x) { if (x.end > t) return true; drop(x.o); return false; });
     while (live.length >= 7) kill(live.shift().o, t, 0.03);
     var o = fire(E, E.S, name, t + 0.005, opt), h = { o: o, end: t + (name === 'drum' ? ((opt && opt.sec) || 2) + 1 : name === 'win' ? 4.2 : name === 'tick' || name === 'tap' || name === 'hop' ? 0.2 : 2.2) };
     live.push(h); return { stop: function () { h.end = 0; kill(o, ctx.currentTime, 0.05); } };
   },
   bgm: function (name) { name = SRC[name] ? name : null; if (name === want && (!E || (cur ? cur.name : null) === name)) return; want = name; if (E) startBgm(name); },
+  redo: function () { if (!ctx) return Snd.init(); paused = false; rebuild(); return true; },
   pause: function () { paused = true; clock(); if (ctx && ctx.state === 'running') ctx.suspend().catch(function () {}); },
   resume: function () { paused = false; wake(); clock(); },
   /* 検査用：同じエンジンでオフライン描画／譜面データ */
