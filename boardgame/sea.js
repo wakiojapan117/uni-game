@@ -40,19 +40,20 @@ function close(){if(cur){cur.dead=true;cur.timers.forEach(clearTimeout);cur.offs
 /* 1台で遊ぶ時も、部屋で遊ぶ時も、同じ形の game を開く。
    game={gid,id,opts:{n,cpu,lv,...},seed,seats:[{uid,name} または null(CPU)],bot:{},log:[]} */
 function open(def,opts={},game){
-if(!game){const t=opts.n||total(def,1),o={lv:2,...opts,n:t};game={gid:'solo',id:def.id,opts:o,seed:Math.random()*2**32>>>0,seats:Array.from({length:t},(_,i)=>i||def.noCpu&&i?null:{uid:'me',name:'あなた'}),bot:{},log:[]}}
+if(!game){const t=opts.n||total(def,1),o={lv:2,...opts,n:t};game={gid:'solo',id:def.id,opts:o,seed:Math.random()*2**32>>>0,seats:Array.from({length:t},(_,i)=>i<(o.loc||1)?{uid:'me',name:o.loc>1?i+1+'P':'あなた'}:null),bot:{},log:[]}}
 close();SEA.last=null;HOME.hide();document.getElementById('sea').className='dive';
 const net=game.gid!='solo',uid=net?NET.uid:'me',me=game.seats.findIndex(x=>x&&x.uid==uid);
 const a=app();a.innerHTML=`<div class="bar"><button data-b aria-label="一覧へ戻る">‹</button><b>${def.name}</b><button data-h aria-label="遊び方">?</button></div><div class="stage"></div>`;
 const got=new Map,cnt={},pend=[],used=new Set,start=game.log.length;let ff=start>0,pn=0,gn=0,read=0;
-const isBot=s=>!game.seats[s]||!!game.bot[s],lead=()=>!net||NET.leader;
+const isBot=s=>!game.seats[s]||!!game.bot[s],hot=!net&&game.opts.loc>1,mine=s=>!isBot(s)&&game.seats[s].uid==uid,// hot：1台をみんなで囲む
+ lead=()=>!net||NET.leader;
 const submit=(k,v)=>{v=v===undefined?null:v;if(net)NET.send({t:'sub',gid:game.gid,k,v});else if(!got.has(k)){game.log.push([k,JSON.parse(JSON.stringify(v))]);sync()}};
 function sync(){if(net)game=NET.game&&NET.game.gid==game.gid?NET.game:game;for(;read<game.log.length;read++){const [k,v]=game.log[read];got.set(k,v);if(k[0]=='p'){const q=out.findIndex(m=>m.i==v.i);if(q>=0)out.splice(q,1)}}
  for(const d of pend.slice())if(got.has(d.k)){pend.splice(pend.indexOf(d),1);if(d.ui$&&!d.sent)document.querySelectorAll('.veil[data-q]').forEach(e=>e.remove());used.add(d.k);d.res(got.get(d.k))}}
 function kick(){if(c.dead)return;for(const d of pend.slice()){
  if(d.s==-1)continue;if(d.s==null||isBot(d.s)){if(lead()&&!d.cpu$){d.cpu$=true;Promise.resolve().then(d.cpu).then(v=>{if(!c.dead&&lead())submit(d.k,v);else d.cpu$=false}).catch(oops)}}
- else if(d.s==me&&d.sent)submit(d.k,d.v); // 切れている間に決めた物は、つながったら送り直す
- else if(d.s==me&&!d.ui$){d.ui$=true;Promise.resolve().then(c.auto?d.cpu:d.ui).then(v=>{if(!c.dead){d.sent=true;d.v=v;submit(d.k,v)}}).catch(oops)}}}
+ else if(mine(d.s)&&d.sent)submit(d.k,d.v); // 切れている間に決めた物は、つながったら送り直す
+ else if(mine(d.s)&&!d.ui$){d.ui$=true;Promise.resolve().then(c.auto?d.cpu:d.ui).then(v=>{if(!c.dead){d.sent=true;d.v=v;submit(d.k,v)}}).catch(oops)}}}
 const ask1=(k,s,ui,cpu)=>{if(got.has(k)){used.add(k);if(used.size>=start)ff=false;return Promise.resolve(got.get(k))}ff=false;return new Promise(res=>{pend.push({k,s,ui,cpu,res});kick()})};
 const out=[],seenP=new Set,flush=()=>{for(const m of out)if(net)NET.send({t:'post',gid:game.gid,v:m});else if(!seenP.has(m.i)){seenP.add(m.i);game.log.push(['p'+game.log.reduce((a,e)=>a+(e[0][0]=='p'),0),JSON.parse(JSON.stringify(m))])}if(!net){out.length=0;sync()}};
 const oops=e=>{if(!c.dead){console.error(e);SEA.err=e}};
@@ -60,8 +61,8 @@ const c=cur={def,root:a.querySelector('.stage'),dead:false,timers:[],offs:[],opt
 ...kit(seeded(game.seed)),                 // rnd pick shuffle random：全員の端末で同じ結果になる。進行だけに使う
 u:kit(Math.random),                        // CPUの考えや飾り用。端末ごとに違ってよい
 n:game.seats.length,me:Math.max(0,me),watching:me<0,net,lv:game.opts.lv||2,lvOf:i=>(game.opts.lvs&&game.opts.lvs[i])||game.opts.lv||2,humans:game.seats.filter(Boolean).length,
-get leader(){return lead()},get ff(){return ff},isCpu:isBot,
-players:()=>game.seats.map((x,i)=>({...CPU[i],i,me:i==me,cpu:!x,name:i==me?'あなた':x?esc(x.name):CPU[i].name})),
+local:hot,mine,get leader(){return lead()},get ff(){return ff},isCpu:isBot,
+players:()=>game.seats.map((x,i)=>({...CPU[i],i,me:i==me&&!hot,cpu:!x,name:i==me&&!hot?'あなた':x?esc(x.name):CPU[i].name})),
 // s番の席が決める。ui=その人の端末でだけ動く操作、cpu=CPUの頭（親の端末でだけ動く）。返る値は全員同じ
 decide(s,ui,cpu){return ask1(s+':'+(cnt[s]=(cnt[s]||0)+1),s,ui,cpu)},
 // だれか1台だけが計算し、全員が同じ値を受け取る（時間で結果が変わる計算など）
@@ -97,13 +98,15 @@ const why=d=>{const h=heads();return !online()?'':h>(d.max||4)?`${d.max||4}人�
 const mem=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage['bg_'+k]||'null');localStorage['bg_'+k]=JSON.stringify(v)}catch(e){return null}};
 function go(d,opts){const p=NET.roster.filter(p=>p.on),h=p.length,l=cpus(d,h);if(!l.length||d.noCpu&&h<d.min){NET.send({t:'home'});return}const cpu=l.includes(opts.cpu)?opts.cpu:total(d,h)-h;NET.send({t:'start',id:d.id,opts:{...opts,cpu,n:h+cpu},seats:[...p.map(p=>({uid:p.uid,name:p.name})),...Array(cpu).fill(null)]})}
 /* 遊ぶ前の画面：設定と遊び方 */
-function pre(d){document.querySelectorAll('.veil').forEach(e=>e.remove());sfx('select');const h=heads(),net=online(),o={},was=mem('o_'+d.id)||{},cl=cpus(d,h);
-const os=[...(d.noCpu||cl.length<2?[]:[{key:'cpu',label:net?`CPUの人数（ともだち${h}人と一緒に）`:'CPUの人数',choices:cl.map(c=>[c,c?c+'人':'なし']),def:total(d,h)-h}]),...(d.noCpu||cl.length==1&&!cl[0]?[]:[{key:'lv',label:'CPUの強さ',choices:LV,def:2}]),...(d.options||[]).filter(x=>!x.when||x.when==(net?'online':'offline'))];
-os.forEach(x=>{const v=was[x.key];o[x.key]=x.choices.some(z=>z[0]===v)?v:x.def??x.choices[0][0]});
-const v=el(`<div class="veil"><div class="sheet"><div style="width:84px;margin:0 auto 4px">${HOME.mark(d.id)}</div><h3>${d.name}</h3>${os.map(x=>`<div class="opt" data-o="${x.key}"><span>${x.label}</span><div class="seg" data-k="${x.key}">${x.choices.map(([val,t],i)=>`<button data-i="${i}" class="${val===o[x.key]?'on':''}">${t}</button>`).join('')}</div></div>`).join('')}<ul>${d.rules.map(r=>`<li>${r}</li>`).join('')}</ul><div class="row"><button class="btn sub" data-x>もどる</button><button class="btn" data-a>はじめる</button></div></div></div>`);
+function pre(d){document.querySelectorAll('.veil').forEach(e=>e.remove());sfx('select');const net=online(),was=mem('o_'+d.id)||{},ll=!net&&d.local?Array.from({length:d.max},(_,i)=>i+1).filter(x=>cpus(d,x).length):[],o={loc:ll.includes(was.loc)?was.loc:1};let h=0,cl=[];
+const list=()=>{h=net?heads():o.loc;cl=cpus(d,h);return[...(ll.length>1?[{key:'loc',label:'この画面で遊ぶ人数',choices:ll.map(c=>[c,c+'人'])}]:[]),...(d.noCpu||cl.length<2?[]:[{key:'cpu',label:net?`CPUの人数（ともだち${h}人と一緒に）`:'CPUの人数',choices:cl.map(c=>[c,c?c+'人':'なし']),def:total(d,h)-h}]),...(d.noCpu||cl.length==1&&!cl[0]?[]:[{key:'lv',label:'CPUの強さ',choices:LV,def:2}]),...(d.options||[]).filter(x=>!x.when||x.when==(net?'online':'offline'))]};let os=list();
+const fix=w=>os.forEach(x=>{const v=w[x.key];o[x.key]=x.choices.some(z=>z[0]===v)?v:x.def??x.choices[0][0]});fix({...was,loc:o.loc});
+const rows=()=>os.map(x=>`<div class="opt" data-o="${x.key}"><span>${x.label}</span><div class="seg" data-k="${x.key}">${x.choices.map(([val,t],i)=>`<button data-i="${i}" class="${val===o[x.key]?'on':''}">${t}</button>`).join('')}</div></div>`).join('');
+const v=el(`<div class="veil"><div class="sheet"><div style="width:84px;margin:0 auto 4px">${HOME.mark(d.id)}</div><h3>${d.name}</h3><div data-os>${rows()}</div><ul>${d.rules.map(r=>`<li>${r}</li>`).join('')}</ul><div class="row"><button class="btn sub" data-x>もどる</button><button class="btn" data-a>はじめる</button></div></div></div>`);
 const lvs=()=>{const e=v.querySelector('[data-o=lv]');if(e)e.style.display=o.cpu===0||o.vs=='two'?'none':''};lvs();
-v.querySelectorAll('.seg').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z==b));const x=os.find(z=>z.key==s.dataset.k);o[x.key]=x.choices[b.dataset.i][0];sfx('select');lvs()});
-v.querySelector('[data-x]').onclick=()=>v.remove();v.querySelector('[data-a]').onclick=()=>{sfx('play');v.remove();mem('o_'+d.id,o);if(online())go(d,o);else open(d,{...o,n:d.noCpu?1:1+(o.cpu??cl[0]??0)})};document.body.append(v)}
+v.querySelector('[data-os]').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const s=b.closest('.seg');s.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z==b));const x=os.find(z=>z.key==s.dataset.k);o[x.key]=x.choices[b.dataset.i][0];sfx('select');
+ if(x.key=='loc'){const c=o.cpu;delete o.cpu;os=list();fix({...o,cpu:c});v.querySelectorAll('.opt:not([data-o=loc])').forEach(z=>z.remove());const t=el(`<div>${rows()}</div>`);t.firstElementChild.remove();v.querySelector('[data-os]').append(...t.children)}lvs()};
+v.querySelector('[data-x]').onclick=()=>v.remove();v.querySelector('[data-a]').onclick=()=>{sfx('play');v.remove();mem('o_'+d.id,o);if(online())go(d,o);else open(d,{...o,n:d.noCpu?1:h+(o.cpu??cl[0]??0)})};document.body.append(v)}
 /* ---- 部屋 ---- */
 const PUB='https://wakiojapan117.github.io/uni-game/boardgame/',canNet=()=>!!(N$()&&(window.SEA_FAKE||window.Peer&&window.RTCPeerConnection&&!/claude/.test(location.hostname)));
 const sheet=h=>{const v=el(`<div class="veil"><div class="sheet">${h}</div></div>`);document.body.append(v);return v};

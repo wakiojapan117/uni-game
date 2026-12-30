@@ -59,12 +59,12 @@ function think(B,p,left,n,lv,rand){const N=B.N,opp=new Set();for(let q=0;q<4;q++
     for(const [e,f] of DX){const yy=y+e,xx=x+f,i=yy*N+xx;if(B.at(yy,xx)!=-1||own.has(i)||nw.has(i))continue;if(D4.some(([s,t])=>B.at(yy+s,xx+t)==p||own.has((yy+s)*N+xx+t)))continue;nw.add(i);v+=.9}}v-=near*early*1.3}
   if(v>bv){bv=v;best={k,o,r,c}}return cnt%256==0&&performance.now()-t0>120});return best}
 
-SEA.add({id:'burokkus',name:'ブーロックス',kind:'board',icon:'coral',color:'var(--coral)',people:'1〜4人',min:2,max:4,total:2,ok:n=>n!=3,
+SEA.add({id:'burokkus',name:'ブーロックス',kind:'board',icon:'coral',color:'var(--coral)',people:'1〜4人',min:2,max:4,total:2,ok:n=>n!=3,local:true,
 rules:['自分のブロックを1つずつ盤に置いて広げる。最初の1つは、盤の角のマス（丸い印）に重ねる。自分の角は左下。','2つ目からは、自分のブロックと角どうしでつなぐ。辺がくっつく所には置けない。','ほかの色とは、くっついても平気。','下から選び、盤の上で引っぱって動かす。軽く押すと回る。最後に「置く」。','置けなくなった人は休み。残ったマスが少ない人の勝ち。','全部置けたら+15点。最後が1マスのブロックなら、さらに+5点。','2人の時は、1人が2色を受け持つ。向かい合う2つの角から始めて2色を交互に置き、最後に2色分を合わせて数える。','3人で集まった時は、CPUが1人入って4人になる。'],
 async start(ctx){
  const {el}=ctx,n=ctx.n,me=ctx.me,N=20;
  // 色は必ず4色。2人の時は1人が2色（席0＝色0と2、席1＝色1と3。どちらも向かい合う角）を受け持つ
- const CN=['オレンジ','青緑','紫','紺'],two=n==2,own=q=>q%n==me;let my=me;// my＝いま手元に出している自分の色
+ const CN=['オレンジ','青緑','紫','紺'],two=n==2,own=q=>ctx.mine(q%n);let my=me;// my＝いま手元に出している自分の色
  // 盤は自分の開始点が左下に来るよう、端末ごとに回して持つ。やりとりは回す前の番号（行×N+列）で行う
  const rt=me,toMy=(r,c)=>{for(let i=0;i<rt;i++)[r,c]=[N-1-c,r];return[r,c]},toAll=(r,c)=>{for(let i=0;i<rt;i++)[r,c]=[c,N-1-r];return r*N+c};
  const B=Board(N,[[19,0],[0,0],[0,19],[19,19]].map(([r,c])=>toMy(r,c)));
@@ -129,7 +129,7 @@ function layout(){const pd=(bd.offsetWidth-cv.offsetWidth)||18,s=Math.floor(Math
  // 近くに置ける場所があれば吸い付く
  const settle=(r,c,lim)=>{[sel.r,sel.c]=near(sel.cells,r,c,lim)||clamp(sel.cells,r,c)};
  const WHY={out:'盤からはみ出している',hit:'ほかのブロックと重なっている',side:two?'同じ色のブロックと辺がくっついている':'自分のブロックと辺がくっついている',far:()=>B.used[my]?(two?'同じ色のブロックの角につなげて':'自分のブロックの角につなげて'):'盤の角の丸い印に重ねて'};
- function info(){pn.classList.toggle('s',!!sel);bX.disabled=!sel;const w=why();bP.disabled=!mine()||!!w;bR.disabled=bF.disabled=!sel;if(!mine())return;const t=WHY[w];if(!sel)say(two?`あなたの番（${CN[my]}）`:'あなたの番',B.used[my]?'下のブロックを盤へ引っぱる':'最初は、盤の角の丸い印に重ねて置く');else if(w)say('ここは置けない',typeof t=='function'?t():t,1);else say('ここに置ける！',B.used[my]?'角がつながっています':'盤の角に重なっています')}
+ function info(){pn.classList.toggle('s',!!sel);bX.disabled=!sel;const w=why();bP.disabled=!mine()||!!w;bR.disabled=bF.disabled=!sel;if(!mine())return;const t=WHY[w];if(!sel)say(ctx.local?`${P[my].nm}の番`:two?`あなたの番（${CN[my]}）`:'あなたの番',B.used[my]?'下のブロックを盤へ引っぱる':'最初は、盤の角の丸い印に重ねて置く');else if(w)say('ここは置けない',typeof t=='function'?t():t,1);else say('ここに置ける！',B.used[my]?'角がつながっています':'盤の角に重なっています')}
  // 手元：残りを全部、1枚の絵に並べる。押す所だけ上に重ねる
  const tc=mk(1,1),tg=tc.getContext('2d');let cells=[];tray.append(tc);
  function trayAll(){if(ctx.auto)return;const p=P[my],L=p.left,W=tray.clientWidth,H=tray.clientHeight;if(!W)return;tray.querySelectorAll('button,p').forEach(b=>b.remove());
@@ -178,7 +178,7 @@ function layout(){const pd=(bd.offsetWidth-cv.offsetWidth)||18,s=Math.floor(Math
  ctx.debug={B,P,N,n,KINDS};// 検査用
  head();trayAll();info();layout();if(!ctx.auto)ctx.later(layout,60);
  // 次に自分が使う色を手元に出す（2人の時だけ切り替わる）
- const swap=t=>{if(!two)return;let q=-1;for(let i=0;i<4&&q<0;i++){const k=(t+i)%4;if(own(k)&&!P[k].out)q=k}if(q<0||q==my)return;my=q;sel=null;drag=null;pull=null;ver++;can=new Set(P[my].left.filter(k=>B.moves(my,[k],()=>true)));corners=B.corners(my);trayAll();info();paint()};
+ const swap=t=>{if(!two&&!ctx.local)return;let q=-1;for(let i=0;i<4&&q<0;i++){const k=(t+i)%4;if(own(k)&&!P[k].out)q=k}if(q<0||q==my)return;my=q;sel=null;drag=null;pull=null;ver++;can=new Set(P[my].left.filter(k=>B.moves(my,[k],()=>true)));corners=B.corners(my);trayAll();info();paint()};
  turn=ctx.rnd(n);swap(turn);say(`${P[turn].name}から`,'角と角をつないで広げる');await ctx.wait(1200);
  for(let guard=0;guard<400;guard++){if(ctx.dead)return;if(P.every(p=>p.out))break;const p=P[turn];
   if(p.out){turn=(turn+1)%4;continue}

@@ -57,6 +57,7 @@ const CSS=`.haipa-top{flex:none;display:grid;gap:7px;padding-top:4px}
 .haipa-c,.haipa-r{flex:none;display:flex;gap:7px;height:56px;margin:0}.haipa-r{margin-top:8px}.haipa-c button.k{flex:1;border-radius:18px;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;transition:background .15s,box-shadow .15s}.haipa-c button.k img{width:62px;margin:-8px}.haipa-c button.k.on{box-shadow:inset 0 0 0 3px #2f3640,var(--sh)}.haipa-c button.k:active{background:#dbe4ec}
 .haipa-c .btn{flex:1.35;min-height:0;padding:4px;font-size:13px;line-height:1.3;font-weight:800;border-radius:18px;word-break:keep-all}.haipa-c .btn:only-child{font-size:16px}.haipa-r .btn{flex:1;min-height:0;padding:4px;font-size:16px;font-weight:800;border-radius:18px;word-break:keep-all;line-height:1.25}.haipa-r .st{flex:0 0 54px;font-size:24px}.haipa-r output{flex:0 0 58px;display:grid;place-items:center;font-size:21px;font-weight:800}
 @media(max-height:700px){.haipa-msg{height:54px}.haipa-s b{font-size:23px}.haipa-s.l b{font-size:19px}.haipa-s span{font-size:12.5px}.haipa-o{width:50px;height:50px}.haipa-o span{width:40px;height:40px;font-size:17px}.haipa-c,.haipa-r{height:48px}.haipa-c button.k img{width:54px}.haipa-r{margin-top:6px}.haipa-p{height:44px}.haipa-top.many{gap:5px}.haipa-top.many .haipa-p{height:38px}}
+.haipa-c .haipa-me{flex:1;min-width:0;background:var(--c)!important;color:#fff!important;font-size:17px;display:flex;align-items:center;justify-content:center;gap:5px}.haipa-me svg{width:24px;flex:none}.haipa-c:has(.haipa-me:nth-child(5)) .haipa-me svg{display:none}.haipa-me:disabled{opacity:.35}
 .haipa-t{stroke-linecap:round;opacity:.36;fill:none}`;
 
 /* CPUの気づき方（1よわい 2ふつう 3つよい）：[最初に思いつく秒, 1手ごとに足す秒, ばらつき, 最短より何手多いか, 数えまちがい, あとで縮める率, 縮めた時の余り] */
@@ -64,7 +65,7 @@ const MIND=[0,[26,8,34,r=>1+r(3),.2,.25,r=>r(3)],[16,5,24,r=>r(3),.12,.4,r=>r(2)
 /* 勝ちに必要なチップ：2人8・3人6・4人5。5人からは、17枚が全部なくなるまで（本家の説明書どおり） */
 const NEED=n=>n==2?8:n==3?6:n==4?5:99;
 
-SEA.add({id:'haipa',name:'ハーイパーロボット',kind:'board',icon:'fish',color:'var(--teal)',people:'1〜8人',min:1,max:8,total:1,
+SEA.add({id:'haipa',name:'ハーイパーロボット',kind:'board',icon:'fish',color:'var(--teal)',people:'1〜8人',min:1,max:8,total:1,local:true,
 rules:['魚は動きだすと、壁・岩・ほかの魚に当たるまで止まれない。','盤の真ん中が今回のお題。色が動かす魚、絵柄が行き先（例：オレンジの星なら、サカナをオレンジの星へ）。その印にぴったり止める。通りすぎはだめ。うず潮は、どの魚でもよい。','ほかの魚を先に動かして、壁の代わりに使ってもよい（その分も手数に入る）。魚は元の場所に戻らず、次の問題はそのまま続く。','ひとりで：最短と同じ手数なら5点。1手多いごとに1点減る。全5問。','勝負：何手でできるか宣言する。あとから減らせるが、増やせない。最初の宣言から60秒で締切。もう言わない人は「締切でいい」。押した人には「締切OK」の札（4人からは緑の✓）が付き、全員が押せばすぐ締切。','少ない人から（同じ数なら先に言った人から）動かす。言った手数までに着けばチップ1枚。使い切ったら失敗で、次の人へ。だれもできなければ、魚を戻して別の印へ。','先に集めた人の勝ち。2人なら8枚、3人は6枚、4人は5枚。5人からは、17枚が全部なくなった時に多い人の勝ち。','始める前の設定で「AIの最短手」を見せる方にすると、宣言した人の挑戦が全部終わったあとに、最短の動かし方が流れる。次の問題は、最短手で動いたあとの場所から始まる。だれかが最短で成功した時は流れない。'],
 options:[{key:'len',label:'終わり方（2人からの勝負）',choices:[[0,'チップを集める'],[5,'全5問']],def:0},{key:'ans',label:'AIの最短手',choices:[[0,'出さない'],[1,'あとで見せる']],def:0}],
 make:{makeSea,explore,answers,chipsOf}, // 検算用
@@ -178,27 +179,27 @@ async start(ctx){
     else{plan.push({i,t,n:d,mv:route(d)});if(d>opt&&ctx.random()<re){const e=opt+rest(r3);if(e<d)plan.push({i,t:t+8+ctx.random()*20,n:e,mv:route(e)})}}});
    plan.sort((a,b)=>a.t-b.t||a.i-b.i);
    let T=0,dead=null,open=true,num=6,seq=0,ended=false,sent=false,l=performance.now(),w0=Date.now();const t00=w0,mine=()=>bids.find(z=>z.i==me);
-   const panel=()=>{if(ctx.auto||!open)return;const m=mine();if(m&&num>=m.n)num=Math.max(1,m.n-1);setBtns([{t:'−',sub:true,c:'st',a:'減らす',dis:num<=1,f:()=>{num--;ctx.sfx('select');panel()}},{out:num+'手'},{t:'＋',sub:true,c:'st',a:'増やす',dis:num>=(m?m.n-1:20),f:()=>{num++;ctx.sfx('select');panel()}},{t:num+(m?'手に下げる':'手でできる！'),dis:sent||m&&num>=m.n,f:()=>{sent=true;ctx.post({q,s:me,n:num});panel()}}])};
-   const closer=()=>{const v=voted.has(me);chipRow({t:v?`ほかの人待ち（${voted.size}／${ctx.humans}人）`:ctx.humans>1?'締切で<wbr>いい':'待たずに<wbr>締切',f:()=>{if(open&&!voted.has(me))ctx.post({q,s:me,ok:1})}});if(v)chips.lastChild.disabled=true};
+   const panel=()=>{if(ctx.auto||!open)return;if(ctx.local)return setBtns([{t:'−',sub:true,c:'st',a:'減らす',dis:num<=1,f:()=>{num--;ctx.sfx('select');panel();closer()}},{out:num+'手'},{t:'＋',sub:true,c:'st',a:'増やす',dis:num>=20,f:()=>{num++;ctx.sfx('select');panel();closer()}},{t:'締め切る',sub:true,f:()=>{if(open)P.forEach(p=>{if(ctx.mine(p.i)&&!voted.has(p.i))ctx.post({q,s:p.i,ok:1})})}}]);const m=mine();if(m&&num>=m.n)num=Math.max(1,m.n-1);setBtns([{t:'−',sub:true,c:'st',a:'減らす',dis:num<=1,f:()=>{num--;ctx.sfx('select');panel()}},{out:num+'手'},{t:'＋',sub:true,c:'st',a:'増やす',dis:num>=(m?m.n-1:20),f:()=>{num++;ctx.sfx('select');panel()}},{t:num+(m?'手に下げる':'手でできる！'),dis:sent||m&&num>=m.n,f:()=>{sent=true;ctx.post({q,s:me,n:num});panel()}}])};
+   const closer=()=>{if(ctx.local){chips.innerHTML='';P.forEach(p=>{if(!ctx.mine(p.i))return;const b=bids.find(z=>z.i==p.i),e=el(`<button class="btn haipa-me" style="--c:${p.color}" ${b&&b.n<=num?'disabled':''}>${SEA.icon(p.icon,'#fff')}${p.name}</button>`);e.onclick=()=>{if(open)ctx.post({q,s:p.i,n:num})};chips.append(e)});return}const v=voted.has(me);chipRow({t:v?`ほかの人待ち（${voted.size}／${ctx.humans}人）`:ctx.humans>1?'締切で<wbr>いい':'待たずに<wbr>締切',f:()=>{if(open&&!voted.has(me))ctx.post({q,s:me,ok:1})}});if(v)chips.lastChild.disabled=true};
    // 親の仕事：CPUの宣言と締切を、時間が来たら出す。人が全員「締切でいい」なら、残りのCPUの分をまとめて出して締める
    const boss=()=>{if(ctx.ff||ended)return;
-    if(ctx.auto){const top=plan[0].t+60;for(const b of plan)if(!b.done&&b.t<=top&&(b.i==me||ctx.isCpu(b.i)&&ctx.leader)){b.done=true;ctx.post({q,s:b.i,n:b.n})}
+    if(ctx.auto){const top=plan[0].t+60;for(const b of plan)if(!b.done&&b.t<=top&&(ctx.mine(b.i)||ctx.isCpu(b.i)&&ctx.leader)){b.done=true;ctx.post({q,s:b.i,n:b.n})}
      if(ctx.leader&&(!plan.some(b=>b.t<=top&&!bids.some(z=>z.i==b.i))||Date.now()-t00>2500)){ended=true;ctx.post({q,end:1})}return}
     if(!ctx.leader)return;const rush=P.every((p,i)=>ctx.isCpu(i)||voted.has(i)),ps=plan.filter(b=>ctx.isCpu(b.i)),lim=dead??(rush&&ps.length?ps[0].t+60:Infinity);
     for(const b of ps)if(!b.done&&b.t<=lim&&(rush||b.t<=T)){b.done=true;const o=bids.find(z=>z.i==b.i);if(!o||o.n>b.n)ctx.post({q,s:b.i,n:b.n})}
     if(rush||dead!=null&&T>=dead){ended=true;ctx.post({q,end:1})}};
    const tick=()=>{if(!open)return;const n=performance.now(),d=Date.now();if(ctx.net)T+=Math.max(0,d-w0)/1000;else if(!document.querySelector('.veil'))T+=Math.min(n-l,500)/1000;l=n;w0=d;
     if(dead!=null){clock=`残り${Math.max(0,Math.ceil(dead-T))}秒`;tag()}boss();ctx.later(tick,150)};
-   closer();panel();cmax=60;say('何手でいける？',`${task}止めよう`);tick();
+   closer();panel();cmax=60;say('何手でいける？',ctx.local?'わかった人は、手数を合わせて自分の名前を押す':`${task}止めよう`);tick();
    for(;;){const v=await ctx.nextPost();if(ctx.dead)return;if(!v||v.q!==q)continue;// 前の問題の遅れて届いた分は捨てる
     if(v.end)break;const p=P[v.s];if(!p)continue;
     if(v.ok){if(voted.has(v.s))continue;voted.add(v.s);if(voted.has(me))closer();fresh=v.s;head();fresh=-1;ctx.sfx('select');continue}
-    if(v.s==me)sent=false;const old=bids.find(z=>z.i==v.s);if(!Number.isInteger(v.n)||v.n<1||v.n>20||old&&old.n<=v.n){if(v.s==me)panel();continue}
+    if(v.s==me)sent=false;const old=bids.find(z=>z.i==v.s);if(!Number.isInteger(v.n)||v.n<1||v.n>20||old&&old.n<=v.n){if(v.s==me||ctx.local)panel();continue}
     bids=bids.filter(z=>z!=old);bids.push({i:v.s,n:v.n,t:seq++});
     if(dead==null){const s=memo();dead=T+(s?Math.max(0,60-(Date.now()-s)/1000):60);if(!s&&!ctx.ff)memo(Date.now());clock=`残り${Math.ceil(dead-T)}秒`}
-    head();if(v.s==me)panel();ctx.sfx('turn');say(`「${v.n}手！」`,`${p.name}が宣言。もっと少なくできる？`)}
+    head();if(v.s==me||ctx.local)panel();if(ctx.local)closer();ctx.sfx('turn');say(`「${v.n}手！」`,`${p.name}が宣言。もっと少なくできる？`)}
    open=false;ctx.sfx('bell');voted=new Set;mode='wait';hints();setBtns([]);chipRow();clock='';head();let won=null;if(!bids.length)say('宣言なし','だれも言いませんでした');
-   for(const b of bids.slice().sort((x,y)=>x.n-y.n||x.t-y.t)){const p=P[b.i],mineNow=b.i==me&&!ctx.auto;clear();runner=p;cmax=45;setPos(start);head();say(`${p.name}の挑戦`,`${b.n}手までに、${task}`);await ctx.toast(p.me?`あなたの番<br>${b.n}手でゴールへ`:`${p.name}：${b.n}手`,1100);if(ctx.dead)return;
+   for(const b of bids.slice().sort((x,y)=>x.n-y.n||x.t-y.t)){const p=P[b.i],mineNow=ctx.mine(b.i)&&!ctx.auto;clear();runner=p;cmax=45;setPos(start);head();say(`${p.name}の挑戦`,`${b.n}手までに、${task}`);await ctx.toast(p.me?`あなたの番<br>${b.n}手でゴールへ`:`${p.name}：${b.n}手`,1100);if(ctx.dead)return;
     let ok=null,back=true,run=true,late=false,rang=false,r=45,l=performance.now(),w=Date.now();const e=plan.find(z=>z.i==b.i&&z.n==b.n),route=e?e.mv:b.n>=opt?best:best.slice(0,b.n);queued=null;
     const line=()=>say(`あと${b.n-hist.length}手！`,mineNow?'矢印か、止まる場所を押して動かす':`${p.name}が動かしています`);
     const tk=()=>{if(!run)return;const n=performance.now(),d=Date.now();if(ctx.net)r-=Math.max(0,d-w)/1000;else if(!document.querySelector('.veil'))r-=Math.min(n-l,500)/1000;l=n;w=d;clock=`残り${Math.max(0,Math.ceil(r))}秒`;tag();if(r<=0&&!rang){rang=true;ctx.sfx('bell')}

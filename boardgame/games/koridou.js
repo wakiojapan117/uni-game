@@ -69,15 +69,17 @@ const wallSVG=(o,r,c,col,dk,cls='')=>{const x=c*P+5-5,y=r*P,L=22.6,W=3,[a,b,w,h]
 
 SEA.add({id:'koridou',name:'コーリドー',kind:'board',icon:'ray',color:'var(--coral)',people:'1〜4人',min:2,max:4,total:2,ok:n=>n==2||n==4,
 rules:['自分の駒を、反対がわの端の列まで先に運んだ人の勝ち。','自分の番には「駒を1マス進める」か「壁を1枚置く」のどちらか1つ。','駒は縦か横に進む。壁は越えられない。','壁は2マス分の長さ。一度置いたら動かせない。2人なら10枚ずつ、4人なら5枚ずつ。','だれかのゴールへの道を、完全にふさぐ置き方はできない。','ほかの駒ととなり合ったら、飛び越して向こうへ進める。その後ろに壁などがあれば、左右へ進む。','2人か4人で遊ぶ（3人の時はCPUが1人入る）。'],
-options:[],
+options:[],local:true,
 _t:{set AH(v){[AH,KA,KW]=v},init,steps,okWall,make,undo,dist,legal,won,think,route,walls},
 async start(ctx){
- const {el,root:R,sfx}=ctx,n=ctx.n,me=ctx.me,U=ctx.u,ps=ctx.players(),g=init(n,ctx.rnd(n)),k=g.side[me],show=()=>!ctx.auto&&!ctx.ff,seen=ps.map((_,i)=>({[g.pos[i]]:1}));
+ const {el,root:R,sfx}=ctx,n=ctx.n,U=ctx.u,ps=ctx.players(),g=init(n,ctx.rnd(n)),me0=ctx.me,k=g.side[me0],show=()=>!ctx.auto&&!ctx.ff,seen=ps.map((_,i)=>({[g.pos[i]]:1}));
+ let me=me0;// 1台を囲む時は、番の人に替わる
+ const near=q=>ps.find(p=>ctx.mine(p.i)&&GOAL[g.side[p.i]][q]);// その列をゴールにする、この画面の人
  R.append(el(`<style id="css-koridou">${CSS}</style>`));
  const ord=ps.map((_,i)=>ps[(me+i)%n]),top=el(`<div class="koridou-top lite" style="grid-template-columns:repeat(${n},minmax(0,1fr))"></div>`),msg=el('<div class="koridou-m" aria-live="polite"><b></b><span></span></div>'),wrap=el('<div class="koridou-w"></div>'),bt=el('<div class="koridou-b no"><button class="btn sub">向きを変える</button><button class="btn">ここに置く</button></div>');
  let H=`<svg class="koridou-bd" viewBox="-4.5 -4.5 119.8 121.3"><rect x="-4" y="-1.4" width="118.8" height="118" rx="7" fill="#b9c8d6"/><rect x="-4" y="-4" width="118.8" height="118.6" rx="7" fill="#fff"/>`;
  // マス。自分のゴールの列は、自分の色をうすく敷く
- for(let r=0;r<9;r++)for(let c=0;c<9;c++){const [a,b]=rot(r,c,(4-k)%4,8);H+=`<rect x="${c*P}" y="${r*P}" width="10" height="10" rx="2" fill="${GOAL[k][a*9+b]?C[me]+'40':'#e6eef5'}"/>`}
+ for(let r=0;r<9;r++)for(let c=0;c<9;c++){const [a,b]=rot(r,c,(4-k)%4,8);H+=`<rect x="${c*P}" y="${r*P}" width="10" height="10" rx="2" fill="${(w=>w?C[w.i]+'40':'#e6eef5')(near(a*9+b))}"/>`}
  H+='<g data-go></g><g data-w></g><g data-p></g><g data-h></g></svg>';wrap.innerHTML=H;R.append(top,msg,wrap,bt);
  const svg=wrap.firstChild,gGo=svg.querySelector('[data-go]'),gW=svg.querySelector('[data-w]'),gP=svg.querySelector('[data-p]'),gH=svg.querySelector('[data-h]');
  const vq=q=>rot(q/9|0,q%9,k,8),tr=q=>{const [r,c]=vq(q);return`translate(${X(c)}px,${X(r)}px)`};
@@ -88,7 +90,7 @@ async start(ctx){
  const wv=(o,i,z)=>{const [r,c]=rot(i>>3,i&7,z,7);return[z%2?1-o:o,r,c]};
  /* ---- 自分の番 ---- gh：置こうとしている壁（見た目の向き・行・列） */
  let act=null,go=[],gh=null,dn=null;const real=()=>{const [o,r,c]=wv(gh.o,gh.r*8+gh.c,(4-k)%4);return[o,r*8+c]};
- const rest=()=>say('あなたの番',g.left[me]?'光るマスへ進むか、みぞを押して壁を置く':'光るマスへ進む（壁はもうない）');
+ const rest=()=>say(ctx.local?`${ps[me].name}の番`:'あなたの番',g.left[me]?'光るマスへ進むか、みぞを押して壁を置く':'光るマスへ進む（壁はもうない）');
  const ghost=()=>{bt.classList.toggle('no',!gh);if(!gh){gH.innerHTML='';return}const e=okWall(g,...real());gh.bad=e;gH.innerHTML=`<g opacity="${e?.75:.85}">${wallSVG(gh.o,gh.r,gh.c,e?'#d8524f':C[me],e?'#a63734':DK[me])}</g>`;bt.children[1].disabled=!!e;
   say(e==1?'ここには置けない':e==2?'道がなくなる':'壁を置く？',e==1?'ほかの壁と重なる':e==2?'ゴールへの道を、ふさぎきることはできない':'なぞると動く。よければ「ここに置く」')};
  const done=v=>{const a=act;act=null;dn=null;gh=null;go=[];gGo.innerHTML='';ghost();a(v)};
@@ -105,7 +107,7 @@ async start(ctx){
  bt.children[1].onclick=()=>{if(!gh||!act||gh.bad)return;const [o,i]=real();done(100+o*64+i)};
  ctx.debug={g,get act(){return act},P,wv,k};
  let win=-1,cnt=0;head(g.t);say('コーリドー','');await ctx.toast(`${ps[g.t].me?'あなた':ps[g.t].name}から始めます`,1300);if(ctx.dead)return;
- for(;;){const i=g.t,p=ps[i];head(i);if(i!=me)say(`${p.name}の番`,p.cpu?'考え中…':'選んでいます');
+ for(;;){const i=g.t,p=ps[i];head(i);if(ctx.mine(i))me=i;else say(`${p.name}の番`,p.cpu?'考え中…':'選んでいます');
   let v=await ctx.decide(i,ui,async()=>{const t=ctx.auto?0:Date.now(),m=await think(g,ctx.lvOf(i),U,seen[i],ctx.auto?45:800,ctx.auto?null:()=>ctx.wait(0));if(!ctx.auto)await ctx.wait(Math.max(0,750-(Date.now()-t)));return m});
   if(ctx.dead)return;act=null;gh=null;dn=null;gGo.innerHTML='';ghost();if(!legal(g,v))v=fall(g);
   make(g,v);cnt++;if(SEA.check)SEA.check(g,v,i);
@@ -114,6 +116,6 @@ async start(ctx){
   else say(`${p.name}は動けない`,'1回休み');
   head(-1);if(won(g,i)){win=i;break}if(cnt>=600)break;// 進まない時の止め（ふつうは来ない）
   await ctx.wait(v>=0?380:900);if(ctx.dead)return}
- const d=ps.map((_,i)=>i==win?0:dist(g,i)),s=ps.slice().sort((a,b)=>d[a.i]-d[b.i]||a.i-b.i);say(win<0?'引き分け':ps[win].me?'ゴール！':`${ps[win].name}がゴール`,'');if(win==me)sfx('good');await ctx.wait(1300);if(ctx.dead)return;
- ctx.result({title:win<0?'引き分け':win==me?'あなたの勝ち':`${ps[win].name}の勝ち`,rows:s.map(p=>({seat:p.i,name:p.name,score:p.i==win?'ゴール':`あと${d[p.i]}歩`,me:p.me,rank:win<0?1:p.i==win?1:2}))})}});
+ const d=ps.map((_,i)=>i==win?0:dist(g,i)),s=ps.slice().sort((a,b)=>d[a.i]-d[b.i]||a.i-b.i);say(win<0?'引き分け':ps[win].me?'ゴール！':`${ps[win].name}がゴール`,'');if(ctx.mine(win))sfx('good');await ctx.wait(1300);if(ctx.dead)return;
+ ctx.result({title:win<0?'引き分け':ps[win].me?'あなたの勝ち':`${ps[win].name}の勝ち`,rows:s.map(p=>({seat:p.i,name:p.name,score:p.i==win?'ゴール':`あと${d[p.i]}歩`,me:p.me,rank:win<0?1:p.i==win?1:2}))})}});
 })();
