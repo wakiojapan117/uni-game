@@ -184,3 +184,5 @@ i.ci,.kd i.ci,.ul i.ci,.hc i.ci{flex:none;background:none!important;box-shadow:n
 /* 札が画面より高いときは、札の中でめくれる */
 #dock .tk,#dock .pn{max-height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain}
 .tk .im img,.bn.pic .im img,.oj{-webkit-mask-image:linear-gradient(90deg,#000 91%,#0000);mask-image:linear-gradient(90deg,#000 91%,#0000)}
+
+.jp{display:block;font-size:14px;color:var(--teal);margin:2px 0 1px;font-weight:500}.jp b{display:inline!important;font-size:18px!important;font-weight:500;color:inherit}.jp i{font-style:normal;font-size:12px;color:var(--sub);margin-left:9px}
