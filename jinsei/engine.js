@@ -7,7 +7,7 @@ const K={start:120,seat:30,over:14,overRank:2,taxi:150,bet:40,pension:40,goal:[5
 const ST5=[['A',8,9],['B2',3,33],['B1',5,48],['B1',16,69],['C1',6,48],['C2',9,354],['D',2,288],['D',13,255],['D',24,253],['E1',9,237],['E1',20,295],['E2',8,310],['F',2,339]];
 const ST=[['A',8],['D',2],['D',24],['F',2]],EM=['喜','怒','哀','楽'];
 class Game{
-constructor(o){this.o=o;this.K={...K,...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.from4=o.from4||0;this.from5=o.from5||0;this.from6=o.from6||0;this.from7=o.from7||0;this.from8=o.from8||0;this.from9=o.from9||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
+constructor(o){this.o=o;this.K={...K,...(o.K||{})};this.sd=(o.seed||1)>>>0;this.round=0;this.P=o.players.map((x,i)=>({i,name:x.name,cpu:x.cpu,style:x.style||'smart',m:this.K.start+i*this.K.seat,run:0,h:4,rank:0,job:null,house:null,partner:0,kids:0,pet:0,solo:0,s:{喜:0,怒:0,哀:0,楽:0},album:0,cards:[],worst:null,seg:'A',pos:-1,love:0,home:0,goal:0,sleep:0,log:[],n:{over:0,safe:0,used:0,lost:0,exam:0,turns:0,choice:0},x:{}}));this.from=o.from||0;this.from3=o.from3||0;this.from4=o.from4||0;this.from5=o.from5||0;this.from6=o.from6||0;this.from7=o.from7||0;this.from8=o.from8||0;this.from9=o.from9||0;this.from10=o.from10||0;this.goaled=0;this.flag={};this.news=[];this.hist=[]}
 // 2026-12-30に足したルール（離婚・離職・火事・社内便なし）。途中の保存は from の周から効く
 get r2(){return this.round>=this.from}
 get r3(){return this.round>=this.from3}
@@ -16,10 +16,13 @@ get r6(){return this.round>=this.from6}
 get r7(){return this.round>=this.from7}
 get r8(){return this.round>=this.from8}
 get r9(){return this.round>=this.from9}
+get r10(){return this.round>=this.from10}
+// 独身の人には、家族のマスは何も起きない（止まりもしない）
+lone(p,t){return this.r10&&t.k=='family'&&!p.partner}
 // 2回目のマス：一度止まったマス（通っただけの昇進試験も）は、戻ってきても何も起きない。駅・分かれ道・給料日・終点は別あつかい
 seen(p,t,k){if(!this.r8||!t||/^(station|j1|j2|j3|pay|goal)$/.test(t.k||''))return false;return!!((p.once||{})[k]||t.k=='love'&&p.love||t.k=='house'&&p.home||t.k=='family'&&p.famed&&k=='D7')}
 mark(p){(p.once=p.once||{})[p.seg+p.pos]=1}
-halt(p,t){return this.stops(t)&&!this.seen(p,t,p.seg+p.pos)}
+halt(p,t){return this.stops(t)&&!this.lone(p,t)&&!this.seen(p,t,p.seg+p.pos)}
 get r5(){return this.round>=this.from5}
 now(t){return t&&t.old&&!(t.k=='station'?this.r5:this.r2)?t.old:t}
 // これから行ける駅（分かれ道の先は、道ごとに1つ）
@@ -95,7 +98,7 @@ payRange(p){const j=D.JOB[p.job];if(!j)return null;const up=p.h>=4||p.job=='cons
 *walk(p,n){while(n>0){const T=D.SEG[p.seg].tiles;if(p.pos+1>=T.length){const nx=p.go||D.SEG[p.seg].next[0];(p.fr=p.fr||{})[nx]=p.seg;p.seg=nx;p.pos=-1;p.go=null;continue}p.pos++;n--;const t=T[p.pos];yield{q:'step',p:p.i,left:n,last:n==0||!!this.halt(p,t)};if(this.halt(p,t))return;if(t.k=='pay'&&n>0)yield*this.payday(p,1);if(t.k=='exam'&&n>0&&!this.seen(p,t,p.seg+p.pos)){this.mark(p);yield*this.exam(p,t)}}}
 nextSt(p){const o=['A','B2','B1','C1','C2','D','E2','E1','F'],r=s=>({A:0,B1:1,B2:1,C1:1,C2:1,D:2,E1:3,E2:3,F:4})[s];return ST.findIndex(([s,i])=>r(s)>r(p.seg)||(s==p.seg&&i>p.pos))}
 *ride(p,to,why){const f=[p.seg,p.pos];[p.seg,p.pos]=ST[to];p.go=null;yield{q:'train',p:p.i,f,to,why};yield*this.catchUp(p)}
-*catchUp(p){const aft=(s,i)=>['E1','E2','F'].includes(p.seg)||p.seg=='D'&&p.pos>i;if(aft('D',3)&&!p.love)yield*this.love(p,1);if(this.r5&&['E1','E2','F'].includes(p.seg)&&!p.j3)yield*this.change(p,D.SEG.D.tiles[29],1);if(this.r3&&aft('D',7)&&!p.famed)yield*this.family(p,D.SEG.D.tiles[7],1);if(aft('D',11)&&!p.home)yield*this.house(p,1)}
+*catchUp(p){const aft=(s,i)=>['E1','E2','F'].includes(p.seg)||p.seg=='D'&&p.pos>i;if(aft('D',3)&&!p.love)yield*this.love(p,1);if(this.r5&&['E1','E2','F'].includes(p.seg)&&!p.j3)yield*this.change(p,D.SEG.D.tiles[29],1);if(this.r3&&aft('D',7)&&!p.famed&&!this.lone(p,D.SEG.D.tiles[7]))yield*this.family(p,D.SEG.D.tiles[7],1);if(aft('D',11)&&!p.home)yield*this.house(p,1)}
 *sleepy(p){if(p.h>0||p.goal)return;yield*this.hp(p,this.K.wake);if(p.sleep>=2||p.seg=='F'){yield{q:'nap',p:p.i};yield*this.gain(p,{m:-this.K.taxi},'深夜のタクシー代','sleep');yield*this.stamp(p,'哀');return}p.sleep++;this.say(p,'電車で寝過ごす');yield{q:'sleep',p:p.i};yield*this.gain(p,{m:-this.K.taxi},'終電の寝過ごし','sleep');if(this.r5){const L=this.nexts(p),n=L[Math.floor(this.rnd()*L.length)],b=this.prevSt(p),v=yield*this.spin(p,`寝過ごし。奇数なら${this.stT(b)}に戻り、偶数なら${this.stT(n)}へ進む`,{});yield*this.stamp(p,'哀');yield*this.ride5(p,v%2?b:n,'sleep');return}const nx0=this.nextSt(p),v=yield*this.spin(p,nx0<=0?'寝過ごし。着くのは、渋谷駅':'寝過ごし。奇数なら前の駅、偶数なら次の駅',{}),nx=this.nextSt(p);let to=v%2?nx-1:nx;if(to<0)to=0;if(to>3)to=3;yield*this.stamp(p,'哀');yield*this.ride(p,to,'sleep')}
 // ---- 特別マス
 *exam(p,t){const j=this.job(p);if(j.alt)t={...t,t:D.EXAMALT.t,d:D.EXAMALT.by[p.job]||D.EXAMALT.d};yield*this.tshow(p,t);if(j.alt||p.rank>=5){const v=yield*this.spin(p,j.alt?`${j.n}の評判。ルーレット×25万`:'役員会の特別手当。ルーレット×40万',{good:1});yield*this.gain(p,{m:v*(j.alt?25:40)},t.t,'bonus');yield*this.stamp(p,'喜');return}
@@ -122,7 +125,7 @@ nextSt(p){const o=['A','B2','B1','C1','C2','D','E2','E1','F'],r=s=>({A:0,B1:1,B2
  if(v>X){yield{q:'home',p:p.i,ok:1,n:f};return}p.fail=f+1;if(p.fail<3){yield{q:'home',p:p.i,ok:0,n:p.fail};return}p.fail=0;p.partner=0;p.div=1;this.say(p,'離婚した','m');yield{q:'divorce',p:p.i,m:this.r5?this.K.divorce:0};if(this.r5)yield*this.gain(p,{m:-this.K.divorce},'離婚の調停代','divorce');if(this.r5&&p.kids+p.pet>0)yield*this.custody(p);yield*this.hp(p,-1);yield*this.stamp(p,'哀')}
 // 離婚のとき、子どもとペットの親権をまとめて1回で決める
 *custody(p){const w=[p.kids&&`子ども${p.kids}人`,p.pet&&'ペット'].filter(Boolean).join('と'),v=yield*this.spin(p,`${w}の親権。6以上なら、いっしょに暮らせる`,{good:1,need:6}),ok=v>=6;yield{q:'result',p:p.i,ok:ok?1:0,v,t:ok?`${w}は、いっしょに暮らすことになった。`:`${w}は、相手の家で暮らすことになった。${p.kids?`教育費は、これからも給料日ごとに${p.kids*10+(p.kx||0)-(p.px||0)}万払う。`:''}`};if(!ok){this.say(p,`${w}の親権を失った`,'m');p.kx=p.kids?p.kids*10+(p.kx||0)-(p.px||0):0;p.edu=p.kx;p.px=0;p.kids=0;p.pet=0;p.boys=p.girls=p.dogs=p.cats=0;yield{q:'fam',p:p.i}}}
-*quit(p,t){const al=this.shuf(Object.keys(D.JOB).filter(k=>!D.JOB[k].alt&&!this.P.some(x=>x.job==k))).slice(0,2),dn=Math.max(0,p.rank-1),old=this.job(p).n;this.say(p,`${old}を離職`,'m');
+*quit(p,t){const al=this.shuf(Object.keys(D.JOB).filter(k=>!D.JOB[k].alt&&!(this.r10&&D.JOB[k].off)&&!this.P.some(x=>x.job==k))).slice(0,2),dn=Math.max(0,p.rank-1),old=this.job(p).n;this.say(p,`${old}を離職`,'m');
  const a=yield*this.ask(p,{q:'pick',kind:'job',t:t.t,d:t.d,tile:t,opts:[...al.map(k=>({id:k,l:`${D.JOB[k].n}に再就職`,d:`${D.JOB[k].d}。役職は${p.rank?'1つ下がって':''}${D.RANK[dn]}`,v:D.JOB[k].mul*300-(p.rank?this.K.retire+150:0)})),{l:'しばらく休む',d:`元気が満タンになる。次の給料日は、給料なし。そのあと同じ仕事・${D.RANK[p.rank]}で復帰`,v:D.JOB[p.job].mul*300-D.BASE[p.rank]*1.2+(this.hmax(p)-p.h)*65}]});
  if(a<al.length){p.job0=p.job0||p.job;p.job=al[a];p.rank=dn;p.h=Math.min(p.h,this.hmax(p));this.say(p,`${D.JOB[p.job].n}に再就職`);yield{q:'job',p:p.i,id:p.job}}else{p.out=1;yield*this.gain(p,{h:5},t.t,'bonus')}yield*this.stamp(p,t.e)}
 *fire(p,t){yield*this.tshow(p,t);const H=D.HOUSE.find(h=>h.id==p.house);p.house=null;p.burnt=H.l;this.say(p,`${H.l}が火事でなくなった`,'m');yield{q:'fire',p:p.i,l:H.l};const o=this.P.filter(x=>x!=p);for(const x of o){x.m-=30;yield{q:'fx',p:x.i,m:-30,h:0,src:'gift'}}yield*this.gain(p,{m:30*o.length},'火事のお見舞い','bonus');yield*this.stamp(p,t.e)}
@@ -144,7 +147,7 @@ stayPay(p){const[a,b]=this.r6?this.K.k6.stay:[200,40];return a+p.rank*b}
 *land(p){const t0=this.tile(p);let t=t0;if(!t)return;t=this.now(t);const kid=t.kid&&p.kids;if(t.alt&&(t.alt.need=='corp'?this.job(p).alt:!p[t.alt.need]))t={...t,...t.alt};
  const mate=this.P.filter(x=>x!=p&&!x.goal&&x.seg==p.seg&&x.pos==p.pos&&x.pos>=0);
  const sn=this.seen(p,t0,p.seg+p.pos);this.mark(p);
- if(sn)yield{q:'seen',p:p.i,t:t0};else if(t.x=='quit')yield*this.quit(p,t);else if(t.x=='fire')yield*this.fire(p,t);else switch(t.k){case'pay':yield*this.tshow(p,t);yield*this.payday(p,1.5);break;
+ if(sn||this.lone(p,t))yield{q:'seen',p:p.i,t:t0,lone:sn?0:1};else if(t.x=='quit')yield*this.quit(p,t);else if(t.x=='fire')yield*this.fire(p,t);else switch(t.k){case'pay':yield*this.tshow(p,t);yield*this.payday(p,1.5);break;
  case'j1':case'j2':yield*this.route(p,t,D.SEG[p.seg].next);break;
  case'j3':if(!(this.r8&&p.j3))yield*this.change(p,t);yield*this.route(p,t,['E1','E2']);break;
  case'exam':yield*this.exam(p,t);break;case'love':if(!p.love)yield*this.love(p);break;case'house':if(!p.home)yield*this.house(p);break;case'family':yield*this.family(p,t);break;case'last':yield*this.last(p,t);break;
@@ -177,7 +180,7 @@ rate(p){let r=(this.r6?this.K.k6.over:this.K.over)+this.K.overRank*p.rank;if(thi
  case'ai':for(const p of L){if(p.rank<=2){if(!p.goal)yield*g(p,{h:1})}else yield*g(p,{m:-80})}break;case'stock':{const v=this.d10();yield{q:'spin',p:-1,v,why:'今日の株価。5以下で下がり、6以上で上がる'};for(const p of L)if(p.m>0)yield*g(p,{m:Math.round(p.m*(v>5?.12:-.08))});break}
  case'sankan':for(const p of L){if(p.goal)continue;if(p.partner)yield*this.home(p,p.kids?'授業参観に間に合う？ ':'めいっ子の授業参観。夫婦で間に合う？ ');else yield*g(p,{m:40})}break;case'noover':this.flag.noover=1;break;case'busy':this.flag.busy=1;break;case'oshi':{const p=L.slice().sort((a,b)=>a.m-b.m)[0];yield*g(p,{m:180,c:1});break}case'fuji':for(const p of L)yield*this.stamp(p,'楽');break;case'lost':for(const p of L)if(!p.goal)yield*this.draw(p);break;case'claim':for(const p of L){yield*g(p,{m:80});yield*this.stamp(p,'怒')}break}
  for(const p of L)yield*this.sleepy(p)}
-*play(){const pool=this.shuf(Object.keys(D.JOB).filter(k=>!D.JOB[k].alt));
+*play(){const pool=this.shuf(Object.keys(D.JOB).filter(k=>!D.JOB[k].alt&&!(this.r10&&D.JOB[k].off)));
  for(const p of this.P){const o=pool.splice(0,3);const a=yield*this.ask(p,{q:'pick',kind:'job',first:1,t:'内定が3つ届きました',d:'最初の会社を選んでください。',opts:o.map(k=>({id:k,l:D.JOB[k].n,k:D.JOB[k].k,d:D.JOB[k].d,v:this.rnd()*50}))});p.job=o[a];pool.push(...this.shuf(o.filter((_,i)=>i!=a)));p.h=Math.min(p.h,this.hmax(p));yield{q:'job',p:p.i,id:p.job};if(p.job=='ekiin'){p.cards.push('teiki');yield{q:'draw',p:p.i,c:'teiki'}}if(p.job=='henshu'){yield*this.draw(p,1);yield*this.draw(p,1)}}
  while(this.P.some(p=>!p.goal)&&this.round<80){this.round++;this.flag={};yield{q:'round',n:this.round};if(this.from5&&this.round==this.from5)for(const p of this.P)if(['E1','E2','F'].includes(p.seg))p.j3=1;if(this.from3&&this.round==this.from3)for(const p of this.P)if(['E1','E2','F'].includes(p.seg)||p.seg=='D'&&p.pos>=7)p.famed=1;if(this.from&&this.round==this.from){this.news=[];for(const p of this.P)if(p.cards.includes('shanai')){this.drop(p,'shanai');yield*this.draw(p)}}if(this.round%2==0)yield*this.doNews();for(const p of this.P){if(this.P.every(x=>x.goal))break;yield*this.turn(p)}this.hist.push(this.P.map(p=>[Math.round(this.worth(p)),+this.prog(p).toFixed(3),p.m,p.h]))}
  const S=this.settle();yield{q:'end',S};return S}
