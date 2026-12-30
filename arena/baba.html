@@ -488,7 +488,7 @@ const lkDisc=(b,f)=>{const q='lc'+LKN++;return`<svg viewBox="0 0 100 ${f?120:100
 // 相手の手札：残り枚数を扇で見せる。見せるのは5枚まで（6枚以上は数字で分かる）
 const FAN=5,fan=n=>{if(n<1)return'';const k=Math.min(n,FAN);let b='';for(let i=0;i<k;i++)b+=`<g transform="rotate(${((i-(k-1)/2)*8.6).toFixed(1)} 50 190)"><rect x="33" y="70" width="34" height="49" rx="5.5" fill="#fff1df"/><rect x="35.600" y="72.600" width="28.800" height="43.800" rx="3.400" fill="#43306f"/><path d="M50 82L56.800 94.500L50 107L43.200 94.500Z" fill="#8d6fae"/><path d="M50 82L56.800 94.500L50 107Z" fill="#c6a3c6"/></g>`;return`<svg class="fn" viewBox="0 0 100 120" aria-hidden="true">${b}</svg>`};
 // ===== 5人以上：相手を2段に、上・下・上・下と置く。左から右へ、1本の波をなぞって順番が進む =====
-const RK8=['シャチ','ウミガメ','タコ','クラゲ','マンタ','カニ','ホタテ','ヒトデ'],RKS=a=>PN<5?a:AL.map(i=>i===PN-1?'ヒトデ':RK8[i]),SCN=k=>k<2?['WIN','RICH'][k]:k===PN-1?'LAST':'POOR';
+const RK8=['シャチ','ウミガメ','タコ','クラゲ','マンタ','カニ','ホタテ','ヒトデ'],RKS=a=>PN===4?a:AL.map(i=>i===PN-1?'ヒトデ':RK8[i]),SCN=k=>k&&k===PN-1?'LAST':k<2?['WIN','RICH'][k]:'POOR';
 // 結果の帯の色。上（海面）から下（深い所）へ、人数ぶんに分ける
 const BGN=n=>{const C=[[176,112,159],[125,85,156],[77,59,133],[47,38,96]];return Array.from({length:n},(_,i)=>{const t=i/(n-1||1)*3,k=Math.min(2,t|0),f=t-k;return`rgb(${C[k].map((v,j)=>Math.round(v+(C[k+1][j]-v)*f))})`})};
 const lkMany=(E,nm)=>{E.className='m';E.innerHTML='<svg class="bg" aria-hidden="true"></svg>'+nm.slice(1).map((t,i)=>`<div class="ch" id="c${i+1}"><div class="tk"><span class="av"></span><span class="fh"></span><span class="st"></span></div><div class="in"><em></em><small></small></div><p>${t}</p></div>`).join('');lkFlow(E);document.fonts&&document.fonts.ready.then(()=>lkFlow(E))};
@@ -542,6 +542,7 @@ const NET=(()=>{const U=new URLSearchParams(location.search),q=U.get('net');if(!
   if(d.arena==='ctl'){const m=d.v;if(m.rtt!==undefined)N.rtt=m.rtt;if(m.off!==undefined)N.off=!!m.off;if(m.lead!==undefined)N.lead=!!m.lead;if(m.tab!==undefined&&!TB&&N.tab!==!!m.tab){N.tab=!!m.tab;if(on.tab)on.tab()}if(m.want)last?N.snap(...last):post('snap',null);if(m.bots)bots=new Set(m.bots);if(m.snap){N.load(m.snap);if(on.snap)on.snap({...m.snap,g:inn(cp(m.snap.g),N.flip)})}if((m.bots||m.lead!==undefined)&&!m.snap)wake();if(m.re&&on.re)on.re()}});
  return N})();
 const PN=NET?NET.N:4,AL=[...Array(PN).keys()],OT=NET&&NET.tb?AL:AL.slice(1);
+if(PN<4)document.head.insertAdjacentHTML('beforeend',`<style>body:not(.tb) #chs{grid-template-columns:repeat(${PN-1},calc((100% - 8px)/3))!important;justify-content:center}</style>`); // 相手が1〜2人の時は、まん中に寄せる
 // ===== 共通の土台。各ゲームは GAME={...} を作って Kit(GAME) を呼ぶ =====
 const $=i=>document.getElementById(i),uri=s=>'data:image/svg+xml,'+encodeURIComponent(s),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const JK=52,su=c=>c===JK?4:c/13|0,rk=c=>c===JK?0:c%13+1; // 札の番号：♠0-12 ♥13-25 ♦26-38 ♣39-51 ジョーカー52。rk=1(A)〜13(K)
