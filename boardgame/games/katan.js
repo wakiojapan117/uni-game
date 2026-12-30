@@ -1,36 +1,50 @@
 /* カータン：海図にすみかを広げる。規則・CPU・画面を1ファイルに */
 (()=>{
-const SQ=Math.sqrt(3),U=40,NM=['海藻','サンゴ','魚','貝','岩'],AN=[0,1,3,2,4,5],COL=['#d8efdc','#fbdde1','#d9ebf8','#fbefc9','#e6eaf0'],INKS=['#2f7f55','#b83f58','#2c6fa8','#8a6410','#5a6680'],PC=['#ea7751','#2b93a3','#8877bc','#4a515c'];
+const SQ=Math.sqrt(3),U=40,NM=['海藻','サンゴ','魚','貝','岩'],AN=[0,1,3,2,4,5],COL=['#d8efdc','#fbdde1','#d9ebf8','#fbefc9','#e6eaf0'],INKS=['#2f7f55','#b83f58','#2c6fa8','#8a6410','#5a6680'],PC=['#ea7751','#2b93a3','#8877bc','#4a515c','#8ccf7a','#8a5a44'];// 5人目の緑だけ明るいので、上にのせる字は濃い色にする
+const onC=c=>c==PC[4]?'#1f3d1a':'#fff';
 // 資源の番号＝画面の並び順。0木 1土 2羊(魚) 3麦(貝) 4鉄。AN は絵のファイル番号（絵は貝が2、魚が3）
 const COST={road:[1,1,0,0,0],house:[1,1,1,1,0],city:[0,0,0,2,3],dev:[0,0,1,1,1]},LAB={road:'道',house:'家',city:'街',dev:'カード'};
 const DN={k:'サメ退治',v:'1点',r:'道2本',y:'資源2枚',m:'ひとりじめ'},DT={k:'サメを動かし、となりの人から1枚もらう',v:'持っているだけで1点',r:'道を2本、ただで置く',y:'好きな資源を2枚もらう',m:'資源を1種類えらび、全員の手持ちを全部もらう'};
 const sum=a=>a.reduce((x,y)=>x+y,0),pip=n=>n?6-Math.abs(7-n):0;
 // 絵はBlenderで描いた部品（img/katan/）。カメラの傾き40度・平行投影なので、マスごとに並べてもつながって見える
-const IMG=n=>`img/katan/${n}.webp?v=12290725`,US=36.6,CS=.76604,SN=.64279,TOPY=20,BH=298;
+const IMG=n=>`img/katan/${n}.webp?v=12301332`,US=36.6,CS=.76604,SN=.64279,TOPY=20;
 const RI=r=>IMG('m'+AN[r]);
-const PX=(x,y,z=.24)=>[195+x/40*US,170+y/40*CS*US-z*SN*US-TOPY];
-const SP={"d0":[15.75,13.25,8.06,6.51],"y0":[12,19.25,6.24,9.51],"y1":[21.5,14.5,11.15,7.26],"y2":[21.5,14.5,11.06,7.26],"w00":[32.25,32.5,1.24,16.27],"w01":[35.75,37.25,17.65,29.02],"w02":[35.75,37.25,19.31,29.02],"w03":[32.0,32.75,31.72,16.52],"w04":[35.5,37.5,19.13,8.52],"w05":[35.75,37.25,17.54,8.27],"w10":[36.25,42.75,5.49,21.48],"w11":[44.5,41.75,22.15,29.23],"w12":[44.25,41.5,25.06,28.98],"w13":[34.5,43.0,31.72,21.73],"w14":[45.0,41.75,25.13,12.73],"w15":[44.75,41.5,22.04,12.73],"w20":[31.5,32.5,1.24,16.44],"w21":[35.5,36.75,17.4,28.44],"w22":[35.75,37.0,19.31,28.69],"w23":[31.5,32.75,31.22,16.44],"w24":[35.5,37.0,19.13,8.44],"w25":[35.5,37.0,17.54,8.44],"s0":[63.67,58.0,33.25,29.13],"s1":[63.67,58.33,33.11,29.13],"s2":[63.67,58.33,33.29,29.13],"s3":[64.0,58.33,33.48,29.13],"s4":[63.67,58.33,33.33,29.13],"s5":[63.33,58.33,33.19,29.46],"q0":[42.67,34.67,21.71,17.13],"q1":[41.67,33.67,21.59,16.75],"q2":[41.33,33.67,21.11,16.75],"q3":[42.0,33.67,21.29,16.75],"q4":[42.67,33.67,21.81,16.75],"q5":[34.33,29.0,18.0,14.75],"h0":[22.38,30.66,14.03,14.79],"c0":[30.8,33.44,19.16,17.52],"r00":[13.67,25.0,7.96,12.46],"r01":[26.67,18.33,14.15,9.13],"r02":[25.67,18.33,14.0,9.13],"h1":[22.38,30.66,14.28,14.79],"c1":[30.8,33.44,19.4,17.52],"r10":[16.33,25.33,8.59,12.75],"r11":[27.33,18.67,14.11,9.08],"r12":[27.33,19.0,14.29,9.08],"h2":[22.08,30.66,13.94,14.75],"c2":[30.8,33.44,19.36,17.49],"r20":[15.0,25.33,8.52,12.75],"r21":[26.67,18.67,14.37,9.08],"r22":[26.33,18.67,14.25,9.37],"h3":[22.08,30.66,13.9,14.7],"c3":[31.09,34.32,19.32,17.74],"r30":[18.0,25.67,9.15,12.7],"r31":[28.0,19.0,14.33,9.37],"r32":[28.33,19.0,14.85,9.37],"shark":[34.33,35.0,17.04,17.7],"p0":[32.33,26.0,16.59,12.99],"p1":[30.67,26.0,16.11,12.99],"p2":[30.67,26.0,15.96,12.66],"p3":[31.33,25.67,16.48,12.66],"p4":[31.67,26.0,16.33,12.66],"p5":[29.0,25.0,15.52,12.66]};
+const pxAt=(cx,cy)=>(x,y,z=.24)=>[cx+x/40*US,cy+y/40*CS*US-z*SN*US-TOPY];
+const SP={"h4":[22.38,30.66,14.03,14.79],"c4":[30.8,33.44,19.16,17.52],"r40":[13.67,25.0,7.96,12.46],"r41":[26.33,18.33,14.15,9.13],"r42":[25.67,18.33,14.0,9.13],"h5":[22.38,30.98,14.28,14.79],"c5":[31.09,34.03,19.69,17.52],"r50":[17.67,25.67,8.92,12.75],"r51":[27.33,19.0,14.11,9.08],"r52":[27.67,19.0,14.29,9.08],"d0":[15.75,13.25,8.06,6.51],"y0":[12,19.25,6.24,9.51],"y1":[21.5,14.5,11.15,7.26],"y2":[21.5,14.5,11.06,7.26],"w00":[32.25,32.5,1.24,16.27],"w01":[35.75,37.25,17.65,29.02],"w02":[35.75,37.25,19.31,29.02],"w03":[32.0,32.75,31.72,16.52],"w04":[35.5,37.5,19.13,8.52],"w05":[35.75,37.25,17.54,8.27],"w10":[36.25,42.75,5.49,21.48],"w11":[44.5,41.75,22.15,29.23],"w12":[44.25,41.5,25.06,28.98],"w13":[34.5,43.0,31.72,21.73],"w14":[45.0,41.75,25.13,12.73],"w15":[44.75,41.5,22.04,12.73],"w20":[31.5,32.5,1.24,16.44],"w21":[35.5,36.75,17.4,28.44],"w22":[35.75,37.0,19.31,28.69],"w23":[31.5,32.75,31.22,16.44],"w24":[35.5,37.0,19.13,8.44],"w25":[35.5,37.0,17.54,8.44],"s0":[63.67,58.0,33.25,29.13],"s1":[63.67,58.33,33.11,29.13],"s2":[63.67,58.33,33.29,29.13],"s3":[64.0,58.33,33.48,29.13],"s4":[63.67,58.33,33.33,29.13],"s5":[63.33,58.33,33.19,29.46],"q0":[42.67,34.67,21.71,17.13],"q1":[41.67,33.67,21.59,16.75],"q2":[41.33,33.67,21.11,16.75],"q3":[42.0,33.67,21.29,16.75],"q4":[42.67,33.67,21.81,16.75],"q5":[34.33,29.0,18.0,14.75],"h0":[22.38,30.66,14.03,14.79],"c0":[30.8,33.44,19.16,17.52],"r00":[13.67,25.0,7.96,12.46],"r01":[26.67,18.33,14.15,9.13],"r02":[25.67,18.33,14.0,9.13],"h1":[22.38,30.66,14.28,14.79],"c1":[30.8,33.44,19.4,17.52],"r10":[16.33,25.33,8.59,12.75],"r11":[27.33,18.67,14.11,9.08],"r12":[27.33,19.0,14.29,9.08],"h2":[22.08,30.66,13.94,14.75],"c2":[30.8,33.44,19.36,17.49],"r20":[15.0,25.33,8.52,12.75],"r21":[26.67,18.67,14.37,9.08],"r22":[26.33,18.67,14.25,9.37],"h3":[22.08,30.66,13.9,14.7],"c3":[31.09,34.32,19.32,17.74],"r30":[18.0,25.67,9.15,12.7],"r31":[28.0,19.0,14.33,9.37],"r32":[28.33,19.0,14.85,9.37],"shark":[34.33,35.0,17.04,17.7],"p0":[32.33,26.0,16.59,12.99],"p1":[30.67,26.0,16.11,12.99],"p2":[30.67,26.0,15.96,12.66],"p3":[31.33,25.67,16.48,12.66],"p4":[31.67,26.0,16.33,12.66],"p5":[29.0,25.0,15.52,12.66]};
 const ri=r=>`<img class="katan-ri" src="${RI(r)}" alt="">`;
 const BI={trade:'<svg viewBox="-16 -16 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M-11 -5H10L4 -11M11 6H-10L-4 12"/></svg>'};
 const bi=(k,c)=>k=='trade'?BI.trade:`<img src="${IMG({road:'r'+c+'1',house:'h'+c,city:'c'+c,dev:'card'}[k])}" alt="">`;
-/* 盤の形（19マス・54の角・72の辺） */
-const HX=[],V=[],E=[];
-for(let r=-2;r<=2;r++)for(let q=-2;q<=2;q++)if(Math.abs(q+r)<=2)HX.push({x:SQ*(q+r/2)*U,y:1.5*r*U,q,r,v:[],e:[]});
+/* 盤の形。2〜4人は19マス・54の角・72の辺、5〜6人は拡張版の30マス（3-4-5-6-5-4-3）・80の角・109の辺 */
+const shape=HX=>{const V=[],E=[];
 HX.forEach((h,i)=>{for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-90),x=h.x+U*Math.cos(a),y=h.y+U*Math.sin(a);let j=V.findIndex(v=>Math.hypot(v.x-x,v.y-y)<2);if(j<0)j=V.push({x,y,h:[],e:[],n:[]})-1;V[j].h.push(i);h.v.push(j)}
 for(let k=0;k<6;k++){const a=h.v[k],b=h.v[(k+1)%6];let j=E.findIndex(e=>e.a==a&&e.b==b||e.a==b&&e.b==a);if(j<0){j=E.push({a,b,h:[],x:(V[a].x+V[b].x)/2,y:(V[a].y+V[b].y)/2})-1;V[a].e.push(j);V[b].e.push(j);V[a].n.push(b);V[b].n.push(a)}E[j].h.push(i);h.e.push(j)}});
 HX.forEach(h=>h.n=HX.map((o,i)=>i).filter(i=>{const d=Math.hypot(HX[i].x-h.x,HX[i].y-h.y);return d>1&&d<SQ*U+2}));
 // 端末ごとの小数のずれで港の順が変わらないよう、丸めてから角度を出す
 const ang=e=>Math.atan2(Math.round(e.y)||0,Math.round(e.x)||0);
-const COAST=E.map((e,i)=>i).filter(i=>E[i].h.length==1).sort((a,b)=>ang(E[a])-ang(E[b]));
-const other=(e,v)=>E[e].a==v?E[e].b:E[e].a;
+return{HX,V,E,COAST:E.map((e,i)=>i).filter(i=>E[i].h.length==1).sort((a,b)=>ang(E[a])-ang(E[b])),other:(e,v)=>E[e].a==v?E[e].b:E[e].a}};
+const hs19=[];for(let r=-2;r<=2;r++)for(let q=-2;q<=2;q++)if(Math.abs(q+r)<=2)hs19.push({x:SQ*(q+r/2)*U,y:1.5*r*U,q,r,v:[],e:[]});
+const SMALL=shape(hs19),BIG=shape([3,4,5,6,5,4,3].flatMap((w,r)=>[...Array(w).keys()].map(h=>({x:SQ*(h-(w-1)/2)*U,y:1.5*(r-3)*U,v:[],e:[]}))));
+/* 拡張版（5〜6人用）の決まり。説明書の図のとおり
+ 港：[マスの番号, 辺]。辺は0右上 1右 2右下 3左下 4左 5左上。数字札：文字A〜Zcの順に、角のマスから左回りのうずまきで置く */
+const PORT6=[[0,5],[1,0],[6,0],[17,1],[22,2],[29,1],[28,2],[27,3],[23,4],[12,3],[7,4]],CHIP6=[2,5,4,6,3,9,8,11,11,10,6,3,8,4,8,10,11,12,10,5,4,9,5,9,12,3,2,6],CORNER6=[0,2,12,17,27,29];
+function spiral(c){const {HX}=BIG,left=new Set(HX.keys()),out=[];while(left.size){const ring=[...left].filter(i=>HX[i].n.filter(j=>left.has(j)).length<6).sort((a,b)=>Math.atan2(HX[b].y,HX[b].x)-Math.atan2(HX[a].y,HX[a].x));
+let k=ring.indexOf(c);const r=ring.map((_,i)=>ring[(k+i)%ring.length]);r.forEach(i=>left.delete(i));out.push(...r);c=[...left].find(i=>HX[i].n.includes(r[0])&&HX[i].n.includes(r.at(-1)))}return out}
 const CSS=`
 .katan-pls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;flex:none}
 .katan-pls>div{position:relative;background:#fff;box-shadow:var(--sh);border-radius:14px;padding:5px 2px 4px 5px;line-height:1.2;display:grid;grid-template-columns:auto 1fr;gap:0 4px;align-items:center;white-space:nowrap;transition:background .25s,color .25s}
 .katan-pls i{width:25px;height:25px;border-radius:50%;background:var(--c);display:grid;place-items:center;flex:none}.katan-pls i svg{width:19px;display:block}
 .katan-pls b{display:block;font-size:12px;font-weight:700}.katan-pls b+b{font-size:15px;font-weight:800}.katan-pls small{font-size:12px;font-weight:700;color:var(--sub);margin-left:2px;letter-spacing:-.6px}
 .katan-pls p{grid-column:1/3;text-align:center;margin:1px 0 0;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:-.4px}.katan-pls p u{text-decoration:none;color:#b4492a}
-.katan-pls>div.on{background:var(--c);color:#fff}.katan-pls>div.on i{background:#ffffff40}.katan-pls>div.on small,.katan-pls>div.on p{color:#fff}.katan-pls>div.on p u{color:#fff;text-decoration:underline}
+.katan-pls>div.on{background:var(--c);color:var(--on)}.katan-pls>div.on i{background:#ffffff40}.katan-pls>div.on small,.katan-pls>div.on p{color:var(--on)}.katan-pls>div.on p u{color:var(--on);text-decoration:underline}
 .katan-pls em{position:absolute;right:-3px;top:-11px;font-style:normal;font-size:12px;font-weight:800;line-height:1;background:#6f7fa3;color:#fff;border-radius:9px;padding:3px 6px}
+.katan-pls.six{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 6px}.katan-pls.six>div{padding:3px 5px;grid-template-columns:24px 1fr;gap:0 5px;line-height:1.2;min-height:40px;box-sizing:border-box}.katan-pls.six i{grid-row:1/3;width:24px;height:24px}.katan-pls.six>div:has(em) i{align-self:start;width:21px;height:21px;justify-self:center}.katan-pls.six span{display:flex;align-items:baseline;gap:3px;min-width:0}.katan-pls.six b{overflow:hidden;text-overflow:ellipsis}.katan-pls.six b+b{margin-left:auto;font-size:14px;flex:none;overflow:visible}.katan-pls.six b small{display:none}.katan-pls.six p{grid-column:2;text-align:left;margin:0;letter-spacing:-.6px}.katan-pls.six em{left:3px;right:auto;top:auto;bottom:2px;padding:1px 3px;border-radius:7px}.katan-pls.six>div.two{box-shadow:0 0 0 2.5px #2f3640 inset,var(--sh)}
+.katan-b.six{width:454em;height:382em;touch-action:none}.katan-b.six>.katan-sea{width:544em;height:544em}.katan-b.six>.katan-sea i{-webkit-mask-image:url(${IMG('seam6')});mask-image:url(${IMG('seam6')})}
+.katan-b.six [data-n]{font-size:var(--nf)}@media(max-height:680px){.katan-pls.six~.katan-msg{height:36px}.katan-pls.six~.katan-hand .katan-chip{height:52px}.katan-pls.six~.katan-hand .katan-ri{height:25px}.katan-pls.six~.katan-act button{height:56px}.katan-pls.six~.katan-act{margin:5px 0}}
+.katan-deal .row:has(:nth-child(5)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-aspect-ratio:6/5){#app:has(.katan-bd){max-width:1320px}.stage:has(>.katan-bd){display:grid;grid-template-columns:minmax(0,1fr) clamp(272px,36vw,400px);grid-template-rows:1fr auto auto auto auto auto 1fr;column-gap:12px}.stage>.katan-bd{grid-column:1;grid-row:1/-1}.stage>.katan-pls{grid-column:2;grid-row:2}.stage>.katan-msg{grid-column:2;grid-row:3;font-size:15px}.stage>.katan-hand{grid-column:2;grid-row:4}.stage>.katan-act{grid-column:2;grid-row:5}.stage>.katan-end{grid-column:2;grid-row:6}.stage>.katan-deal{grid-column:2;grid-row:5/7}.stage .katan-dice{top:36px}}
+@media(min-aspect-ratio:6/5) and (max-height:599px){#app:has(.katan-bd) .bar{position:relative;z-index:4;pointer-events:none}#app:has(.katan-bd) .bar b{visibility:hidden}#app:has(.katan-bd) .bar button{pointer-events:auto}.stage:has(>.katan-bd){margin-top:-52px;padding:6px 10px 6px 4px;column-gap:6px}.stage>.katan-pls,.stage>.katan-pls.six{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));margin-right:48px;gap:4px}.stage>.katan-pls.six>div{min-height:36px;padding:1px 5px}.stage>.katan-msg.katan-msg{height:36px;margin:2px 0;font-size:13.5px}.stage>.katan-hand.katan-hand{padding:5px;border-radius:15px}.stage>.katan-hand .katan-chip.katan-chip{height:50px}.stage>.katan-hand .katan-chip .katan-ri.katan-ri{width:36px;height:25px}.stage>.katan-act.katan-act{margin:5px 0;gap:4px}.stage>.katan-act button.katan-act button,.stage>.katan-act button{height:54px!important;font-size:12px}.stage>.katan-act button>img,.stage>.katan-act button>svg{height:20px}.stage>.katan-act em .katan-ri{width:9.5px}.katan-end .btn.btn{min-height:44px}.stage>.katan-deal{min-height:0;margin:5px 0 0;padding:6px 8px;border-radius:16px}.stage>.katan-deal .row .btn{min-height:44px}.stage>.katan-deal .st{font-size:12px;gap:2px 8px}.stage>.katan-deal:has([data-k=with]) .st{display:none}.stage .katan-dice{top:48px}}
+@media(min-aspect-ratio:6/5) and (max-height:480px){.sheet.katan-sheet{width:min(94vw,660px);max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-auto-flow:dense;gap:0 18px;padding:8px 16px}.katan-sheet>*{grid-column:1}.katan-sheet>.btn.btn{grid-column:2;grid-row:span 2;align-self:center;margin:0}.katan-sheet .katan-step.katan-step{margin:2px 0}.katan-sheet h3{font-size:18px;margin:0}}
+.katan-lp{position:fixed;z-index:25;width:150px;height:150px;border-radius:50%;overflow:hidden;pointer-events:none;border:3px solid #fff;box-shadow:0 6px 22px #0005;background:#8fd0ea}.katan-lp .katan-b{position:absolute;left:0;top:0;transform-origin:0 0}
 .katan-msg{flex:none;font-size:min(15.5px,3.75vw);font-weight:800;line-height:1.32;height:42px;margin:6px 0 0;display:grid;place-items:center;white-space:pre-line;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .katan-pls,.katan-msg,.katan-hand{position:relative;z-index:1}.katan-bd{z-index:0;flex:1;min-height:0;position:relative;display:grid;place-items:center}
 .katan-b{position:relative;width:390em;height:298em;touch-action:manipulation;flex:none}.katan-b>*,.katan-pc>*{position:absolute}.katan-b>svg,.katan-t,.katan-pc{inset:0;width:100%;height:100%;pointer-events:none}.katan-b img{display:block;pointer-events:none;-webkit-user-select:none;user-select:none}
@@ -74,20 +88,24 @@ const CSS=`
 @media(max-width:380px){.katan-pls i{width:21px;height:21px}.katan-pls i svg{width:16px}.katan-pls>div{gap:0 3px;padding-left:4px}.katan-pls b+b{font-size:14px}.katan-pls small{margin-left:1px}}
 @media(prefers-reduced-motion:reduce){.katan-new,.katan-nr,.katan-dice.go b,.katan-glow,.katan-sea i::before{animation:none}.katan-sh{transition:none}}
 `;
-const WINV='1230114649';// 勝利演出（games/katan_win.js）の版
+const WINV='1230124818';// 勝利演出（games/katan_win.js）の版
 const TABLE=`<table class="katan-tb">${['road','house','city','dev'].map(k=>`<tr><td>${LAB[k]}</td><td>${COST[k].map((n,r)=>n?`<span style="white-space:nowrap">${ri(r)}${n}</span>`:'').join(' ')}</td><td>${{road:'',house:'1点',city:'2点',dev:'中身はお楽しみ'}[k]}</td></tr>`).join('')}<tr><td colspan="2">いちばん長い道（5本以上）</td><td>＋2点</td></tr><tr><td colspan="2">サメ退治がいちばん多い（3回以上）</td><td>＋2点</td></tr><tr><td colspan="2">銀行との交換</td><td>同じ物4枚で1枚</td></tr><tr><td colspan="2">「3:1」の港に家がある</td><td>同じ物3枚で1枚</td></tr><tr><td colspan="2">絵つき「2:1」の港に家</td><td>絵の資源2枚で1枚</td></tr></table>`;
-SEA.add({id:'katan',name:'カータン',kind:'board',icon:'wave',color:'var(--teal)',people:'1〜4人',min:3,max:4,total:4,
-rules:['サイコロの合計と同じ数字のマスから、となりに家がある人が資源をもらう（街なら2枚）。砂地は何も出ない。','資源で道・家・街・カードを作る。カードは1つの番に1枚、買った次の番から。','家は自分の道の先に、ほかの家から2本以上はなす。道は相手の家の先へのばせない。','家1点、街2点。5本以上でいちばん長い道と、3回以上でいちばん多いサメ退治は2点ずつ。自分の番に目標へ届けば勝ち。','7が出たら8枚以上の人は半分捨て、サメが動いて1枚うばう。サメのマスは資源なし。','自分の番に資源を交換できる。ほかの全員に話を出し、受けた人と替える。銀行とも、同じ物4枚を好きな1枚に替えられる。「3:1」の港に家があれば同じ物3枚、絵つきの「2:1」なら絵の資源2枚で替えられる。'],
-options:[{key:'goal',label:'目標の点',choices:[[8,'8点（短い版）'],[10,'10点（ふつう）']],def:10}],
+SEA.add({id:'katan',name:'カータン',kind:'board',icon:'wave',color:'var(--teal)',people:'1〜6人',min:3,max:6,total:4,
+rules:['サイコロの合計と同じ数字のマスから、となりに家がある人が資源をもらう（街なら2枚）。砂地は何も出ない。','資源で道・家・街・カードを作る。カードは1つの番に1枚、買った次の番から。','家は自分の道の先に、ほかの家から2本以上はなす。道は相手の家の先へのばせない。','家1点、街2点。5本以上でいちばん長い道と、3回以上でいちばん多いサメ退治は2点ずつ。自分の番に目標へ届けば勝ち。','7が出たら8枚以上の人は半分捨て、サメが動いて1枚うばう。サメのマスは資源なし。','自分の番に資源を交換できる。ほかの全員に話を出し、受けた人と替える。銀行とも、同じ物4枚を好きな1枚に替えられる。「3:1」の港に家があれば同じ物3枚、絵つきの「2:1」なら絵の資源2枚で替えられる。','5〜6人の時は、30マスの大きい島。番の人が終わると、左へ3人目の人も「行動だけの番」をする（サイコロと、ほかの人との取引はなし）。設定で旧版の「番の間に全員が建てる」にも変えられる。'],
+options:[{key:'goal',label:'目標の点',choices:[[8,'8点（短い版）'],[10,'10点（ふつう）']],def:10},{key:'ext',label:'5〜6人の時の番',choices:[[1,'2人ずつ進む（最新版）'],[2,'番の間に全員が建てる（旧版）']],def:1}],
 async start(ctx){
-const {rnd,pick,shuffle,el,auto,sfx,icon}=ctx,n=ctx.n,goal=ctx.opts.goal||10,ps=ctx.players().map(p=>({...p,color:PC[p.i%4]})),me=ctx.me;
+const {rnd,pick,shuffle,el,auto,sfx,icon}=ctx,n=ctx.n,goal=ctx.opts.goal||10,ps=ctx.players().map(p=>({...p,color:PC[p.i%6]})),me=ctx.me;
+const big=n>4,old=big&&ctx.opts.ext==2,{HX,V,E,COAST,other}=big?BIG:SMALL,W=big?454:390,BH=big?382:298,CX=W/2,CY=big?212:170,PX=pxAt(CX,CY),STOCK=big?24:19;
 /* ---- 状態 ---- */
-let hex;do{const t=shuffle([0,0,0,0,1,1,1,2,2,2,2,3,3,3,3,4,4,4,-1]),m=shuffle([2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12]);hex=t.map(r=>({r,n:r<0?0:m.pop()}))}while(hex.some((h,i)=>(h.n==6||h.n==8)&&HX[i].n.some(j=>hex[j].n==6||hex[j].n==8)));
-let rob=hex.findIndex(h=>h.r<0);
+const near68=h=>h.some((x,i)=>(x.n==6||x.n==8)&&HX[i].n.some(j=>h[j].n==6||h[j].n==8));
+let hex;if(big){const way=CORNER6.map(spiral);do{const t=shuffle([...'000000111112222223333334444455']).map(x=>x==5?-1:+x),o=way[rnd(6)];let k=0;hex=t.map(r=>({r,n:0}));o.forEach(i=>{if(hex[i].r>=0)hex[i].n=CHIP6[k++]})}while(near68(hex))}
+else do{const t=shuffle([0,0,0,0,1,1,1,2,2,2,2,3,3,3,3,4,4,4,-1]),m=shuffle([2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12]);hex=t.map(r=>({r,n:r<0?0:m.pop()}))}while(near68(hex));
+let rob=hex.findIndex(h=>h.r<0);if(big&&rnd(2))rob=hex.findLastIndex(h=>h.r<0);// 砂地が2つある時は、どちらか
 const port={},ports=[];// 港の場所は本家の盤と同じ：9つのうち3つは角のマスの外側の辺（2マスのつなぎ目に触れない）、6つはつなぎ目に触れる辺。向きと種類は毎回変わる
-{const tip=COAST.map((e,i)=>i).filter(i=>[E[COAST[i]].a,E[COAST[i]].b].every(v=>V[v].h.length==1));let k=tip[rnd(tip.length)];const kinds=shuffle([0,1,2,3,4,5,5,5,5]);[3,4,3,3,4,3,3,4,3].forEach((d,i)=>{const e=COAST[k%30];ports.push({e,t:kinds[i]});port[E[e].a]=port[E[e].b]=kinds[i];k+=d})}
-const B=V.map(()=>null),R=E.map(()=>-1),H=ps.map(()=>[0,0,0,0,0]),bank=[19,19,19,19,19],dev=ps.map(()=>({k:0,v:0,r:0,y:0,m:0})),fresh=ps.map(()=>({k:0,v:0,r:0,y:0,m:0})),kn=ps.map(()=>0);
-const deck=shuffle([...'kkkkkkkkkkkkkkvvvvvrryymm']);let lr=-1,la=-1,len=ps.map(()=>0),turn=0,cur=0,rolled=false,played=false,over=false,dice=null,lastNew='',hit=[];
+if(big){const f=rnd(2),kinds=shuffle([0,1,2,2,3,4,5,5,5,5,5]);PORT6.forEach(([h,k],i)=>{const e=HX[f?29-h:h].e[f?(k+3)%6:k];ports.push({e,t:kinds[i]});port[E[e].a]=port[E[e].b]=kinds[i]})}
+else{const tip=COAST.map((e,i)=>i).filter(i=>[E[COAST[i]].a,E[COAST[i]].b].every(v=>V[v].h.length==1));let k=tip[rnd(tip.length)];const kinds=shuffle([0,1,2,3,4,5,5,5,5]);[3,4,3,3,4,3,3,4,3].forEach((d,i)=>{const e=COAST[k%30];ports.push({e,t:kinds[i]});port[E[e].a]=port[E[e].b]=kinds[i];k+=d})}
+const B=V.map(()=>null),R=E.map(()=>-1),H=ps.map(()=>[0,0,0,0,0]),bank=[0,0,0,0,0].fill(STOCK),dev=ps.map(()=>({k:0,v:0,r:0,y:0,m:0})),fresh=ps.map(()=>({k:0,v:0,r:0,y:0,m:0})),kn=ps.map(()=>0);
+const deck=shuffle([...'kkkkkkkkkkkkkkvvvvvrryymm'+(big?'kkkkkkrym':'')]);let phase=0,lr=-1,la=-1,len=ps.map(()=>0),turn=0,cur=0,rolled=false,played=false,over=false,dice=null,lastNew='',hit=[];
 /* ---- 規則 ---- */
 const cnt=(p,c)=>B.filter(b=>b&&b.p==p&&b.c==c).length,roads=p=>R.filter(x=>x==p).length;
 const pub=p=>cnt(p,0)+2*cnt(p,1)+(lr==p?2:0)+(la==p?2:0),pts=p=>pub(p)+dev[p].v+fresh[p].v;
@@ -105,9 +123,9 @@ const s=new Set;E.forEach((e,i)=>{if(R[i]==p){s.add(e.a);s.add(e.b)}});s.forEach
 function titles(){len=ps.map((_,p)=>longest(p));const m=Math.max(...len);if(lr<0||len[lr]<m||m<5){const w=len.map((x,p)=>x==m?p:-1).filter(p=>p>=0);const o=lr;lr=m>=5&&w.length==1?w[0]:-1;if(lr>=0&&lr!=o)return `${ps[lr].name}が「いちばん長い道」`;if(lr<0&&o>=0)return '「いちばん長い道」は持ち主なしになった'}}
 function place(p,k,id){if(k=='road'){R[id]=p;lastNew='e'+id}else{B[id]={p,c:k=='city'?1:0};lastNew='v'+id}return titles()}
 // 検査用ののぞき窓（画面には出さない）
-ctx.debug={win:p=>winShow(p),n,goal,ps,HX,V,E,hex,port,ports,B,R,H,bank,dev,fresh,kn,deck,longest,titles,pts,get lr(){return lr},set lr(x){lr=x},get la(){return la},get len(){return len},get rob(){return rob},get cur(){return cur},get turn(){return turn},get rolled(){return rolled},get played(){return played},get dice(){return dice},get over(){return over}};
+ctx.debug={win:p=>winShow(p),n,goal,ps,HX,V,E,hex,port,ports,B,R,H,bank,dev,fresh,kn,deck,longest,titles,pts,get lr(){return lr},set lr(x){lr=x},get la(){return la},get len(){return len},get rob(){return rob},get cur(){return cur},get phase(){return phase},skips:[],get turn(){return turn},get rolled(){return rolled},get played(){return played},get dice(){return dice},get over(){return over}};
 // 相手全員が持つ枚数。銀行の残りと自分の手札から誰でも数えられる
-const outside=(p,r)=>19-bank[r]-H[p][r];
+const outside=(p,r)=>STOCK-bank[r]-H[p][r];
 /* ---- CPUの頭（自分の手札と、見えている物だけを使う） ---- */
 const u=ctx.u,lvl=p=>ctx.lvOf(p),others=p=>ps.map((_,q)=>q).filter(q=>q!=p),withMan=p=>others(p).some(q=>!ctx.isCpu(q));
 const have=(p,r)=>V.reduce((s,v,i)=>s+(B[i]&&B[i].p==p?sum(v.h.map(h=>hex[h].r==r?pip(hex[h].n)*(B[i].c+1):0)):0),0);
@@ -123,7 +141,7 @@ const lack=(h,c)=>c.reduce((s,x,r)=>s+Math.max(0,x-h[r]),0);
 const worth=(h,g)=>g.reduce((s,x)=>s+x.w*(1-lack(h,x.c)/sum(x.c))**1.6,0)+.02*Math.min(7,sum(h));
 const swap=(h,out,o,inn,i)=>{const x=h.slice();x[out]-=o;x[inn]+=i;return x},minus=(h,o,w)=>h.map((x,r)=>x-o[r]+(w?w[r]:0)),one=(r,k)=>[0,1,2,3,4].map(x=>x==r?k:0);
 // 銀行の交換で c を払えるなら、その交換の並びを返す
-function viaBank(p,c){const h=H[p].slice(),b=bank.slice(),t=[];for(let r=0;r<5;r++)while(h[r]<c[r]){if(!b[r])return null;let s=-1,m=0;for(let x=0;x<5;x++){const k=h[x]-c[x]-rate(p,x);if(x!=r&&k>=0&&k+5-rate(p,x)>m){m=k+5-rate(p,x);s=x}}if(s<0)return null;h[s]-=rate(p,s);b[s]+=rate(p,s);h[r]++;b[r]--;t.push([s,r])}t.left=minus(h,c);return t}
+function viaBank(p,c){const h=H[p].slice(),b=bank.slice(),t=[];for(let r=0;r<5;r++)while(h[r]<c[r]){if(!b[r])return null;let s=-1,m=0;for(let x=0;x<5;x++){const k=h[x]-c[x]-rate(p,x);if(x!=r&&k>=0&&k+5-rate(p,x)>m){m=k+5-rate(p,x);s=x}}if(s<0)return null;h[s]-=rate(p,s);b[s]+=rate(p,s);h[r]++;b[r]--;t.push([s,r])}if(phase>1&&t.length)return null;t.left=minus(h,c);return t}
 const victims=(p,h)=>[...new Set(HX[h].v.map(v=>B[v]&&B[v].p).filter(q=>q!=null&&q!==false&&q!=p&&sum(H[q])))];
 const best=(a,f)=>{let b=null,s=0;for(const x of a){const y=f(x);if(b==null||y>s){b=x;s=y}}return b};
 /* つよい：作る物の候補ごとに「値打ち÷そろうまでの時間」を出し、手札の力（pot）で全部を比べる */
@@ -160,9 +178,9 @@ const own=[0,1,2,3,4].map(r=>have(p,r)),tot=[0,0,0,0,0];hex.forEach(h=>{if(h.r>=
 return best(l,v=>{let s=portOf(v,own)*.6;const seen=new Set;V[v].h.forEach(h=>{const x=hex[h];if(x.r<0)return;const nw=!own[x.r]&&!seen.has(x.r);s+=pip(x.n)*(av/tot[x.r])**.4*[1,1,.95,1.15,1.1][x.r]*(nw?1.25:1)+(nw?1.1:0);seen.add(x.r)});
 const next=V[v].n.flatMap(w=>V[w].n.filter(x=>x!=v&&open(x)));return s+Math.max(0,...next.map(x=>gainOf(p,x,own)))*.12+u.random()*.2})}
 const strPick=(p,v,es)=>best(es,e=>{const w=other(e,v);return Math.max(0,...V[w].n.filter(x=>x!=v).map(x=>open(x)?vval(p,x):0))+u.random()*[0,5,1,.2][lvl(p)]});
-const canUse=(p,k)=>!played&&dev[p][k]>0&&(k!='r'||roads(p)<15&&edges(p).length>0);
+const canUse=(p,k)=>phase<2&&!played&&dev[p][k]>0&&(k!='r'||roads(p)<15&&edges(p).length>0);
 // 手がよくなる話を1つさがす。人がいる時は1つの番に1回だけ、前に断られた話はしない
-function offerPick(p,f,min){if(talks>=(withMan(p)?1:2)||sum(H[p])<2)return null;const now=f(H[p]);let b=null;for(let o=0;o<5;o++)for(let w=0;w<5;w++)if(o!=w&&outside(p,w))for(const c of [1,2])if(H[p][o]>=c&&!nay[p].includes([o,c,w]+'')){const d=f(swap(H[p],o,c,w,1))-now-(c-1)*.04+u.random()*.03;if(d>min&&(!b||d>b.d))b={d,o,w,c}}
+function offerPick(p,f,min){if(phase||talks>=(withMan(p)?1:2)||sum(H[p])<2)return null;const now=f(H[p]);let b=null;for(let o=0;o<5;o++)for(let w=0;w<5;w++)if(o!=w&&outside(p,w))for(const c of [1,2])if(H[p][o]>=c&&!nay[p].includes([o,c,w]+'')){const d=f(swap(H[p],o,c,w,1))-now-(c-1)*.04+u.random()*.03;if(d>min&&(!b||d>b.d))b={d,o,w,c}}
 return b&&{a:'offer',o:one(b.o,b.c),w:one(b.w,1)}}
 /* CPUの行動を1つ決める */
 function brain(p){if(!rolled)return canUse(p,'k')&&HX[rob].v.some(v=>B[v]&&B[v].p==p)&&(lvl(p)>1||u.random()<.5)?{a:'dev',k:'k'}:{a:'roll'};if(acts>40)return{a:'end'};return lvl(p)==3?strong(p):plain(p)}
@@ -185,20 +203,20 @@ let pickd=null,bn=0;for(const x of L){const c=x.k=='road'?COST.road:x.c,t=viaBan
  const net=(x.k=='road'?x.val/x.d:x.val)-loss*.5+(sum(h)>7?.4:0);if(net>bn){bn=net;pickd={x,t}}}
 if(pickd){const {x,t}=pickd;return t.length?{a:'bank',g:t[0][0],w:t[0][1]}:x.k=='dev'?{a:'buy'}:{a:x.k,id:x.id}}
 const o=offerPick(p,z=>pot(z,L),.05);if(o)return o;
-if(sum(h)>7){let b=null,s=now;for(let g=0;g<5;g++)for(let w=0;w<5;w++)if(g!=w&&bank[w]&&h[g]>=rate(p,g)){const v=pot(swap(h,g,rate(p,g),w,1),L);if(v>s){s=v;b={a:'bank',g,w}}}if(b)return b}
+if(phase<2&&sum(h)>7){let b=null,s=now;for(let g=0;g<5;g++)for(let w=0;w<5;w++)if(g!=w&&bank[w]&&h[g]>=rate(p,g)){const v=pot(swap(h,g,rate(p,g),w,1),L);if(v>s){s=v;b={a:'bank',g,w}}}if(b)return b}
 return{a:'end'}}
 /* ---- 画面 ---- */
 const root=ctx.root;
 const pt=(h,k=.95)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-90);return PX(h.x+U*k*Math.cos(a),h.y+U*k*Math.sin(a)).map(v=>v.toFixed(1)).join()}).join(' ');
 const at=(n,x,y,c='')=>{const [w,h,ax,ay]=SP[n];return `<img class="${c}" src="${IMG(n)}" alt="" style="left:${(x-ax).toFixed(2)}em;top:${(y-ay).toFixed(2)}em;width:${w}em;height:${h}em">`};
 const flat=hex.map((h,i)=>({h,i})).map(({h,i})=>at(h.r<0?'s5':'s'+AN[h.r],...PX(HX[i].x,HX[i].y,.1))).join('');
-const nums=hex.map((h,i)=>{const [x,y]=PX(HX[i].x,HX[i].y+9.6,.29);if(h.r<0)return '';return `<text data-n="${i}" x="${x.toFixed(1)}" y="${(y+5.3).toFixed(1)}" font-size="14.5" fill="${h.n==6||h.n==8?'#c8682c':'#2f3640'}">${h.n}</text>`}).join('');
-const portAt=[];let pimg='',rimg='',plab='';ports.forEach(({e,t})=>{const o=HX[E[e].h[0]],A=PX(V[E[e].a].x,V[E[e].a].y,.1),B=PX(V[E[e].b].x,V[E[e].b].y,.1),C=PX(o.x,o.y,.1),mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,w=Math.hypot(A[0]-B[0],A[1]-B[1]);let nx=(A[1]-B[1])/w,ny=(B[0]-A[0])/w;if(nx*(mx-C[0])+ny*(my-C[1])<0){nx=-nx;ny=-ny}const X=Math.max(12,Math.min(378,mx+nx*31)),Y=my+ny*31;portAt.push([X,Y,t]);rimg+=at(`w1${(Math.round(Math.atan2(-ny,nx)*3/Math.PI)+6)%6}`,mx,my);
-pimg+=at('q'+AN[t],X,Y);plab+=`<text x="${X.toFixed(1)}" y="${(Y+(t==5?2:6.4)).toFixed(1)}" font-size="${t==5?13:12}" fill="${t==5?'#2f3640':'#fff'}">${t==5?'3:1':'2:1'}</text>`});
-root.innerHTML=`<style id="css-katan">${CSS}</style><div class="katan-pls lite"></div><div class="msg katan-msg" aria-live="polite"></div><div class="katan-bd"><div class="katan-b"><div class="katan-sea"><img src="${IMG('sea')}" alt=""><i></i><i></i></div><div class="katan-t">${flat}</div><div class="katan-pc">${rimg}${pimg}</div><svg class="katan-w" viewBox="0 0 390 ${BH}"><path d="${HX.map(h=>`M${pt(h,.965).split(' ').join('L')}Z`).join('')}" fill="#fafcfd"/></svg><svg viewBox="0 0 390 ${BH}">${plab}<g data-h></g>${nums}</svg><div class="katan-pc" data-pc></div><svg viewBox="0 0 390 ${BH}"><g data-p></g></svg></div><div class="katan-dice"></div></div><div class="katan-hand"></div><div class="katan-act"></div><div class="katan-end"><button class="btn" data-k="main"></button><button class="btn sub" data-k="table">点と<br>費用</button></div><div class="katan-deal panel" hidden></div>`;
+const nums=hex.map((h,i)=>{const [x,y]=PX(HX[i].x,HX[i].y+9.6,.29);if(h.r<0)return '';return `<text data-n="${i}" x="${x.toFixed(1)}" y="${(y+(big?5.8:5.3)).toFixed(1)}" font-size="${big?16:14.5}" fill="${h.n==6||h.n==8?'#c8682c':'#2f3640'}">${h.n}</text>`}).join('');
+const portAt=[];let pimg='',rimg='',plab='';ports.forEach(({e,t})=>{const o=HX[E[e].h[0]],A=PX(V[E[e].a].x,V[E[e].a].y,.1),B=PX(V[E[e].b].x,V[E[e].b].y,.1),C=PX(o.x,o.y,.1),mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,w=Math.hypot(A[0]-B[0],A[1]-B[1]);let nx=(A[1]-B[1])/w,ny=(B[0]-A[0])/w;if(nx*(mx-C[0])+ny*(my-C[1])<0){nx=-nx;ny=-ny}const X=Math.max(12,Math.min(W-12,mx+nx*31)),Y=my+ny*31;portAt.push([X,Y,t]);rimg+=at(`w1${(Math.round(Math.atan2(-ny,nx)*3/Math.PI)+6)%6}`,mx,my);
+pimg+=at('q'+AN[t],X,Y);plab+=`<text x="${X.toFixed(1)}" y="${(Y+(t==5?2:6.4)).toFixed(1)}" font-size="${(t==5?13:12)+(big?2:0)}" fill="${t==5?'#2f3640':'#fff'}">${t==5?'3:1':'2:1'}</text>`});
+root.innerHTML=`<style id="css-katan">${CSS}</style><div class="katan-pls lite${big?' six':''}"></div><div class="msg katan-msg" aria-live="polite"></div><div class="katan-bd"><div class="katan-b${big?' six':''}"><div class="katan-sea"><img src="${IMG(big?'sea6':'sea')}" alt=""><i></i><i></i></div><div class="katan-t">${flat}</div><div class="katan-pc">${rimg}${pimg}</div><svg class="katan-w" viewBox="0 0 ${W} ${BH}"><path d="${HX.map(h=>`M${pt(h,.965).split(' ').join('L')}Z`).join('')}" fill="#fafcfd"/></svg><svg viewBox="0 0 ${W} ${BH}">${plab}<g data-h></g>${nums}</svg><div class="katan-pc" data-pc></div><svg viewBox="0 0 ${W} ${BH}"><g data-p></g></svg></div><div class="katan-dice"></div></div><div class="katan-hand"></div><div class="katan-act"></div><div class="katan-end"><button class="btn" data-k="main"></button><button class="btn sub" data-k="table">点と<br>費用</button></div><div class="katan-deal panel" hidden></div>`;
 const $=s=>root.querySelector(s),svg=$('.katan-b'),view=[...ps.slice(me),...ps.slice(0,me)].map(p=>p.i);let diced='',mode=null,res=null,mine_=false,talk=null,cut=[0,0,0,0,0];
 // 盤の大きさは、空いた場所に合わせる（1em＝絵の1目盛り）
-let zoom=1;const size=()=>{const b=$('.katan-bd');if(!b.clientWidth)return;zoom=Math.min(b.clientWidth/392,b.clientHeight/BH);svg.style.fontSize=zoom+'px'};size();if(window.ResizeObserver){const o=new ResizeObserver(size);o.observe($('.katan-bd'))}
+let zoom=1;const size=()=>{const b=$('.katan-bd');if(!b.clientWidth)return;zoom=Math.min(b.clientWidth/(W+2),b.clientHeight/BH);svg.style.fontSize=zoom+'px';if(big)svg.style.setProperty('--nf',Math.max(16,Math.min(18.5,12.4/zoom))+'px')};size();if(window.ResizeObserver){const o=new ResizeObserver(size);o.observe($('.katan-bd'))}
 const moving=()=>!auto&&!ctx.ff&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
 // 変わった所だけ書きかえる（全部書き直すと、絵が一瞬消えて白くちらつく）
 const put=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
@@ -212,9 +230,9 @@ const mark=(n,x,y)=>{const k=mode.list.length>12?1:1.2,[w,h,ax,ay]=SP[n].map(v=>
 function piece(k,n,x,y,z,c){let e=pcs.get(k);if(e&&e.n!=n){e.e.remove();e=null}if(!e){PCB.insertAdjacentHTML('beforeend',at(n,x,y,c));e={n,e:PCB.lastElementChild};e.e.style.zIndex=z;pcs.set(k,e)}return e.e}
 function board(){
 if(hit.length)$('[data-h]').innerHTML=hit.map(i=>`<polygon class="katan-hit" points="${pt(HX[i],.9)}" fill="#ffe9a8" fill-opacity=".35" stroke="#f2b93b" stroke-width="4" stroke-linejoin="round"/>`).join('');hit=[];
-R.forEach((p,e)=>{if(p<0)return;const a=V[E[e].a],b=V[E[e].b],k=turnOf(a,b),[x,y]=PX(E[e].x,E[e].y);piece('e'+e,`r${ps[p].i%4}${k}`,x,y,20+Math.round(y),lastNew=='e'+e?'katan-nr':'')});
+R.forEach((p,e)=>{if(p<0)return;const a=V[E[e].a],b=V[E[e].b],k=turnOf(a,b),[x,y]=PX(E[e].x,E[e].y);piece('e'+e,`r${ps[p].i%6}${k}`,x,y,20+Math.round(y),lastNew=='e'+e?'katan-nr':'')});
 {const o=HX[rob],[x,y]=PX(o.x+1,o.y-(hex[rob].r<0?6:4),.2),e=piece('rob','shark',x,y,12,'katan-sh'),q=SP.shark;e.style.zIndex=20+Math.round(y);e.style.left=(x-q[2]).toFixed(2)+'em';e.style.top=(y-q[3]).toFixed(2)+'em';svg.querySelectorAll('[data-n]').forEach(t=>t.setAttribute('opacity',+t.dataset.n==rob?.35:1))}
-B.forEach((b,v)=>{if(!b)return;const [x,y]=PX(V[v].x,V[v].y);piece('v'+v,(b.c?'c':'h')+ps[b.p].i%4,x,y,20+Math.round(y),lastNew=='v'+v?'katan-new':'')});
+B.forEach((b,v)=>{if(!b)return;const [x,y]=PX(V[v].x,V[v].y);piece('v'+v,(b.c?'c':'h')+ps[b.p].i%6,x,y,20+Math.round(y),lastNew=='v'+v?'katan-new':'')});
 put($('[data-p]'),mode?mode.list.map(i=>{if(mode.t=='h')return `<polygon class="katan-glow" points="${pt(HX[i],.84)}" fill="#ffffff55" stroke="#ea7751" stroke-width="3" stroke-linejoin="round"/>`;
 if(mode.t=='e'){const a=V[E[i].a],b=V[E[i].b];return mark('y'+turnOf(a,b),...PX(E[i].x,E[i].y))}
 const [x,y]=PX(V[i].x,V[i].y);return mode.city?`<circle class="katan-glow" cx="${x.toFixed(1)}" cy="${(y-6).toFixed(1)}" r="17" fill="none" stroke="#ea7751" stroke-width="3.5"/>`:mark('d0',x,y)}).join(''):'');
@@ -223,15 +241,15 @@ const a=e.animate([{transform:'scale(.3)',opacity:0},{transform:'translateY(-14p
 lastNew=''}
 const held=p=>sum(Object.values(dev[p]))+sum(Object.values(fresh[p]));
 const usable=()=>['k','r','y','m'].some(k=>canUse(me,k));
-function able(k){if(k=='trade')return rolled&&sum(H[me])>0;if(k=='dev')return usable()||rolled&&deck.length&&can(me,COST.dev);if(!rolled||!can(me,COST[k]))return false;return k=='road'?roads(me)<15&&edges(me).length:k=='house'?cnt(me,0)<5&&spots(me).length:homes(me).length&&cnt(me,1)<4}
+function able(k){if(k=='trade')return phase<2&&rolled&&sum(H[me])>0;if(k=='dev')return usable()||rolled&&deck.length&&can(me,COST.dev);if(!rolled||!can(me,COST[k]))return false;return k=='road'?roads(me)<15&&edges(me).length:k=='house'?cnt(me,0)<5&&spots(me).length:homes(me).length&&cnt(me,1)<4}
 function paint(){if(auto)return;
-put($('.katan-pls'),view.map(i=>`<div class="${i==cur?'on':''}" style="--c:${ps[i].color}"><i>${icon(ps[i].icon,'#fff')}</i><span><b>${ps[i].name}</b><b>${i==me?pts(i):pub(i)}点<small>${sum(H[i])}枚</small></b></span><p>${lr==i?`<u>道${len[i]}</u>`:`道${len[i]}`} ${la==i?`<u>退治${kn[i]}</u>`:`退治${kn[i]}`}</p>${held(i)?`<em>札${held(i)}</em>`:''}</div>`).join(''));
+put($('.katan-pls'),view.map(i=>`<div class="${i==cur?'on':big&&phase&&i==lead?'two':''}" style="--c:${ps[i].color};--on:${onC(ps[i].color)}"><i>${icon(ps[i].icon,onC(ps[i].color))}</i><span><b>${ps[i].name}</b><b>${i==me?pts(i):pub(i)}点<small>${sum(H[i])}枚</small></b></span><p>${big?sum(H[i])+'枚 ':''}${lr==i?`<u>道${len[i]}</u>`:`道${len[i]}`} ${la==i?`<u>退治${kn[i]}</u>`:`退治${kn[i]}`}</p>${held(i)?`<em>札${held(i)}</em>`:''}</div>`).join(''));
 put($('.katan-hand'),NM.map((t,r)=>`<div class="katan-chip" style="background:${COL[r]};--k:${INKS[r]}">${ri(r)}<span>${t}<b></b></span></div>`).join(''));
 NM.forEach((_,r)=>{const c=$('.katan-hand').children[r],b=c.querySelector('b'),v=''+H[me][r];c.classList.toggle('z',!H[me][r]);if(b.textContent!=v)b.textContent=v});
 const free=mine_&&!talk&&!(mode&&mode.force);const dn=held(me);
-put($('.katan-act'),['road','house','city','dev','trade'].map(k=>`<button data-k="${k}">${bi(k,ps[me].i%4)}<span></span><em>${COST[k]?COST[k].map((c,r)=>Array(c).fill(ri(r)).join('')).join(''):''}</em></button>`).join(''));
+put($('.katan-act'),['road','house','city','dev','trade'].map(k=>`<button data-k="${k}">${bi(k,ps[me].i%6)}<span></span><em>${COST[k]?COST[k].map((c,r)=>Array(c).fill(ri(r)).join('')).join(''):''}</em></button>`).join(''));
 [...$('.katan-act').children].forEach(b=>{const k=b.dataset.k,t=(LAB[k]||'取引')+(k=='dev'&&dn?` ${dn}`:''),l=b.children[1];b.className=mode&&mode.k==k?'on':able(k)?'':'no';b.disabled=!(free&&(rolled||k=='dev'));if(l.textContent!=t)l.textContent=t});
-const m=$('[data-k=main]');m.disabled=!free;m.textContent=!mine_?cur==me?'あなたの番':`${ps[cur].name}の番`:mode&&mode.force?'場所をえらぶ':rolled?'終わる':'サイコロをふる';
+const m=$('[data-k=main]');m.disabled=!free;m.textContent=!mine_?cur==me?'あなたの番':`${ps[cur].name}の${phase>1?'建設':phase?'行動':'番'}`:mode&&mode.force?'場所をえらぶ':rolled?'終わる':'サイコロをふる';
 dealBox();const dk=dice?dice.join()+turn:'';if(dk!=diced){diced=dk;const D=$('.katan-dice');D.style.fontSize=Math.min(1.05,zoom*1.05)+'px';D.className='katan-dice'+(dice&&moving()?' go':'');D.innerHTML=dice?`<canvas role="img" aria-label="${dice[0]}と${dice[1]}"></canvas><b>${dice[0]+dice[1]}</b>`:'';if(dice&&!auto)throwDice(D.firstChild,dice,moving())}board()}
 const pills=a=>a.map((x,r)=>x?`<span class="katan-pill" style="background:${COL[r]};color:${INKS[r]}" aria-label="${NM[r]}${x}枚">${ri(r)}${x}</span>`:'').join('');
 function dealBox(){const t=talk,b=$('.katan-deal');b.hidden=!t;$('.katan-act').style.display=$('.katan-end').style.display=t?'none':'';if(!t)return;const {p,o,w,ans,pick}=t,lackn=w.some((x,r)=>H[me][r]<x),turnMe=mine_&&p!=me&&ans[me]==null;
@@ -272,9 +290,19 @@ const fire=x=>{if(res){const f=res;res=null;f(x)}};
 // 人かCPUが決める。途中でCPUに替わっても、押しかけの画面が残らないように片づける
 const ask=async(p,ui,cpu)=>{const v=await ctx.decide(p,ui,cpu);if(p==me){mode=null;res=null;mine_=false}return v};
 ctx.on(root,'click',e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;if(b.dataset.k=='table'){sfx('select');return ctx.ask('点と費用',[{t:'とじる',v:0}],TABLE+`<div class="katan-lb">銀行の残り</div><div class="katan-hand" style="margin-bottom:12px">${NM.map((t,r)=>`<div class="katan-chip" style="background:${COL[r]};--k:${INKS[r]}" aria-label="${t}">${ri(r)}<span><b>${bank[r]}</b></span></div>`).join('')}</div>`)}fire({k:b.dataset.k,v:b.dataset.v})});
-ctx.on(svg,'click',e=>{const m=svg.getBoundingClientRect(),x=(e.clientX-m.left)/zoom,y=(e.clientY-m.top)/zoom;
+let tap=0;if(big){let id=null,lp=null,tm=0,pos=null,cand=null;const P=()=>mode.t=='e'?E:V;
+const near=()=>{const m=svg.getBoundingClientRect(),x=(pos[0]-m.left)/zoom,y=(pos[1]-m.top)/zoom,D=i=>{const q=PX(P()[i].x,P()[i].y);return Math.hypot(q[0]-x,(q[1]-y)*1.2)},i=best(mode.list,i=>-D(i));return i!=null&&D(i)<34?i:null};
+const off=()=>{clearTimeout(tm);if(lp)lp.remove();lp=null;id=null;cand=null};
+const show=()=>{if(!mode||id==null)return off();if(!lp){lp=el('<div class="katan-lp" aria-hidden="true"></div>');const c=svg.cloneNode(true);c.style.fontSize=zoom*2+'px';c.querySelectorAll('.katan-sea i').forEach(x=>x.remove());c.querySelectorAll('.katan-new,.katan-nr,.katan-glow').forEach(x=>x.classList.remove('katan-new','katan-nr','katan-glow'));lp.append(c);document.body.append(lp)}
+const i=near(),m=svg.getBoundingClientRect(),c=lp.firstChild,g=c.querySelector('[data-p]'),q=i==null?[(pos[0]-m.left)/zoom,(pos[1]-m.top)/zoom]:PX(P()[i].x,P()[i].y);
+c.style.transform=`translate(${72-q[0]*zoom*2}px,${72-q[1]*zoom*2}px)`;if(i!=cand){cand=i;[...g.children].forEach((x,k)=>x.setAttribute('opacity',mode.list[k]==i?1:.45));let r=g.querySelector('[data-c]');if(r)r.remove();if(i!=null)g.insertAdjacentHTML('beforeend',`<circle data-c cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="13" fill="none" stroke="${ps[me].color}" stroke-width="3.5"/>`)}
+let X=pos[0]-75,Yt=pos[1]-200;if(Yt<4){Yt=Math.max(4,pos[1]-100);X=pos[0]>200?pos[0]-195:pos[0]+45}lp.style.left=Math.max(4,Math.min(innerWidth-154,X))+'px';lp.style.top=Yt+'px'};
+ctx.on(svg,'pointerdown',e=>{if(!mode||mode.t=='h'||id!=null)return;id=e.pointerId;pos=[e.clientX,e.clientY];try{svg.setPointerCapture(id)}catch(x){}tm=setTimeout(show,160)});
+ctx.on(svg,'pointermove',e=>{if(e.pointerId!=id)return;const far=Math.hypot(e.clientX-pos[0],e.clientY-pos[1])>4;if(lp||far){pos=[e.clientX,e.clientY];show()}});
+ctx.on(svg,'pointerup',e=>{if(e.pointerId!=id)return;tap=performance.now();pos=[e.clientX,e.clientY];const i=mode?near():null;off();if(i!=null)fire({k:'spot',id:i})});ctx.on(svg,'pointercancel',off);ctx.offs.push(off)}
+ctx.on(svg,'click',e=>{if(performance.now()-tap<500)return;const m=svg.getBoundingClientRect(),x=(e.clientX-m.left)/zoom,y=(e.clientY-m.top)/zoom;
 // 何も選んでいない時に港や砂地を押すと、意味を教える
-if(!mode){if(!mine_||talk)return;const c=portAt.find(c=>Math.abs(c[0]-x)<26&&Math.abs(c[1]-y)<17),d=HX[hex.findIndex(h=>h.r<0)],q=PX(d.x,d.y);if(c)say(c[2]==5?'「3:1」の港：となりに家があると、\n同じ物3枚を好きな1枚に替えられる':`${NM[c[2]]}の港：となりに家があると、\n${NM[c[2]]}2枚を好きな1枚に替えられる`);else if(Math.hypot(q[0]-x,q[1]-y)<24)say('砂地：資源は出ない。\nサメは、はじめここにいる');return}
+if(!mode){if(!mine_||talk)return;const c=portAt.find(c=>Math.abs(c[0]-x)<26&&Math.abs(c[1]-y)<17),q=hex.map((h,i)=>h.r<0?PX(HX[i].x,HX[i].y):0).find(q=>q&&Math.hypot(q[0]-x,q[1]-y)<24);if(c)say(c[2]==5?'「3:1」の港：となりに家があると、\n同じ物3枚を好きな1枚に替えられる':`${NM[c[2]]}の港：となりに家があると、\n${NM[c[2]]}2枚を好きな1枚に替えられる`);else if(q)say(big?'砂地：資源は出ない。\nサメは、はじめどちらかの砂地にいる':'砂地：資源は出ない。\nサメは、はじめここにいる');return}
 const P=mode.t=='h'?HX:mode.t=='e'?E:V,D=i=>{const q=PX(P[i].x,P[i].y);return Math.hypot(q[0]-x,(q[1]-y)*1.2)},i=best(mode.list,i=>-D(i));if(i!=null&&D(i)<34)fire({k:'spot',id:i})});
 async function spot(t,list,msg){mode={t,list,force:true};mine_=true;say(msg);paint();let a;do a=await act();while(a.k!='spot');mode=null;mine_=false;return a.id}
 // 自前の下から出る画面。draw(done) が中身を作り直す
@@ -322,20 +350,20 @@ let deal0=null;
 // 1つの資源につき1本の目盛り。左へ押すと出す、右へ押すともらう（だから同じ資源どうしは作れない）
 async function tradeUI(){const d=deal0?deal0.map((x,r)=>Math.max(x,-H[me][r])):[0,0,0,0,0];
 const o=()=>d.map(x=>Math.max(0,-x)),w=()=>d.map(x=>Math.max(0,x)),bk=()=>{const g=d.map((x,r)=>x<0?r:-1).filter(r=>r>=0),t=d.map((x,r)=>x>0?r:-1).filter(r=>r>=0);return g.length==1&&t.length==1&&d[t[0]]==1?{g:g[0],w:t[0],k:rate(me,g[0])}:null};
-const a=await sheet(()=>{const b=bk(),ok=sum(o())&&sum(w()),bok=b&&H[me][b.g]>=b.k&&bank[b.w];return `<h3>取引</h3><div class="katan-sc"><span></span><span>← 出す</span><span>もらう →</span></div>${NM.map((t,r)=>`<div class="katan-step">${ri(r)}<span>${t}<small>手持ち${H[me][r]}</small></span><button data-r="${r}" data-d="-1" ${-d[r]<H[me][r]?'':'disabled'} aria-label="${t}を出す">−</button><b class="${d[r]<0?'out':d[r]>0?'in':''}">${d[r]<0?`出す${-d[r]}`:d[r]>0?`もらう${d[r]}`:'0'}</b><button data-r="${r}" data-d="1" ${d[r]<9?'':'disabled'} aria-label="${t}をもらう">＋</button></div>`).join('')}
-<button class="btn" data-a="p" ${ok?'':'disabled'}>${ok?'みんなに聞く':'出す物と、もらう物をえらぶ'}</button><button class="btn sub" data-a="b" ${bok?'':'disabled'}>${b?`銀行と ${NM[b.g]}${b.k}枚 → ${NM[b.w]}1枚`:'銀行：出す1種類・もらう1枚で使える'}</button><button class="btn sub" data-a="x">とじる</button>`},
+const a=await sheet(()=>{const b=bk(),ok=sum(o())&&sum(w()),bok=b&&H[me][b.g]>=b.k&&bank[b.w];return `<h3>${phase?'銀行と交換':'取引'}</h3><div class="katan-sc"><span></span><span>← 出す</span><span>もらう →</span></div>${NM.map((t,r)=>`<div class="katan-step">${ri(r)}<span>${t}<small>手持ち${H[me][r]}</small></span><button data-r="${r}" data-d="-1" ${-d[r]<H[me][r]?'':'disabled'} aria-label="${t}を出す">−</button><b class="${d[r]<0?'out':d[r]>0?'in':''}">${d[r]<0?`出す${-d[r]}`:d[r]>0?`もらう${d[r]}`:'0'}</b><button data-r="${r}" data-d="1" ${d[r]<9?'':'disabled'} aria-label="${t}をもらう">＋</button></div>`).join('')}
+${phase?'':`<button class="btn" data-a="p" ${ok?'':'disabled'}>${ok?'みんなに聞く':'出す物と、もらう物をえらぶ'}</button>`}<button class="btn${phase?'':' sub'}" data-a="b" ${bok?'':'disabled'}>${b?`銀行と ${NM[b.g]}${b.k}枚 → ${NM[b.w]}1枚`:'銀行：出す1種類・もらう1枚で使える'}</button><button class="btn sub" data-a="x">とじる</button>`},
 (s,draw,done)=>{s.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{d[b.dataset.r]+=+b.dataset.d;sfx('select');draw()});s.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>done(b.dataset.a))});
 if(a=='x'){deal0=null;return null}if(a=='b'){const b=bk();deal0=null;return{a:'bank',g:b.g,w:b.w}}deal0=d;return{a:'offer',o:o(),w:w()}}
 async function cardsUI(){const list=['k','r','y','m'].map(k=>({k,n:dev[me][k],f:fresh[me][k]})).filter(x=>x.n+x.f),v=dev[me].v+fresh[me].v;
 const r=await ctx.ask('カード',[...list.map(x=>({t:`${DN[x.k]}を使う（${x.n+x.f}枚）${x.n?'':'：次の番から'}`,v:x.k,dis:!canUse(me,x.k)})),{t:!deck.length?'カードは売り切れ':rolled?`1枚買う（のこり${deck.length}枚）${can(me,COST.dev)?'':'　'+need('dev')}`:'買うのはサイコロのあと',v:'buy',dis:!rolled||!deck.length||!can(me,COST.dev)},{t:'とじる',v:0,sub:true}],
 `<ul>${['k','r','y','m','v'].map(k=>`<li>${DN[k]}：${DT[k]}</li>`).join('')}</ul>${v?`<p style="text-align:center;font-weight:700">「1点」を${v}枚持っている</p>`:''}${played?'<p style="text-align:center">カードは1つの番に1枚まで</p>':''}`);
 return r=='buy'?{a:'buy'}:r?{a:'dev',k:r}:null}
-async function turnUI(){mine_=true;if(!acts){sfx('turn');say('あなたの番。サイコロをふろう')}else if(!rolled)say('サイコロをふろう');else if(fst){fst=false;const m=$('.katan-msg');if(m.textContent.length<27)m.textContent+='\n作る・取引・終わる からえらぶ'}
+async function turnUI(){mine_=true;if(phase&&!acts){sfx('turn');say(phase>1?'番の間に、道・家・街・カードを作れる':'あなたの行動だけの番。\n作る・銀行と交換・終わる')}else if(!acts){sfx('turn');say('あなたの番。サイコロをふろう')}else if(!rolled)say('サイコロをふろう');else if(fst){fst=false;const m=$('.katan-msg');if(m.textContent.length<27)m.textContent+='\n作る・取引・終わる からえらぶ'}
 for(;;){paint();const a=await act(),k=a.k;
 if(k=='spot'){const m=mode;mode=null;return{a:m.k,id:a.id}}
 if(k=='main'){if(!rolled)return{a:'roll'};return{a:'end'}}
-sfx('select');if(mode&&mode.k==k){mode=null;say('あなたの番');continue}mode=null;
-if(k=='trade'){if(!sum(H[me]))say('出せる資源がない');else{const x=await tradeUI();if(x)return x}continue}
+sfx('select');if(mode&&mode.k==k){mode=null;say(phase?'作る物をえらぶ。なければ「終わる」':'あなたの番');continue}mode=null;
+if(k=='trade'){if(phase>1)say('番の間は作るだけ。交換は自分の番に');else if(!sum(H[me]))say('出せる資源がない');else{const x=await tradeUI();if(x)return x}continue}
 if(k=='dev'){const x=await cardsUI();if(x)return x;continue}if(!COST[k])continue;
 const full=k=='road'?roads(me)>=15:k=='house'?cnt(me,0)>=5:cnt(me,1)>=4;
 if(!can(me,COST[k])){say(`${LAB[k]}には ${need(k)}`);continue}
@@ -349,27 +377,35 @@ case'buy':if(rolled&&deck.length&&can(p,COST.dev))return x;break;
 case'road':if(rolled&&can(p,COST.road)&&roads(p)<15&&edges(p).includes(x.id))return x;break;
 case'house':if(rolled&&can(p,COST.house)&&cnt(p,0)<5&&spots(p).includes(x.id))return x;break;
 case'city':if(rolled&&can(p,COST.city)&&cnt(p,1)<4&&homes(p).includes(x.id))return x;break;
-case'bank':if(rolled&&int(x.g,5)&&int(x.w,5)&&x.g!=x.w&&H[p][x.g]>=rate(p,x.g)&&bank[x.w])return x;break;
-case'offer':if(rolled&&five(x.o)&&five(x.w)&&sum(x.o)&&sum(x.w)&&x.o.every((v,r)=>v<=H[p][r]&&!(v&&x.w[r])))return x}return{a:rolled?'end':'roll'}}
+case'bank':if(phase<2&&rolled&&int(x.g,5)&&int(x.w,5)&&x.g!=x.w&&H[p][x.g]>=rate(p,x.g)&&bank[x.w])return x;break;
+case'offer':if(!phase&&rolled&&five(x.o)&&five(x.w)&&sum(x.o)&&sum(x.w)&&x.o.every((v,r)=>v<=H[p][r]&&!(v&&x.w[r])))return x}return{a:rolled?'end':'roll'}}
 /* ---- 勝った時の演出。見せるだけで、進行の値には使わない。読めない・動かない時は、いつもの結果の窓だけになる ---- */
 let lib=null;const winLib=()=>{if(lib||auto)return lib;lib=new Promise((ok,no)=>{if(window.KATAN_WIN)return ok(window.KATAN_WIN);const s=document.createElement('script');s.src='games/katan_win.js?v='+WINV;s.onload=()=>window.KATAN_WIN?ok(window.KATAN_WIN):no();s.onerror=()=>{s.remove();no()};document.head.append(s)});lib.catch(()=>{lib=null});return lib};
-const winData=p=>{const P=v=>({x:v.x/U,z:v.y/U}),vs=V.map(P),hs=HX.map((h,i)=>({...P(h),r:hex[i].r,n:hex[i].n}));return{img:IMG,colors:PC,hex:hs,V:vs,ports:ports.map(({e,t})=>({a:vs[E[e].a],b:vs[E[e].b],h:hs[E[e].h[0]],t})),houses:B.map((b,v)=>b&&{...vs[v],p:b.p%4,c:b.c}).filter(Boolean),roads:R.map((q,e)=>q<0?null:{a:vs[E[e].a],b:vs[E[e].b],p:q%4}).filter(Boolean),rob:hs[rob],rows:n,
- win:{p:p%4,icon:ps[p].icon,mark:SEA.P[ps[p].icon],color:ps[p].color,name:ps[p].name,me:p==me,pts:pts(p)+'点'},board(){const r=$('.katan-b').getBoundingClientRect(),e=r.width/390;return{x:r.left+195*e,y:r.top+147.6*e,u:US*e}}}};
+const winData=p=>{const P=v=>({x:v.x/U,z:v.y/U}),vs=V.map(P),hs=HX.map((h,i)=>({...P(h),r:hex[i].r,n:hex[i].n}));return{img:IMG,colors:PC,hex:hs,V:vs,ports:ports.map(({e,t})=>({a:vs[E[e].a],b:vs[E[e].b],h:hs[E[e].h[0]],t})),houses:B.map((b,v)=>b&&{...vs[v],p:b.p,c:b.c}).filter(Boolean),roads:R.map((q,e)=>q<0?null:{a:vs[E[e].a],b:vs[E[e].b],p:q}).filter(Boolean),rob:hs[rob],rows:n,
+ win:{p,icon:ps[p].icon,mark:SEA.P[ps[p].icon],color:ps[p].color,name:ps[p].name,me:p==me,pts:pts(p)+'点'},board(){const r=$('.katan-b').getBoundingClientRect(),e=r.width/W;return{x:r.left+CX*e,y:r.top+(CY-22.4)*e,u:US*e}}}};
 const winShow=async p=>{let w=null;try{const L=await Promise.race([winLib(),new Promise((_,no)=>setTimeout(no,4000))]);if(ctx.dead)return null;w=L.prep(winData(p));ctx.offs.push(()=>w.close());const ok=await Promise.race([w.ready,new Promise(r=>setTimeout(r,5000,false))]);if(!ok||ctx.dead){w.close();return null}return w}catch(e){console.warn("勝利演出なし",e);w?.close();return null}};
 /* ---- 進行 ---- */
-let acts=0,talks=0,fst=false;const nay=ps.map(()=>[]); // nay=断られた話の覚え
+let acts=0,talks=0,fst=false,lead=-1;const nay=ps.map(()=>[]); // nay=断られた話の覚え
 const st=rnd(n),seat=ps.map((_,i)=>(st+i)%n),order=[...seat,...seat.slice().reverse()];cur=st;paint();await ctx.toast(`${ps[st].name}から始める`);
 for(let i=0;i<order.length;i++){const p=cur=order[i],fr=V.map((_,v)=>v).filter(open);if(p!=me){say(`${ps[p].name}が${i<n?1:2}つ目の家の場所をえらんでいる`);paint()}
 let v=await ask(p,()=>{sfx('turn');return spot('v',fr,`${i<n?'1':'2'}つ目の家を置く。オレンジの6と8がよく出る`)},()=>homePick(p,fr));if(!fr.includes(v))v=fr[0];place(p,'house',v);sfx('play');
 if(i>=n)V[v].h.forEach(h=>{if(hex[h].r>=0)gain(p,hex[h].r)});await step(`${ps[p].name}が家を置いた${i>=n?'。まわりの資源をもらった':''}`,p==me?200:500);
 const es=V[v].e.filter(e=>R[e]<0);let e=await ask(p,()=>spot('e',es,'家から道を1本のばす'),()=>strPick(p,v,es));if(!es.includes(e))e=es[0];place(p,'road',e);await step(`${ps[p].name}が道を置いた`,p==me?200:400)}
-let late=false;const LIM=n*200;// 終わらない時の安全止め
-for(turn=0;turn<LIM&&!over;turn++){const p=cur=(st+turn)%n;rolled=played=fst=false;acts=talks=0;dice=null;deal0=null;if(p!=me)say(`${ps[p].name}の番`);paint();if(p!=me)await ctx.wait(450);
-while(!won(p)){if(!ctx.ff&&ps.some((_,q)=>pub(q)>=goal-2))winLib();late=ctx.ff;const x=legal(p,await ask(p,turnUI,()=>brain(p)));acts++;if(x.a=='end')break;
+let late=false;
+// できる事が「終わる」しかない人の番は、待たせずに飛ばす（5〜6人の追加の番だけ）
+const idle=p=>!(roads(p)<15&&can(p,COST.road)&&edges(p).length||cnt(p,0)<5&&can(p,COST.house)&&spots(p).length||cnt(p,1)<4&&can(p,COST.city)&&homes(p).length||deck.length&&can(p,COST.dev)||phase<2&&(['k','r','y','m'].some(k=>canUse(p,k))||H[p].some((x,r)=>x>=rate(p,r)&&bank.some((b,w)=>b&&w!=r))));
+const ripen=p=>{for(const k in fresh[p]){dev[p][k]+=fresh[p][k];fresh[p][k]=0}};
+const play=async p=>{while(phase>1||!won(p)){if(!ctx.ff&&ps.some((_,q)=>pub(q)>=goal-2))winLib();late=ctx.ff;const x=legal(p,await ask(p,turnUI,()=>brain(p)));acts++;if(x.a=='end')break;
 if(x.a=='roll'){await roll(p);fst=true}else if(x.a=='dev')await useDev(p,x.k);else if(x.a=='buy')await buyDev(p);
 else if(x.a=='bank'){const k=rate(p,x.g);H[p][x.g]-=k;bank[x.g]+=k;gain(p,x.w);sfx('play');await step(`${ps[p].name}が銀行で${NM[x.g]}${k}枚を${NM[x.w]}に替えた`,p==me?150:650)}
-else if(x.a=='offer')await parley(p,x.o,x.w);else await build(p,x.a,x.id)}
-if(won(p)){over=true;break}for(const k in fresh[p]){dev[p][k]+=fresh[p][k];fresh[p][k]=0}if(auto&&turn%8==7)await ctx.wait(0)}
+else if(x.a=='offer')await parley(p,x.o,x.w);else await build(p,x.a,x.id)}};
+const LIM=n*200;// 終わらない時の安全止め
+for(turn=0;turn<LIM&&!over;turn++){const p=cur=(st+turn)%n;phase=0;lead=p;rolled=played=fst=false;acts=talks=0;dice=null;deal0=null;if(p!=me)say(`${ps[p].name}の番`);paint();if(p!=me)await ctx.wait(450);
+await play(p);
+if(won(p)){over=true;break}ripen(p);
+if(big){rolled=true;for(const q of old?ps.slice(1).map((_,i)=>(p+1+i)%n):[(p+3)%n]){phase=old?2:1;cur=q;played=fst=false;acts=talks=0;deal0=null;if(!(phase<2&&won(q))){if(idle(q)){ctx.debug.skips.push([turn,q]);continue}if(q!=me)say(`${ps[q].name}の${old?'建設':'行動だけの番'}`);paint();await ctx.wait(q==me?0:350);await play(q)}
+if(phase<2&&won(q)){over=true;break}ripen(q)}if(over)break}
+if(auto&&turn%8==7)await ctx.wait(0)}
 const rk=ps.map((_,p)=>p).sort((a,b)=>(over?(b==cur)-(a==cur):0)||pts(b)-pts(a)||a-b);paint();
 {const end_={title:over?`${ps[rk[0]].name}の勝ち`:`時間切れ。${ps[rk[0]].name}が一番`,rows:rk.map((p,i)=>({seat:p,name:ps[p].name,score:`${pts(p)}点`,me:p==me,rank:over&&i==0?1:1+rk.filter(q=>pts(q)>pts(p)||over&&q==cur).length}))},memo=rk.map(p=>`家${cnt(p,0)} 街${cnt(p,1)}${lr==p?' 長い道':''}${la==p?' 退治最多':''}${dev[p].v+fresh[p].v?` 1点札${dev[p].v+fresh[p].v}`:''}`);
 const show=over&&!auto&&!late&&!ctx.ff?winShow(cur):null;
@@ -379,6 +415,6 @@ const w=show&&await show;let cut=false;
 if(ctx.net&&over&&!auto&&!late&&!ctx.ff&&!ctx.dead){const need=new Set(ps.map((_,i)=>i).filter(i=>!ctx.isCpu(i)));ctx.post({wr:me});await Promise.race([(async()=>{while(need.size&&!ctx.dead){const m=await ctx.nextPost();if(m&&m.wr!=null)need.delete(m.wr)}})(),new Promise(r=>setTimeout(r,4000))])}
 if(w&&!ctx.dead){document.querySelectorAll('.toast').forEach(e=>e.remove());cut=await new Promise(r=>w.play(r,{ac:SEA.ac,vol:window.HOME?HOME.vol:0,still:matchMedia('(prefers-reduced-motion:reduce)').matches}))}
 ctx.result({...end_,note:rk.map((p,i)=>`${ps[p].name}：${memo[i]}`).join('<br>')});
-if(w&&!cut&&!ctx.dead){const v=[...document.querySelectorAll('.veil')].pop();if(v){v.classList.add('katan-wv');v.querySelectorAll('.rank').forEach((r,i)=>{const p=rk[i],u=r.querySelector('u');u.before(el(`<small>${memo[i]}</small>`));r.querySelector('em').after(el(`<i style="background:${ps[p].color}">${icon(ps[p].icon,'#fff')}</i>`))})}}}
+if(w&&!cut&&!ctx.dead){const v=[...document.querySelectorAll('.veil')].pop();if(v){v.classList.add('katan-wv');v.querySelectorAll('.rank').forEach((r,i)=>{const p=rk[i],u=r.querySelector('u');u.before(el(`<small>${memo[i]}</small>`));r.querySelector('em').after(el(`<i style="background:${ps[p].color}">${icon(ps[p].icon,onC(ps[p].color))}</i>`))})}}}
 if(auto&&SEA.last)SEA.last.stat={turns:turn+1,over}
 }})})();
