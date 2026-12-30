@@ -64,6 +64,9 @@ const CSS=`
 .katan-tb{width:100%;border-collapse:collapse;font-size:15px}.katan-tb td{padding:6px 2px;border-bottom:1px solid #2f364018}.katan-tb td:first-child:not([colspan]){white-space:nowrap}.katan-tb td:last-child{text-align:right;white-space:nowrap}@media(max-height:680px){.katan-tb{font-size:13.5px}.katan-tb td{padding:2px 1px}.katan-tb .katan-ri{width:19px;height:19px}.katan-chip{height:62px}.katan-chip .katan-ri{height:31px}.katan-act button{height:62px}.katan-act button>img,.katan-act button>svg{height:22px}.katan-act{margin:6px 0}.katan-end .btn{min-height:46px}.katan-msg{margin-top:3px}}
 .katan-step{display:flex;align-items:center;gap:8px;margin:5px 0;font-weight:700}.katan-step .katan-ri{width:32px;height:30px}.katan-step span{flex:1}.katan-step button{width:46px;height:44px;border-radius:12px;background:#fff;box-shadow:var(--sh);font-size:20px;font-weight:900}.katan-step button:active{background:#dbe4ec}.katan-step button:disabled{opacity:.3}.katan-step b{width:2.6em;text-align:center}
 .katan-step small{display:block;font-size:12px;font-weight:500;line-height:1.1;color:var(--sub)}.katan-sc{display:flex;justify-content:flex-end;gap:14px;font-size:12.5px;font-weight:700;color:var(--sub)}.katan-sc+.katan-step b,.katan-step:has(small) b{width:4em;font-size:14px}.katan-step b.out{color:#b83f3f}.katan-step b.in{color:#23764b}.katan-step:has(small){margin:4px 0;line-height:1.2}
+.katan-wv{background:none!important;place-items:end center!important;padding:10px!important;overflow:hidden!important;animation:none!important}.katan-wv .sheet{width:min(100%,460px);padding:12px 14px 13px;border-radius:24px;background:#f1f5f9;box-shadow:0 -6px 30px #0003;animation:katan-up .5s cubic-bezier(.2,.9,.3,1) both!important;max-height:calc(100dvh - 20px)}@keyframes katan-up{from{transform:translateY(110%)}}
+.katan-wv h3,.katan-wv p{display:none}.katan-wv .rank{height:33px;margin:0 0 4px;padding:0 13px;white-space:nowrap;gap:8px;background:#fff}.katan-wv .rank.me{background:#fbe0d6}.katan-wv .rank em{font-size:18px;width:.95em}.katan-wv .rank i{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center}.katan-wv .rank i svg{width:17px;display:block}.katan-wv .rank small{font-size:12px;font-weight:700;color:var(--sub);overflow:hidden;text-overflow:ellipsis}.katan-wv .sheet>.row:last-child{position:static;margin:9px 0 0;padding:0;background:none}.katan-wv .btn{min-height:46px;padding:6px 10px}
+@media(min-aspect-ratio:108/100){.katan-wv{place-items:center end!important}.katan-wv .sheet{width:calc(min(380px,40vw) - 14px)}@keyframes katan-up{from{transform:translateX(110%)}}}
 .katan-deal{flex:none;min-height:136px;margin:8px 0 0;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;animation:fade .2s both;background:#fff;box-shadow:var(--sh)}.katan-deal[hidden]{display:none}
 .katan-deal>div{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-weight:700;font-size:14px;line-height:1.2}.katan-deal .st{gap:4px 12px;font-size:13px}.katan-deal .st i{font-style:normal;color:var(--sub);font-weight:500}.katan-deal .st i.y{color:#23764b;font-weight:700}
 .katan-pill{display:inline-flex;align-items:center;gap:2px;border-radius:9px;padding:3px 6px;font-weight:900;font-size:15px}.katan-deal .row{gap:8px;flex-wrap:nowrap}.katan-deal .row .btn{min-height:46px;padding:4px 6px;font-size:15px;line-height:1.15}.katan-deal .row .btn.sub{background:#e9eef4}
@@ -71,6 +74,7 @@ const CSS=`
 @media(max-width:380px){.katan-pls i{width:21px;height:21px}.katan-pls i svg{width:16px}.katan-pls>div{gap:0 3px;padding-left:4px}.katan-pls b+b{font-size:14px}.katan-pls small{margin-left:1px}}
 @media(prefers-reduced-motion:reduce){.katan-new,.katan-nr,.katan-dice.go b,.katan-glow,.katan-sea i::before{animation:none}.katan-sh{transition:none}}
 `;
+const WINV='1230114649';// 勝利演出（games/katan_win.js）の版
 const TABLE=`<table class="katan-tb">${['road','house','city','dev'].map(k=>`<tr><td>${LAB[k]}</td><td>${COST[k].map((n,r)=>n?`<span style="white-space:nowrap">${ri(r)}${n}</span>`:'').join(' ')}</td><td>${{road:'',house:'1点',city:'2点',dev:'中身はお楽しみ'}[k]}</td></tr>`).join('')}<tr><td colspan="2">いちばん長い道（5本以上）</td><td>＋2点</td></tr><tr><td colspan="2">サメ退治がいちばん多い（3回以上）</td><td>＋2点</td></tr><tr><td colspan="2">銀行との交換</td><td>同じ物4枚で1枚</td></tr><tr><td colspan="2">「3:1」の港に家がある</td><td>同じ物3枚で1枚</td></tr><tr><td colspan="2">絵つき「2:1」の港に家</td><td>絵の資源2枚で1枚</td></tr></table>`;
 SEA.add({id:'katan',name:'カータン',kind:'board',icon:'wave',color:'var(--teal)',people:'1〜4人',min:3,max:4,total:4,
 rules:['サイコロの合計と同じ数字のマスから、となりに家がある人が資源をもらう（街なら2枚）。砂地は何も出ない。','資源で道・家・街・カードを作る。カードは1つの番に1枚、買った次の番から。','家は自分の道の先に、ほかの家から2本以上はなす。道は相手の家の先へのばせない。','家1点、街2点。5本以上でいちばん長い道と、3回以上でいちばん多いサメ退治は2点ずつ。自分の番に目標へ届けば勝ち。','7が出たら8枚以上の人は半分捨て、サメが動いて1枚うばう。サメのマスは資源なし。','自分の番に資源を交換できる。ほかの全員に話を出し、受けた人と替える。銀行とも、同じ物4枚を好きな1枚に替えられる。「3:1」の港に家があれば同じ物3枚、絵つきの「2:1」なら絵の資源2枚で替えられる。'],
@@ -101,7 +105,7 @@ const s=new Set;E.forEach((e,i)=>{if(R[i]==p){s.add(e.a);s.add(e.b)}});s.forEach
 function titles(){len=ps.map((_,p)=>longest(p));const m=Math.max(...len);if(lr<0||len[lr]<m||m<5){const w=len.map((x,p)=>x==m?p:-1).filter(p=>p>=0);const o=lr;lr=m>=5&&w.length==1?w[0]:-1;if(lr>=0&&lr!=o)return `${ps[lr].name}が「いちばん長い道」`;if(lr<0&&o>=0)return '「いちばん長い道」は持ち主なしになった'}}
 function place(p,k,id){if(k=='road'){R[id]=p;lastNew='e'+id}else{B[id]={p,c:k=='city'?1:0};lastNew='v'+id}return titles()}
 // 検査用ののぞき窓（画面には出さない）
-ctx.debug={n,goal,ps,HX,V,E,hex,port,ports,B,R,H,bank,dev,fresh,kn,deck,longest,titles,pts,get lr(){return lr},set lr(x){lr=x},get la(){return la},get len(){return len},get rob(){return rob},get cur(){return cur},get turn(){return turn},get rolled(){return rolled},get played(){return played},get dice(){return dice},get over(){return over}};
+ctx.debug={win:p=>winShow(p),n,goal,ps,HX,V,E,hex,port,ports,B,R,H,bank,dev,fresh,kn,deck,longest,titles,pts,get lr(){return lr},set lr(x){lr=x},get la(){return la},get len(){return len},get rob(){return rob},get cur(){return cur},get turn(){return turn},get rolled(){return rolled},get played(){return played},get dice(){return dice},get over(){return over}};
 // 相手全員が持つ枚数。銀行の残りと自分の手札から誰でも数えられる
 const outside=(p,r)=>19-bank[r]-H[p][r];
 /* ---- CPUの頭（自分の手札と、見えている物だけを使う） ---- */
@@ -347,6 +351,11 @@ case'house':if(rolled&&can(p,COST.house)&&cnt(p,0)<5&&spots(p).includes(x.id))re
 case'city':if(rolled&&can(p,COST.city)&&cnt(p,1)<4&&homes(p).includes(x.id))return x;break;
 case'bank':if(rolled&&int(x.g,5)&&int(x.w,5)&&x.g!=x.w&&H[p][x.g]>=rate(p,x.g)&&bank[x.w])return x;break;
 case'offer':if(rolled&&five(x.o)&&five(x.w)&&sum(x.o)&&sum(x.w)&&x.o.every((v,r)=>v<=H[p][r]&&!(v&&x.w[r])))return x}return{a:rolled?'end':'roll'}}
+/* ---- 勝った時の演出。見せるだけで、進行の値には使わない。読めない・動かない時は、いつもの結果の窓だけになる ---- */
+let lib=null;const winLib=()=>{if(lib||auto)return lib;lib=new Promise((ok,no)=>{if(window.KATAN_WIN)return ok(window.KATAN_WIN);const s=document.createElement('script');s.src='games/katan_win.js?v='+WINV;s.onload=()=>window.KATAN_WIN?ok(window.KATAN_WIN):no();s.onerror=()=>{s.remove();no()};document.head.append(s)});lib.catch(()=>{lib=null});return lib};
+const winData=p=>{const P=v=>({x:v.x/U,z:v.y/U}),vs=V.map(P),hs=HX.map((h,i)=>({...P(h),r:hex[i].r,n:hex[i].n}));return{img:IMG,colors:PC,hex:hs,V:vs,ports:ports.map(({e,t})=>({a:vs[E[e].a],b:vs[E[e].b],h:hs[E[e].h[0]],t})),houses:B.map((b,v)=>b&&{...vs[v],p:b.p%4,c:b.c}).filter(Boolean),roads:R.map((q,e)=>q<0?null:{a:vs[E[e].a],b:vs[E[e].b],p:q%4}).filter(Boolean),rob:hs[rob],rows:n,
+ win:{p:p%4,icon:ps[p].icon,mark:SEA.P[ps[p].icon],color:ps[p].color,name:ps[p].name,me:p==me,pts:pts(p)+'点'},board(){const r=$('.katan-b').getBoundingClientRect(),e=r.width/390;return{x:r.left+195*e,y:r.top+147.6*e,u:US*e}}}};
+const winShow=async p=>{let w=null;try{const L=await Promise.race([winLib(),new Promise((_,no)=>setTimeout(no,4000))]);if(ctx.dead)return null;w=L.prep(winData(p));ctx.offs.push(()=>w.close());const ok=await Promise.race([w.ready,new Promise(r=>setTimeout(r,5000,false))]);if(!ok||ctx.dead){w.close();return null}return w}catch(e){console.warn("勝利演出なし",e);w?.close();return null}};
 /* ---- 進行 ---- */
 let acts=0,talks=0,fst=false;const nay=ps.map(()=>[]); // nay=断られた話の覚え
 const st=rnd(n),seat=ps.map((_,i)=>(st+i)%n),order=[...seat,...seat.slice().reverse()];cur=st;paint();await ctx.toast(`${ps[st].name}から始める`);
@@ -354,15 +363,22 @@ for(let i=0;i<order.length;i++){const p=cur=order[i],fr=V.map((_,v)=>v).filter(o
 let v=await ask(p,()=>{sfx('turn');return spot('v',fr,`${i<n?'1':'2'}つ目の家を置く。オレンジの6と8がよく出る`)},()=>homePick(p,fr));if(!fr.includes(v))v=fr[0];place(p,'house',v);sfx('play');
 if(i>=n)V[v].h.forEach(h=>{if(hex[h].r>=0)gain(p,hex[h].r)});await step(`${ps[p].name}が家を置いた${i>=n?'。まわりの資源をもらった':''}`,p==me?200:500);
 const es=V[v].e.filter(e=>R[e]<0);let e=await ask(p,()=>spot('e',es,'家から道を1本のばす'),()=>strPick(p,v,es));if(!es.includes(e))e=es[0];place(p,'road',e);await step(`${ps[p].name}が道を置いた`,p==me?200:400)}
-const LIM=n*200;// 終わらない時の安全止め
+let late=false;const LIM=n*200;// 終わらない時の安全止め
 for(turn=0;turn<LIM&&!over;turn++){const p=cur=(st+turn)%n;rolled=played=fst=false;acts=talks=0;dice=null;deal0=null;if(p!=me)say(`${ps[p].name}の番`);paint();if(p!=me)await ctx.wait(450);
-while(!won(p)){const x=legal(p,await ask(p,turnUI,()=>brain(p)));acts++;if(x.a=='end')break;
+while(!won(p)){if(!ctx.ff&&ps.some((_,q)=>pub(q)>=goal-2))winLib();late=ctx.ff;const x=legal(p,await ask(p,turnUI,()=>brain(p)));acts++;if(x.a=='end')break;
 if(x.a=='roll'){await roll(p);fst=true}else if(x.a=='dev')await useDev(p,x.k);else if(x.a=='buy')await buyDev(p);
 else if(x.a=='bank'){const k=rate(p,x.g);H[p][x.g]-=k;bank[x.g]+=k;gain(p,x.w);sfx('play');await step(`${ps[p].name}が銀行で${NM[x.g]}${k}枚を${NM[x.w]}に替えた`,p==me?150:650)}
 else if(x.a=='offer')await parley(p,x.o,x.w);else await build(p,x.a,x.id)}
 if(won(p)){over=true;break}for(const k in fresh[p]){dev[p][k]+=fresh[p][k];fresh[p][k]=0}if(auto&&turn%8==7)await ctx.wait(0)}
 const rk=ps.map((_,p)=>p).sort((a,b)=>(over?(b==cur)-(a==cur):0)||pts(b)-pts(a)||a-b);paint();
-if(over)await ctx.toast(cur==me?'目標の点にとどいた':`${ps[cur].name}が${goal}点にとどいた`,1500);
-ctx.result({title:over?`${ps[rk[0]].name}の勝ち`:`時間切れ。${ps[rk[0]].name}が一番`,rows:rk.map((p,i)=>({seat:p,name:ps[p].name,score:`${pts(p)}点`,me:p==me,rank:over&&i==0?1:1+rk.filter(q=>pts(q)>pts(p)||over&&q==cur).length})),note:rk.map(p=>`${ps[p].name}：家${cnt(p,0)} 街${cnt(p,1)}${lr==p?' 長い道':''}${la==p?' 退治最多':''}${dev[p].v+fresh[p].v?` 1点札${dev[p].v+fresh[p].v}`:''}`).join('<br>')});
+{const end_={title:over?`${ps[rk[0]].name}の勝ち`:`時間切れ。${ps[rk[0]].name}が一番`,rows:rk.map((p,i)=>({seat:p,name:ps[p].name,score:`${pts(p)}点`,me:p==me,rank:over&&i==0?1:1+rk.filter(q=>pts(q)>pts(p)||over&&q==cur).length}))},memo=rk.map(p=>`家${cnt(p,0)} 街${cnt(p,1)}${lr==p?' 長い道':''}${la==p?' 退治最多':''}${dev[p].v+fresh[p].v?` 1点札${dev[p].v+fresh[p].v}`:''}`);
+const show=over&&!auto&&!late&&!ctx.ff?winShow(cur):null;
+if(over)await ctx.toast(cur==me?'目標の点にとどいた':`${ps[cur].name}が${goal}点にとどいた`,show?1200:1500);
+const w=show&&await show;let cut=false;
+// 部屋では、全員の準備がそろってから同時に始める（待つのは長くて4秒）。見せる合図だけで、勝敗には使わない
+if(ctx.net&&over&&!auto&&!late&&!ctx.ff&&!ctx.dead){const need=new Set(ps.map((_,i)=>i).filter(i=>!ctx.isCpu(i)));ctx.post({wr:me});await Promise.race([(async()=>{while(need.size&&!ctx.dead){const m=await ctx.nextPost();if(m&&m.wr!=null)need.delete(m.wr)}})(),new Promise(r=>setTimeout(r,4000))])}
+if(w&&!ctx.dead){document.querySelectorAll('.toast').forEach(e=>e.remove());cut=await new Promise(r=>w.play(r,{ac:SEA.ac,vol:window.HOME?HOME.vol:0,still:matchMedia('(prefers-reduced-motion:reduce)').matches}))}
+ctx.result({...end_,note:rk.map((p,i)=>`${ps[p].name}：${memo[i]}`).join('<br>')});
+if(w&&!cut&&!ctx.dead){const v=[...document.querySelectorAll('.veil')].pop();if(v){v.classList.add('katan-wv');v.querySelectorAll('.rank').forEach((r,i)=>{const p=rk[i],u=r.querySelector('u');u.before(el(`<small>${memo[i]}</small>`));r.querySelector('em').after(el(`<i style="background:${ps[p].color}">${icon(ps[p].icon,'#fff')}</i>`))})}}}
 if(auto&&SEA.last)SEA.last.stat={turns:turn+1,over}
 }})})();
