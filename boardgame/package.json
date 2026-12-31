@@ -1,0 +1,10 @@
+{
+  "name": "boardgame-arena",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/check.mjs",
+    "show": "node tests/check.mjs show"
+  },
+  "devDependencies": { "playwright-core": "1.66.1" }
+}

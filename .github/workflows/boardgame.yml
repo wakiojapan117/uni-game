@@ -1,0 +1,35 @@
+name: ボードゲームアリーナ 点検と公開
+# AIの枝が届いたら、最新のmainと合わせて点検し、合格した時だけ本番に入れて公開する
+on:
+  push:
+    branches: ['claude/**', 'gemini/**', 'draft/**']
+    paths: ['boardgame/**']
+permissions: { contents: write, pages: write }
+concurrency: { group: boardgame }
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - name: 最新のmainと合わせる
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; git config core.quotepath off
+          git fetch origin main; git merge --no-edit origin/main || { echo "::error::ほかの人の変更とぶつかりました。手元で git merge origin/main して直してください"; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 点検
+        working-directory: boardgame
+        run: npm ci && npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: boardgame-pics, path: boardgame/tests/pics, if-no-files-found: ignore, retention-days: 7 }
+      - name: 本番に入れて公開
+        if: ${{ !startsWith(github.ref_name, 'draft/') }}
+        env: { GH_TOKEN: '${{ github.token }}', BRANCH: '${{ github.ref_name }}' }
+        run: |
+          git diff --name-only -z origin/main HEAD -- boardgame | xargs -0 -r node boardgame/tests/stamp.mjs
+          git add boardgame; git commit -qm "ボードゲームアリーナ 公開：$BRANCH" || true
+          for i in 1 2 3 4; do git push origin HEAD:main && break; [ $i = 4 ] && exit 1; git fetch origin main; git diff --quiet "$(git merge-base HEAD origin/main)" origin/main -- boardgame || { echo "::error::点検のあいだに別の変更が入りました。もう一度実行してください"; exit 1; }; git merge --no-edit origin/main; done
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
