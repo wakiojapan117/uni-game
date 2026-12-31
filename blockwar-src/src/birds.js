@@ -11,7 +11,7 @@ export const BIRDS = { port: [
   arc(-88, 5.2, 3, 7.4, 2), // stone seat of the fountain
   { at: W(65.6, 1.7), y: .9, n: 4, r: 1.1 }, // 岸壁
   row([13.1, 13.7, 14.6].map((t, i) => [...W(69.85, t), Math.PI / 2 + [-.1, .2, 0][i]]), 4.05) ] }; // eaves of the boat shed
-BIRDS.portA = BIRDS.portC = BIRDS.port;
+BIRDS.portA = BIRDS.port2 = BIRDS.portC = BIRDS.port;
 const NEAR = 3.4, SHOT = 7, CLEAR = 9, S = .0124, N = 48; // one voxel = 1.24 cm: a bird is 30 cm long
 const col = new THREE.Color();
 // ---- the look (design E, "sharp papercraft"): folded sheets instead of blocks. Units: voxels of S metres, forward = -z, feet at y 0.

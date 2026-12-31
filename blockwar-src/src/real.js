@@ -1,12 +1,13 @@
 // 港町A・C: the photo-like water (A and C) and the sky, light and surfaces (C). Written in another chat on 12-27 against the built page
 // (vault: tools/blockwar-review/water/{water,look}.js); the short names below are the ones of that build.
-import * as THREE from 'three'; import { lx } from './light.js'; import { MAP } from './map.js'; import { HZ, SK, out } from './sky.js'; import { mk as V0, VS as $2, streams as Ru, CH as ge, hw as xb, F as ri, LV as Vu, PH as wc, TIER as Lc } from './water.js'; import Fu from './maps/port_sdf.webp';
+import * as THREE from 'three'; import { lx, R2 } from './light.js'; import { MAP } from './map.js'; import { HZ, SK, out } from './sky.js'; import { mk as V0, VS as $2, streams as Ru, CH as ge, hw as xb, F as ri, LV as Vu, PH as wc, TIER as Lc } from './water.js'; import Fu from './maps/port_sdf.webp'; import { port2 } from './port2.js';
 const y5 = THREE.DataTexture, le = THREE.RepeatWrapping, kC = THREE.NoColorSpace, oi = THREE.CanvasTexture, mt = THREE.TextureLoader, kK = THREE.Group, hK = THREE.Mesh, JC = THREE.PlaneGeometry, wC = THREE.RingGeometry, vg = THREE.Vector4, yo = THREE.Vector3, Cg = THREE.BufferGeometry, bK = THREE.Float32BufferAttribute, z0 = THREE.InstancedBufferGeometry, $t = THREE.InstancedBufferAttribute, fg = THREE.ShaderMaterial, qC = THREE.BackSide, zg = THREE.DoubleSide, YC = THREE.MeshLambertMaterial, m5 = THREE.SphereGeometry, TK = THREE.ShaderChunk, Mc = HZ, si = out;
 let Zu, ra, dy, sM;
-export function real(V, o) { ra = o.geos; dy = o.tex; sM = o.rings; realWater(V, o); if (MAP.look.real === 'C') realLook(V, o) }
+export const shoreTex = () => Zu;
+export function real(V, o) { ra = o.geos; dy = o.tex; sM = o.rings; realWater(V, o); if ('CD'.includes(MAP.look.real)) realLook(V, o); if (MAP.look.real === 'D') port2(V, o) }
 // ---- realWater: photo-like water for portA / portC (fountain + sea). Everything lives in g.wt, textures are shared & kept.
 var rwTex = null;
-function rwMakeTex() {
+export function rwMakeTex() {
   if (rwTex) return rwTex;
   let seed = 9, R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   let done = (d, n) => {
@@ -62,7 +63,7 @@ function rwMakeTex() {
   }
   return rwTex = { w: done(d, n), s: done(e, m) };
 }
-var rwCommon = `uniform sampler2D rwW, rwS;
+export var rwCommon = `uniform sampler2D rwW, rwS;
 #ifdef REALC
 vec3 realSkyL(vec3 d, float lod, float amt){ d.y = abs(d.y); vec3 c = mix(vec3(.545, .708, .807), vec3(.215, .42, .67), smoothstep(0., .32, d.y)); c = mix(c, vec3(.028, .159, .456), smoothstep(.2, .95, d.y)); vec2 p = d.xz / (d.y + .16); float a = textureLod(rwW, p * .05 + .3, lod).g * .6 + textureLod(rwW, p * vec2(.13, .21), lod).g * .4; return mix(c, vec3(.86, .89, .92), smoothstep(.50, .72 + lod * .03, a) * amt * smoothstep(.02, .2, d.y)); }
 #define SKY realSkyRef
@@ -158,7 +159,7 @@ void main(){ vec3 e = cameraPosition - p; float d = length(e); e /= d; vec2 q = 
   gl_FragColor = vec4(min(c, vec3(4.)), 1.); }`;
 
 function realWater(g, o) {
-  let X = rwMakeTex(), isC = MAP.look.real === "C";
+  let X = rwMakeTex(), isC = "CD".includes(MAP.look.real);
   if (g.wt) g.wg.remove(g.wt), g.wt.traverse((y) => {
     y.geometry?.dispose(), y.material?.dispose();
   });
@@ -173,7 +174,7 @@ function realWater(g, o) {
     return h.renderOrder = r, G.add(h), h;
   };
   let sea = add(new JC(900, 900).rotateX(-Math.PI / 2), mk($2, rwSea, { dm: { value: Zu } }), 0);
-  sea.position.y = -0.35, sea.frustumCulled = false;
+  sea.position.y = -0.35, sea.frustumCulled = false; if (MAP.look.real === 'D') sea.visible = false; // 港2 brings its own
   let F = [null, Ru(1), Ru(2)], hw = (k) => Array.from({ length: 7 }, (_, i) => i < ge[k].n ? xb(ge[k].n, i) : 0), H = [null, hw(1), hw(2)];
   [[2.22, 3.74], [1.3, 2.02], [0.42, 1.12]].forEach(([a, b], i) => {
     let k = i < 2 ? i + 1 : 0, y = new wC(a, b, 72, 1).rotateX(-Math.PI / 2).translate(ri[0], Vu[i], ri[1]);
@@ -250,7 +251,7 @@ function rkBake() { // three small textures, 1.2MB on the GPU in all, made once
   for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) { let i = y * W + x, d = F[i], up = F[Math.min(h - 1, y + 14) * W + (x + 6) % W]; P[i * 2] = c1(d * 1.3 + .5), P[i * 2 + 1] = c1(.62 + (d - Math.max(up, -.3)) * .8); }
   return { d: rkTex(D, S, S, 1023, 1), c: rkTex(I, C, C, 1028, 1), p: rkTex(P, W, h, 1030, 0) };
 }
-function rkSkyGl() { return `
+export function rkSkyGl() { return `
 vec3 rkSky(vec3 d){ float y = max(d.y, 0.); vec3 c = mix(${si("#c3dbe9")}, ${si("#98c1e3")}, smoothstep(0., .16, y)); c = mix(c, ${si("#5b98d1")}, smoothstep(.08, .46, y)); return mix(c, ${si("#2f6fb4")}, smoothstep(.38, .95, y)); }`; }
 function rkMakeSky(lm) {
   let m = new fg({ uniforms: { sun: { value: new yo(-.66, .44, .46).normalize() }, t: lm.t, cir: { value: rkC.t.c }, cum: { value: rkC.t.p }, det: { value: rkC.t.d } }, side: qC, depthWrite: false,
@@ -275,12 +276,12 @@ function rkMat(src, o, lm) {
   m.customProgramCacheKey = () => "rk" + o + "_" + g;
   m.onBeforeCompile = (r) => { lx(r);
     r.uniforms.lmT = lm.lm, r.uniforms.lmK = lm.k, r.uniforms.rkD = { value: rkC.t.d };
-    gl && (r.uniforms.rkT = { value: rkC.t.c });
+    r.uniforms.r2 = R2.on, r.uniforms.r2t = R2.t, r.uniforms.rkM = { value: Zu }; gl && (r.uniforms.rkT = { value: rkC.t.c });
     let a = o === 0 ? "attribute vec2 luv; varying vec2 vL;" : o === 1 ? "attribute vec3 lv; varying vec3 vL;" : "";
-    r.vertexShader = r.vertexShader.replace("#include <common>", "#include <common>\n" + a + "varying vec3 vWN; varying vec3 vWP;").replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (o < 2 ? o ? "vL = lv;" : "vL = luv;" : "") + "vWN = normal; vWP = position;");
+    r.vertexShader = r.vertexShader.replace("#include <common>", "#include <common>\nuniform float r2, r2t;" + (o < 2 ? "attribute float sw;" : "") + a + "varying vec3 vWN; varying vec3 vWP;").replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (o < 2 ? o ? "vL = lv;" : "vL = luv;" : "") + "vWN = normal; vWP = position;" + (o < 2 ? "if (r2 > .5 && sw > .5) { if (sw < 100.5) { float k = sw * .01, g = .6 + .4 * sin(r2t * .5 + position.x * .12); transformed += normal * k * g * (.13 * sin(r2t * 3.1 + position.x * 2.1 + position.z * 1.7) + .07) + vec3(0., .035 * k * sin(r2t * 4.3 + position.x * 3.), 0.); } else { float b = sw - 101.; vec2 c = b < .5 ? vec2(33.3, 31.2) : vec2(-5.3, 27.1); transformed.y += .035 * sin(r2t * .95 + b * 2.) + (position.x - c.x) * .0055 * sin(r2t * .7 + b) + (position.z - c.y) * .013 * sin(r2t * 1.05 + b * 3.); } }" : ""));
     let f = r.fragmentShader, R = (k, v) => { f = f.replace("#include <" + k + ">", () => v); };
     R("common", `#include <common>
-uniform sampler2D lmT, rkD; uniform float lmK; ${gl ? "uniform sampler2D rkT;" : ""} varying vec3 vWN; varying vec3 vWP; vec2 CUV; float gRo, gSp, gH, gWet; vec4 gD; vec3 gU, gV;${a.replace(/attribute[^;]*;/, "")}${rkSkyGl()}
+uniform sampler2D lmT, rkD, rkM; uniform float lmK, r2, r2t; float gPud = 0.; ${gl ? "uniform sampler2D rkT;" : ""} varying vec3 vWN; varying vec3 vWP; vec2 CUV; float gRo, gSp, gH, gWet; vec4 gD; vec3 gU, gV;${a.replace(/attribute[^;]*;/, "")}${rkSkyGl()}
 float rkL(vec3 c){ return dot(c, vec3(.30, .59, .11)); }`);
     R("map_fragment", `CUV = ${gl ? "vec2(0.)" : "vMapUv"}; ${g === 1 ? sM : ""}
 vec3 an = abs(vWN); vec2 dq; if (an.y > .6) { dq = vWP.xz; gU = vec3(1, 0, 0); gV = vec3(0, 0, 1); } else if (an.x > an.z) { dq = vWP.zy; gU = vec3(0, 0, 1); gV = vec3(0, 1, 0); } else { dq = vWP.xy; gU = vec3(1, 0, 0); gV = vec3(0, 1, 0); }
@@ -295,11 +296,13 @@ ${gl ? "" : `{ vec3 M = texture2D(map, CUV).rgb * diffuseColor.rgb; float l = rk
       : g === 7 ? "diffuseColor.rgb *= mix(vec3(.72, .84, .84), vec3(1.10, 1.26, 1.16), smoothstep(.22, .75, b1 * .55 + b2 * .45)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(rkL(diffuseColor.rgb)) * vec3(1.02, 1., .84), .42 * smoothstep(.56, .82, gD.a * .45 + b1 * .55)); "
       : g === 3 ? st + "diffuseColor.rgb *= mix(vec3(.72, .82, .76), vec3(1.10, 1.24, 1.04), smoothstep(.22, .75, b1 * .5 + b2 * .5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(rkL(diffuseColor.rgb) * 1.25 + .012), .30 * smoothstep(.55, .85, b1)); diffuseColor.rgb *= 1. - .3 * run;"
       : st + "diffuseColor.rgb *= mix(vec3(.76, .76, .76), vec3(1.14, 1.11, 1.05), smoothstep(.22, .75, b1 * .5 + b2 * .5)); diffuseColor.rgb *= mix(vec3(1.), vec3(.60, .60, .56), run * .7); { float w = length(vWP.xz - vec2(6.7616, 9.5479)); gWet = smoothstep(.42, .62, b1 * .6 + gD.a * .2 + .32 * smoothstep(5.4, 4.0, w) - .12) * smoothstep(6.2, 4.6, w) * step(vWP.y, 1.9); diffuseColor.rgb *= 1. - .38 * gWet; gRo = mix(gRo, .22, gWet); }";
-    R("color_fragment", "#include <color_fragment>\n" + tint);
+    const sea2 = gl || g === 13 || o === 2 ? "" : `if (r2 > .5) { vec2 wq = vWP.xz + vWN.xz * .5; float sd = texture2D(rkM, vec2((wq.x + 64.) / 128., 1. - (wq.y + 20.) / 80.)).r * step(abs(wq.x), 63.) * step(abs(wq.y - 20.), 39.), wet = (1. - step(.6, an.y)) * smoothstep(.012, .03, sd) * step(vWP.y, 1.35), hh = vWP.y + .35, nn = (b1 - .5) * .5 + (gD.a - .5) * .35 + .05 * sin(r2t * 1.2 + vWP.x * .6), sl = wet * smoothstep(.42, .14, hh + nn * .5), al = wet * smoothstep(1.05, .28, hh + nn * 1.2);
+ diffuseColor.rgb = mix(diffuseColor.rgb, rkL(diffuseColor.rgb) * vec3(.62, .78, .26) + vec3(.004, .007, .001), al * .82); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .017, .008) * (.6 + gD.b), sl * .88); gRo = mix(gRo, .24, sl); gWet = max(gWet, sl);
+ ${g === 1 || g === 2 || g === 8 ? `float pu = step(.95, an.y) * step(vWP.y, 1.2) * step(.6, vWP.y) * smoothstep(.605, .665, texture2D(rkD, vWP.xz * .061 + .13).a * .72 + b1 * .22 + .10 * (.5 - gH) + .03), dk = smoothstep(.50, .64, texture2D(rkD, vWP.xz * .061 + .13).a * .72 + b1 * .22 + .03) * step(.95, an.y) * step(vWP.y, 1.2) * step(.6, vWP.y); diffuseColor.rgb *= 1. - .42 * dk; gRo = mix(gRo, .3, dk); gPud = pu; gWet = max(gWet, pu);` : ""} }` + (g === 0 ? "" : ""); R("color_fragment", "#include <color_fragment>\n" + tint + sea2);
     g === 1 && R("bumpmap_pars_fragment", TK.bumpmap_pars_fragment.replaceAll("vBumpMapUv", "CUV"));
     R("normal_fragment_maps", `#include <normal_fragment_maps>
 ${gl ? "normal = normalize(normal + mat3(viewMatrix) * (gU * (b1 - .5) + gV * (b2 - .5)) * .05);" : `#ifdef USE_BUMPMAP
-normal = normalize(normal + mat3(viewMatrix) * (gU * (gD.r - .5) + gV * (gD.g - .5)) * ${F(P[4] * 2)} * (1. - .7 * gWet));
+normal = normalize(normal + mat3(viewMatrix) * (gU * (gD.r - .5) + gV * (gD.g - .5)) * ${F(P[4] * 2)} * (1. - .7 * gWet)); if (gPud > 0.) normal = normalize(mix(normal, normalize((viewMatrix * vec4(gU.x * 0. + (gD.r - .5) * .012 + .006 * sin(r2t * 2. + vWP.x * 5.), 1., (gD.g - .5) * .012, 0.)).xyz), gPud));
 #endif`}`);
     R("lights_lambert_pars_fragment", TK.lights_lambert_pars_fragment.replace("reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );", `irradiance *= vec3(1.50, 1.50, 1.54); reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
 #if defined(USE_BUMPMAP) || defined(RKG)
@@ -310,7 +313,7 @@ ${o === 0 ? "vec3 bl = texture2D(lmT, vL).rgb;" : o === 1 ? "vec3 bl = vL;" : "v
 irradiance = bl * bl * 2. * lmK * mix(vec3(1.20, 1.20, 1.22), vec3(.84, .88, .96), out_);
 #if defined(USE_BUMPMAP) || defined(RKG)
 { vec3 rf = reflect(-geometryViewDir, normal); rf = (vec4(rf, 0.) * viewMatrix).xyz; float nv = saturate(dot(normal, geometryViewDir)), fr = pow(1. - nv, 5.), oc = smoothstep(.12, .62, oL), s = 1. - gRo; vec3 ev = mix(vec3(.16, .15, .14), rkSky(rf), smoothstep(-.12, .10, rf.y));
-${gl ? "vec2 cp = rf.xz / (max(rf.y, 0.) + .2) * .3; ev = mix(ev, vec3(.80, .82, .84), .75 * texture2D(rkT, cp).r * smoothstep(.0, .2, rf.y)); totalEmissiveRadiance += ev * (.26 + .74 * fr) * (.35 + .65 * oc) + vec3(.03, .045, .055) * (.4 + .6 * abs(vWN.y));" : "totalEmissiveRadiance += ev * (.035 + .6 * fr) * s * s * gSp * oc * (.4 + 1.2 * gH) * (1. + 1.2 * gWet);"} }
+${gl ? "vec2 cp = rf.xz / (max(rf.y, 0.) + .2) * .3; ev = mix(ev, vec3(.80, .82, .84), .75 * texture2D(rkT, cp).r * smoothstep(.0, .2, rf.y)); totalEmissiveRadiance += ev * (.26 + .74 * fr) * (.35 + .65 * oc) + vec3(.03, .045, .055) * (.4 + .6 * abs(vWN.y));" : "totalEmissiveRadiance += ev * (.035 + .6 * fr) * s * s * gSp * oc * (.4 + 1.2 * gH) * (1. + 1.2 * gWet) * (1. - gPud) + ev * gPud * (.03 + .92 * fr) * oc;"} }
 #endif`);
     R("opaque_fragment", `#include <opaque_fragment>
 { vec3 c = gl_FragColor.rgb; float l = rkL(c); c = mix(vec3(l), c, ${g === 7 ? ".74" : g === 3 ? ".70" : g === 13 ? ".66" : flatw || o === 2 ? ".68" : ".80"}); c *= .90 * pow(max(l, .004) / .30, .05); c *= vec3(1.02, .995, 1.01); gl_FragColor.rgb = c; }`);

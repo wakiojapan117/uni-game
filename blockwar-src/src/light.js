@@ -1,9 +1,11 @@
 // The light of the "small real" test: haze that glows towards the sun, a pale edge on people against the light, bounced light and rough surfaces.
 // All of it hangs on five numbers (LXU), so the settings can turn each part down to nothing = the picture as it was before 2026-12-31.
 import * as THREE from 'three'; import DET from './maps/wall_detail.webp';
+// for 港2 (port2.js, real.js): on = weed, puddles, swaying flags; t = seconds
+export const R2 = { on: { value: 0 }, t: { value: 0 } };
 export const LXU = { uGi: { value: 1 }, uRo: { value: 1 }, uRim: { value: 1 }, uHz: { value: 1 }, uSd: { value: new THREE.Vector3(0, 1, 0) }, uSc: { value: new THREE.Color() }, uDt: { value: new THREE.TextureLoader().load(DET) } }; { const t = LXU.uDt.value; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4 }
 // only these maps have it so far (the owner chose them on 12-31); every other map stays as it was
-const ON = ['relay', 'portC'], WANT = { uGi: 1, uRo: 1, uRim: 1, uHz: 1 }; let on = 0; const put = () => { for (const k in WANT) LXU[k].value = on * WANT[k] };
+const ON = ['relay', 'portC', 'port2'], WANT = { uGi: 1, uRo: 1, uRim: 1, uHz: 1 }; let on = 0; const put = () => { for (const k in WANT) LXU[k].value = on * WANT[k] };
 export const lxSet = o => { Object.assign(WANT, o); put() };
 export const lx = s => Object.assign(s.uniforms, LXU);
 const K = THREE.ShaderChunk;

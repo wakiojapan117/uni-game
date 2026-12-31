@@ -7,13 +7,13 @@ import { S1, S2, S3, S4, S5 } from './five.mjs';
 import { T1, T2, T3, T4, T5 } from './ten.mjs';
 import { K11, K14, K15 } from './sky.mjs';
 import { R1 } from './rooms.mjs';
-import { PORT, PORTA, PORTC } from './port.mjs';
+import { PORT, PORTA, PORTC, PORT2 } from './port.mjs';
 import { DIGM, DIG3M, DIG2M, AIRM, AIRM15, AIRM3 } from './proto.mjs';
 export const MAPS = [
   stonevale,
   observatory2,
   AIRM3, AIRM15, AIRM, DIG3M, DIG2M, DIGM,
-  PORT, PORTA, PORTC,
+  PORT2, PORT, PORTA, PORTC,
   relay, inn, neon, rail, dome, // the five maps of the first app
   R1,
   K15, K11, K14,

@@ -1,5 +1,5 @@
 import * as THREE from 'three'; import { DISC_GUN, DISC_MAG, DISC_ARM, KNIFE_GUN, KNIFE_BLADE, record } from './ks/bolts_model.js'; import { ScopePass, scopes } from './scope.js'; import { sight, sightLook } from './sight.js';
-import { skinGeos, skinMat } from './skins.js'; import { portMesh } from './portview.js'; import { airMesh } from './airview.js';
+import { skinGeos, skinMat } from './skins.js'; import { portMesh } from './portview.js'; import { leave, ready } from './port2.js'; import { airMesh } from './airview.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -139,6 +139,7 @@ export class View {
     this.world(); this.scale = 1; addEventListener('resize', () => this.size()); this.size()
   }
   world() { // everything that belongs to the chosen map; call again after setMap()
+    leave(this);
     const s = this.s, k = MAP.look || {}, su = { color: 0xffe0b4, k: 3.3, dir: [-.74, .52, -.36], ...k.sun }, he = { sky: 0xa8c6fb, ground: 0xc4d0e2, k: 1.75, ...k.hemi }, fo = { color: 0xa9c0e0, near: 55, far: 330, ...k.fog };
     if (this.wg) { this.wg.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.geometry.userData?.keep) o.geometry.dispose(); for (const m of [o.material].flat()) if (m && !m.userData?.keep) m.dispose() }); s.remove(this.wg); s.background.dispose() } this.wg = new THREE.Group(); s.add(this.wg);
     s.fog.color.set(fo.color); s.fog.near = fo.near; s.fog.far = fo.far; s.background = this.sky(k.sky); this.sun.color.set(su.color); this.sun.intensity = su.k; this.sun.position.set(...su.dir).normalize().multiplyScalar(Math.max(90, Math.hypot(BX, BZ) + 30)); { const e = Math.max(1, Math.hypot(BX, BZ) / 44.7), q = this.sun.shadow; Object.assign(q.camera, { far: Math.max(190, 2 * Math.hypot(BX, BZ) + 60), left: -48 * e, right: 48 * e, top: 40 * e, bottom: -40 * e }); q.camera.updateProjectionMatrix() } this.hemi.color.set(he.sky); this.hemi.groundColor.set(he.ground); this.hemi.intensity = he.k;
@@ -193,5 +194,5 @@ export class View {
   // light picture for phones: fewer far trees, no glow pass, no multisampling, shadows redrawn every third frame
   light(v) { this.lt = !!v; this.bl.enabled = !v; const q = this.sun.shadow, n = v ? 2048 : 4096; if (q.mapSize.x !== n) { q.mapSize.set(n, n); q.map?.dispose(); q.map = null } this.r.shadowMap.autoUpdate = !v; this.r.shadowMap.needsUpdate = true; for (const t of [this.cp.renderTarget1, this.cp.renderTarget2]) if (t.samples !== (v ? 0 : 4)) { t.samples = v ? 0 : 4; t.dispose() } this.trees() }
   trees() { for (const m of this.wg.children) if (m.userData.all !== undefined) { const k = m.userData.tree; m.count = this.lt ? Math.ceil(m.userData.all * [.6, .6, .2, .2][k]) : m.userData.all; m.castShadow = !this.lt && k < 2 } }
-  draw() { const E = this.c.matrixWorld.elements; sightLook(Math.atan2(E[8], E[10]) * .8 + E[9] * .5, this.s.fog?.color, this.aim || 0); this.r.info.reset(); this.gc.updateMatrixWorld(); this.c.updateMatrixWorld(); if (this.lt) { this.fn = (this.fn || 0) + 1; if (this.fn % 3 === 0) this.r.shadowMap.needsUpdate = true } this.cp.render() }
+  draw() { const E = this.c.matrixWorld.elements; sightLook(Math.atan2(E[8], E[10]) * .8 + E[9] * .5, this.s.fog?.color, this.aim || 0); this.r.info.reset(); this.gc.updateMatrixWorld(); this.c.updateMatrixWorld(); this.pre?.(); ready(this); if (this.lt) { this.fn = (this.fn || 0) + 1; if (this.fn % 3 === 0) this.r.shadowMap.needsUpdate = true } this.cp.render() }
 }

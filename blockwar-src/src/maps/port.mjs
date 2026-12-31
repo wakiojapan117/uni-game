@@ -13,3 +13,4 @@ export const PORT = { id: 'port', name: '港町', sub: '波止場・表通り・
   look: { mesh: 'port', sky: [[0, '#2f7fd0'], [.32, '#6db4ea'], [.485, '#c4e4f4'], [.5, '#d6ecf5'], [1, '#b8d8e6']], sun: { color: 0xffe9c4, k: 3.55, dir: [-.66, .44, .46] }, hemi: { sky: 0xb4d8ff, ground: 0xe0cfae, k: 1.7 }, fog: { color: 0xc3e0e4, near: 45, far: 330 }, groundColors: [0xb8b0a2], hills: 'none', trees: false, snow: { color: 0xffffff, count: 0 } } };
 export const PORTA = { ...PORT, id: 'portA', name: '港町A（水だけリアル）', sub: '形も配置も港町と同じ。噴水と海の水だけ本物寄り', look: { ...PORT.look, real: 'A' } };
 export const PORTC = { ...PORT, id: 'portC', name: '港町C（全部リアル寄り）', sub: '形も配置も港町と同じ。水・空・光・石や木の質感まで本物寄り', look: { ...PORT.look, real: 'C' } };
+export const PORT2 = { ...PORT, id: 'port2', name: '港2（リアル版）', sub: '形も配置も港町と同じ。映り込む海、揺れる植物、レンズの効果', look: { ...PORT.look, real: 'D' } };

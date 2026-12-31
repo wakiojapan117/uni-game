@@ -3,7 +3,7 @@ import { MAP, rayMap } from './map.js';
 const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v) };
 // inland(x,z): metres from the quay edge. sea is full up to 13 m, gone at 33 m (about 60 % of the town); the hill fills in from 17 m, or as soon as one stands on the terrace
 export const AMB = { port: { fountain: [6.76, 2, 9.55], inland: (x, z) => Math.hypot(x, 164 - z) - 140, sea: t => 1 - sm(13, 33, t), hill: (t, y) => Math.max(sm(17, 35, t), .85 * sm(1.6, 2.6, y) * sm(8, 20, t)) } };
-AMB.portA = AMB.portC = AMB.port;
+AMB.portA = AMB.port2 = AMB.portC = AMB.port;
 export const LEVEL = { fountain: .9, sea: .62, hill: .5 }, TAU = .9; // TAU s: 95 % of a change is through after 2.7 s
 const SR = 24000, noiseBuf = (c, n, f) => { const b = c.createBuffer(2, n, SR); for (const ch of [0, 1]) f(b.getChannelData(ch), ch); return b }, white = d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1 }, pink = d => { let a = 0, b = 0, c = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; a = .99765 * a + w * .099; b = .963 * b + w * .2965; c = .57 * c + w * 1.0527; d[i] = (a + b + c + w * .1848) * .16 } };
 // a loop without a seam: the last second is folded over the first
