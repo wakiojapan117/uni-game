@@ -1,0 +1,2 @@
+// a fingerprint of shape, colours and light of a map: baked light that belongs to an older version is not used
+export function giHash(P, K, look) { let h = 2166136261; const f = v => { h = Math.imul(h ^ (Math.round(v * 200 + .137) | 0), 16777619) }; for (let i = 0; i < P.length; i += 3) { f(P[i]); f(P[i + 1]); f(P[i + 2]); f(K[i]); f(K[i + 1]); f(K[i + 2]) } for (const c of JSON.stringify([look?.sun, look?.hemi]) || '') h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }

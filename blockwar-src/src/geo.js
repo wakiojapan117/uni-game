@@ -1,9 +1,9 @@
 import { boxes, ground, BX, BZ, hash, MAP } from './map.js';
 const lin = v => Math.pow(v / 255, 2.2), rgb = c => [lin(c >> 16 & 255), lin(c >> 8 & 255), lin(c & 255)];
 export function buildWorld() { // same vertex order when baking and when playing
-  const P = [], N = [], K = [], I = [], E = { P: [], N: [], K: [], I: [] };
+  const Q = [], P = [], N = [], K = [], I = [], E = { P: [], N: [], K: [], I: [] };
   function quad(o, u, v, n, c, nu, nv, e) {
-    const T = e ? E : { P, N, K, I }, k = rgb(c), f = e || 1, s = T.P.length / 3;
+    const T = e ? E : { P, N, K, I }, k = rgb(c), f = e || 1, s = T.P.length / 3; if (!e) Q.push(s, nu, nv);
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { for (let a = 0; a < 3; a++) { T.P.push(o[a] + u[a] * i / nu + v[a] * j / nv); T.N.push(n[a]); T.K.push(k[a] * f) } }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = s + j * (nu + 1) + i, d = a + nu + 1; T.I.push(a, a + 1, d + 1, a, d + 1, d) }
   }
@@ -21,5 +21,5 @@ export function buildWorld() { // same vertex order when baking and when playing
     let q; if ((q = g(x + s, z)) < y) quad([x + s, q, z + s], [0, 0, -s], [0, y - q, 0], [1, 0, 0], G, 1, 1, 0); if ((q = g(x - s, z)) < y) quad([x, q, z], [0, 0, s], [0, y - q, 0], [-1, 0, 0], G, 1, 1, 0);
     if ((q = g(x, z + s)) < y) quad([x, q, z + s], [s, 0, 0], [0, y - q, 0], [0, 0, 1], G, 1, 1, 0); if ((q = g(x, z - s)) < y) quad([x + s, q, z], [-s, 0, 0], [0, y - q, 0], [0, 0, -1], G, 1, 1, 0);
   }
-  return { P, N, K, I, E };
+  return { P, N, K, I, E, Q }; // Q: first corner, columns, rows of every face (bakelight.mjs)
 }

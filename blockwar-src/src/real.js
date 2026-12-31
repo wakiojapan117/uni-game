@@ -1,6 +1,6 @@
 // 港町A・C: the photo-like water (A and C) and the sky, light and surfaces (C). Written in another chat on 12-27 against the built page
 // (vault: tools/blockwar-review/water/{water,look}.js); the short names below are the ones of that build.
-import * as THREE from 'three'; import { MAP } from './map.js'; import { HZ, SK, out } from './sky.js'; import { mk as V0, VS as $2, streams as Ru, CH as ge, hw as xb, F as ri, LV as Vu, PH as wc, TIER as Lc } from './water.js'; import Fu from './maps/port_sdf.webp';
+import * as THREE from 'three'; import { lx } from './light.js'; import { MAP } from './map.js'; import { HZ, SK, out } from './sky.js'; import { mk as V0, VS as $2, streams as Ru, CH as ge, hw as xb, F as ri, LV as Vu, PH as wc, TIER as Lc } from './water.js'; import Fu from './maps/port_sdf.webp';
 const y5 = THREE.DataTexture, le = THREE.RepeatWrapping, kC = THREE.NoColorSpace, oi = THREE.CanvasTexture, mt = THREE.TextureLoader, kK = THREE.Group, hK = THREE.Mesh, JC = THREE.PlaneGeometry, wC = THREE.RingGeometry, vg = THREE.Vector4, yo = THREE.Vector3, Cg = THREE.BufferGeometry, bK = THREE.Float32BufferAttribute, z0 = THREE.InstancedBufferGeometry, $t = THREE.InstancedBufferAttribute, fg = THREE.ShaderMaterial, qC = THREE.BackSide, zg = THREE.DoubleSide, YC = THREE.MeshLambertMaterial, m5 = THREE.SphereGeometry, TK = THREE.ShaderChunk, Mc = HZ, si = out;
 let Zu, ra, dy, sM;
 export function real(V, o) { ra = o.geos; dy = o.tex; sM = o.rings; realWater(V, o); if (MAP.look.real === 'C') realLook(V, o) }
@@ -273,7 +273,7 @@ function rkMat(src, o, lm) {
   src.map && (e.map = src.map, e.color = src.color.clone(), o < 2 && (e.bumpMap = src.map, e.bumpScale = src.userData.bm ? dy[g].bump * P[3] : 1));
   let m = new YC(e); m.userData = { keep: 1, w: false, bm: m.bumpMap || null };
   m.customProgramCacheKey = () => "rk" + o + "_" + g;
-  m.onBeforeCompile = (r) => {
+  m.onBeforeCompile = (r) => { lx(r);
     r.uniforms.lmT = lm.lm, r.uniforms.lmK = lm.k, r.uniforms.rkD = { value: rkC.t.d };
     gl && (r.uniforms.rkT = { value: rkC.t.c });
     let a = o === 0 ? "attribute vec2 luv; varying vec2 vL;" : o === 1 ? "attribute vec3 lv; varying vec3 vL;" : "";
