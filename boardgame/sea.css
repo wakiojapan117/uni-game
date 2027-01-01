@@ -51,7 +51,7 @@ body:has(.lite){background:#e4ebf0;color:#2f3640;--ink:#2f3640;--cream:#fff;--pl
 body:has(.lite) #sea{background:linear-gradient(#e3eaf3,#e7edf2)}body:has(.lite) #sea>*,body:has(.lite) #sea::after{display:none}
 body:has(.lite) .bar b{font-size:15px;color:var(--sub)}body:has(.lite) .bar button{background:#fff;box-shadow:var(--sh)}body:has(.lite) .bar button:active{background:#dbe4ec}
 body:has(.lite) .btn{background:#2f3640;color:#fff;border-radius:16px}body:has(.lite) .btn:active{background:#4a5566}body:has(.lite) .btn.sub{background:#fff;color:#2f3640;box-shadow:var(--sh)}body:has(.lite) .btn.sub:active{background:#dbe4ec}
-body:has(.lite) .veil{background:#3f547366}body:has(.lite) .rank{background:#fff}body:has(.lite) .rank.me{background:#fbe3da}body:has(.lite) .seg button{background:#fff}body:has(.lite) .seg button.on{background:#2f3640;color:#fff}
+body:has(.lite) .toast{background:#2f3640f2;color:#fff}body:has(.lite) .veil{background:#3f547366}body:has(.lite) .rank{background:#fff}body:has(.lite) .rank.me{background:#fbe3da}body:has(.lite) .seg button{background:#fff}body:has(.lite) .seg button.on{background:#2f3640;color:#fff}
 body:has(.lite) .pl i svg{color:#fff!important}body:has(.lite) .pl.on i{box-shadow:0 0 0 2px #fff,0 0 0 4px #ea7751}
 /* iPadなど大きい画面：1台を囲む盤のゲームは、盤を大きく出す。横向きは、盤を左・操作を右に分ける */
 @media(min-width:760px) and (min-height:700px){#app:has(.burokkus-bd,.koridou-bd,.gomoku-bd,.haipa-b){max-width:940px}}
