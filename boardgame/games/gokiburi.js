@@ -2,39 +2,64 @@
 (()=>{
 // 相手の名前（カニ・タコなど）と重ならない8種
 const K=[['fish','イワシ','#a9c0dc'],['whale','クジラ','#8fa9d8'],['shark','サメ','#9fb0b8'],['jelly','クラゲ','#cbb4e0'],['coral','サンゴ','#e8a29c'],['shell','貝','#efc592'],['urchin','ウニ','#c78fae'],['horse','タツノコ','#a5c4a0']];
+const PC=['#ea7751','#2b93a3','#8877bc','#4a515c','#c4648a','#d29a2e'],IMG=n=>`img/gokiburi/${n}.webp?v=01011930`; // 絵は Blender で描いた厚い札。札の幅は絵の幅の 1/1.4
 const CSS=`
-.gokiburi-msg{height:48px;display:grid;place-items:center;text-align:center;font-weight:700;line-height:1.35;flex:none}
-.gokiburi-ps{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none}
-.gokiburi-p{background:#2a2358d9;border-radius:12px;padding:5px 5px 4px;text-align:left;width:100%;transition:background .2s,opacity .2s;min-height:62px}
-.gokiburi-p.me{box-shadow:inset 0 0 0 2px var(--sand)}.gokiburi-p.turn{background:#6d4f9e}.gokiburi-p.can{box-shadow:0 0 0 3px var(--gold)}.gokiburi-p.can:active{background:#8063b3}.gokiburi-p.seen{opacity:.55}
-.gokiburi-h{display:flex;align-items:center;gap:5px;font-weight:700;font-size:13px;line-height:1.2;white-space:nowrap}.gokiburi-h i{width:22px;height:22px;border-radius:50%;background:var(--c);display:grid;place-items:center}.gokiburi-h i svg{width:76%}.gokiburi-h small{margin-left:auto;font-size:11.5px;color:var(--mist);font-weight:500}
-.gokiburi-k{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;margin-top:4px}.gokiburi-k span{border-radius:6px;display:grid;justify-items:center;font-size:12px;font-weight:900;line-height:1.15;padding:2px 0 1px;color:#9080b5}.gokiburi-k svg{width:16px;display:block}
-.gokiburi-k .h{background:#ffffff1f;color:var(--cream)}.gokiburi-k .d{background:var(--coral);color:var(--deep)}.gokiburi-k .new{animation:rise .3s both}
-.gokiburi-mid{flex:1;min-height:84px;display:flex;align-items:center;justify-content:center;gap:14px}
-.gokiburi-mid .card{width:56px;height:78px;aspect-ratio:auto;align-content:center;font-size:11px;line-height:1.2}.gokiburi-mid .card svg{width:36px;margin:auto}
-.gokiburi-say{font-weight:700;font-size:14px;line-height:1.4;color:var(--mist)}.gokiburi-say b{display:flex;align-items:center;gap:6px;font-size:21px;color:var(--cream);font-weight:900}.gokiburi-say b svg{width:28px}
-.gokiburi-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}
-.gokiburi-pad button{height:48px;border-radius:11px;background:#ffffff17;display:flex;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:11.5px;white-space:nowrap;transition:background .12s,opacity .2s}
-.gokiburi-pad svg{width:19px;flex:none}.gokiburi-pad u{text-decoration:none;font-size:15px;font-weight:900}.gokiburi-pad .z{opacity:.32}.gokiburi-pad .can{background:var(--cream);color:var(--ink)}.gokiburi-pad .can:active{background:var(--sand)}
-.gokiburi-act{height:52px;margin-top:8px;flex:none;gap:8px}.gokiburi-act .btn{padding:4px 6px;white-space:nowrap}`;
+.gokiburi-msg{flex:none;height:60px;display:flex;flex-direction:column;justify-content:center;text-align:center}.gokiburi-msg b{font-size:21px;line-height:1.3;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gokiburi-msg b.l{font-size:18px}.gokiburi-msg span{font-size:13px;line-height:1.35;min-height:1.35em;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gokiburi-msg.go>*{animation:gokiburi-t .24s ease-out both}@keyframes gokiburi-t{from{opacity:0;transform:translateY(6px)}}
+.gokiburi-ps{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}.gokiburi-ps.one{grid-template-columns:1fr}
+.gokiburi-p{--t:27px;--o:4px;--sl:37px;position:relative;container-type:inline-size;background:#fff;border-radius:17px;box-shadow:var(--sh);padding:5px 6px 6px;text-align:left;width:100%;transition:opacity .25s,background .15s}
+.gokiburi-p::after{content:"";position:absolute;inset:-2px;border-radius:19px;border:3px solid #ea7751;opacity:0;transition:opacity .18s;pointer-events:none}.gokiburi-p.can::after{opacity:1;animation:gokiburi-c 1.3s ease-in-out infinite}@keyframes gokiburi-c{50%{opacity:.35}}.gokiburi-p.can:active{background:#dbe4ec}.gokiburi-p.seen>*{opacity:.5}.gokiburi-p.fly{z-index:6}
+.gokiburi-h{display:flex;align-items:center;gap:5px;height:23px;margin-bottom:4px;padding:0 7px 0 2px;border-radius:12px;font-weight:800;font-size:13px;white-space:nowrap;transition:background .25s,color .25s,opacity .25s}.gokiburi-h i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--c);display:grid;place-items:center;transition:background .25s}.gokiburi-h i svg{width:76%}.gokiburi-h b{font-weight:800;overflow:hidden;text-overflow:ellipsis}.gokiburi-h small{margin-left:auto;flex:none;font-size:12px;color:var(--sub);font-weight:700}
+.gokiburi-p.turn .gokiburi-h{background:var(--c);color:#fff}.gokiburi-p.turn .gokiburi-h i{background:#ffffff40}.gokiburi-p.turn small{color:#fff}
+.gokiburi-k{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;transition:opacity .25s}@container (min-width:300px){.gokiburi-k{grid-template-columns:repeat(8,1fr)}}
+.gokiburi-k>span{position:relative;height:var(--sl);border-radius:9px;background:#e6eef4;box-shadow:inset 0 1px 2px #3f547326;transition:background .3s}.gokiburi-k svg{position:absolute;inset:0;margin:auto;width:20px;opacity:.85}
+.gokiburi-k img{position:absolute;width:calc(var(--t)*1.4);max-width:none;left:calc(50% - var(--t)*.7 + var(--o)*(var(--j) - (var(--n) - 1)/2));top:calc(50% - var(--t)*.7 - 2px);filter:drop-shadow(-1px 1.5px 1px #3f547359);pointer-events:none}
+.gokiburi-k u{position:absolute;right:-1px;bottom:-2px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#2f3640;color:#fff;text-decoration:none;font-size:12px;line-height:16px;font-weight:800;text-align:center}
+.gokiburi-k .d{background:#fbd9cf;box-shadow:inset 0 0 0 2px #e0553d}.gokiburi-k .d u{background:#d8452c}
+.gokiburi-mid{flex:1;min-height:84px;display:flex;align-items:center;justify-content:center;gap:16px;--m:min(96px,23vw)}
+.gokiburi-c{position:relative;flex:none;width:var(--m);height:calc(var(--m)*1.06)}.gokiburi-c span{position:absolute;inset:0}.gokiburi-c img{position:absolute;width:140%;left:-20%;top:50%;transform:translateY(-50%);pointer-events:none;max-width:none}.gokiburi-c .sh{width:240%;left:-70%;opacity:.42}
+.gokiburi-say{display:grid;gap:7px;justify-items:start}.gokiburi-w{display:flex;align-items:center;gap:5px;font-weight:800;font-size:14px;white-space:nowrap}.gokiburi-w i{width:22px;height:22px;border-radius:50%;background:var(--c);display:grid;place-items:center}.gokiburi-w i svg{width:76%}.gokiburi-w em{font-style:normal;color:var(--sub);padding:0 2px}
+.gokiburi-b{position:relative;display:flex;align-items:center;gap:6px;background:#fff;box-shadow:var(--sh);border-radius:16px;padding:7px 15px 7px 9px;font-size:20px;font-weight:800;line-height:1.2;white-space:nowrap;transform-origin:0 50%}.gokiburi-b::before{content:"";position:absolute;left:-6px;top:calc(50% - 7px);border:7px solid transparent;border-right-color:#fff;border-left:0}.gokiburi-b img{width:40px;margin:-4px -5px}.gokiburi-b.pop{animation:gokiburi-p .34s .12s cubic-bezier(.3,1.5,.5,1) both}@keyframes gokiburi-p{from{opacity:0;transform:scale(.6)}}
+.gokiburi-v{position:absolute;left:calc(100% - 9px);top:calc(50% - 13px);height:26px;padding:0 10px;border-radius:13px;background:#2b93a3;color:#fff;font-size:14px;line-height:26px;animation:gokiburi-p .32s .42s cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 50%}.gokiburi-v.x{background:#d8452c}
+.gokiburi-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;flex:none}
+.gokiburi-pad button{position:relative;height:56px;border-radius:16px;background:#fff;box-shadow:var(--sh);display:flex;align-items:center;padding:0 2px 0 0;transition:background .12s,opacity .2s}.gokiburi-pad img{flex:none;width:46px;margin:0 -6px 0 -2px;filter:drop-shadow(-1px 2px 1px #3f547350)}.gokiburi-pad span{flex:1;text-align:center;font-weight:800;font-size:11.5px;letter-spacing:-.03em;line-height:1.3;white-space:nowrap}.gokiburi-pad u{display:block;text-decoration:none;font-size:18px;line-height:1.15;font-weight:800}
+.gokiburi-pad .z{opacity:.38}.gokiburi-pad .can{box-shadow:inset 0 0 0 2.5px #ea7751,var(--sh)}.gokiburi-pad .can:active{background:#dbe4ec}.gokiburi-pad s{position:absolute;left:5px;top:-7px;text-decoration:none;font-size:11.5px;line-height:17px;font-weight:800;border-radius:9px;padding:0 7px;background:#2f3640;color:#fff}
+.gokiburi-act{height:54px;margin-top:9px;flex:none;gap:8px}.gokiburi-act .btn{padding:4px 6px;white-space:nowrap;min-height:0;font-weight:800;font-size:18px;border-radius:18px}
+@media(max-height:700px){.gokiburi-msg{height:46px}.gokiburi-msg b{font-size:18px}.gokiburi-msg b.l{font-size:16px}.gokiburi-ps{gap:6px}.gokiburi-p{--t:22px;--o:3.6px;--sl:29px;padding:4px 5px 5px}.gokiburi-h{height:20px;margin-bottom:3px}.gokiburi-h i{width:18px;height:18px}.gokiburi-k svg{width:17px}.gokiburi-mid{--m:60px;min-height:74px}.gokiburi-pad{gap:5px}.gokiburi-pad button{height:45px;border-radius:13px}.gokiburi-pad img{width:42px}.gokiburi-pad u{font-size:16px}.gokiburi-act{height:46px;margin-top:6px}.gokiburi-b{font-size:17px;padding:4px 12px 4px 8px}}
+@media(min-height:760px){.gokiburi-ps.one .gokiburi-p{--t:32px;--o:3px;--sl:50px}.gokiburi-ps.one .gokiburi-k svg{width:23px}}
+@media(min-width:700px) and (min-height:760px){.gokiburi-p{--t:30px;--sl:44px}.gokiburi-ps.one .gokiburi-p{--t:42px;--o:7px;--sl:58px}.gokiburi-mid{--m:116px}.gokiburi-b{font-size:24px}.gokiburi-b img{width:52px}.gokiburi-w{font-size:17px}.gokiburi-pad span{font-size:15px}.gokiburi-pad button{padding-left:22px}}`;
 SEA.add({id:'gokiburi',name:'ごーきぶりポーカー',kind:'card',icon:'crab',color:'var(--rose)',people:'1〜6人',min:2,max:6,total:4,
 rules:['札を1枚伏せて誰かに渡し、「これはサメ」などと言います。うそでもかまいません。','渡された人は「本当」か「うそ」かを当てます。','外れたら自分が、当たったら渡した人が、その札を表にして引き取ります。','当てずに中を見て、まだ受け取っていない人へ回すこともできます。','札を引き取った人が、次に渡す人です。','同じ生き物が4枚並ぶか、渡す札がなくなった人の負け。負けるのは1人だけです。','2人で遊ぶ時は、10枚を抜いて始めます。見て回すことはできず、5枚で負けです。'],
 async start(ctx){
  const {root,el,icon,rnd,shuffle,sfx,u}=ctx,n=ctx.n,two=n==2,LIM=two?5:4,off=rnd(n), // 余りも全部配る。1枚多い人は毎回変わる
   deck=shuffle(K.flatMap((_,k)=>Array(8).fill(k))).slice(two?10:0);
- const ps=ctx.players().map((p,i)=>({...p,hand:deck.filter((_,j)=>(j+off)%n==i),up:Array(8).fill(0),lie:.4+u.random()*.25,told:0,lied:0})),my=ps[ctx.me]; // told/lied=表になって分かった本当とうその回数
+ const ps=ctx.players().map((p,i)=>({...p,color:PC[i],hand:deck.filter((_,j)=>(j+off)%n==i),up:Array(8).fill(0),lie:.4+u.random()*.25,told:0,lied:0})),my=ps[ctx.me]; // told/lied=表になって分かった本当とうその回数
  root.append(el(`<style id="css-gokiburi">${CSS}</style>`));
- const msgE=el('<div class="gokiburi-msg" aria-live="polite"></div>'),box=el('<div class="gokiburi-ps"></div>'),mid=el('<div class="gokiburi-mid"></div>'),pad=el('<div class="gokiburi-pad"></div>'),act=el('<div class="gokiburi-act row"></div>');
+ const msgE=el('<div class="gokiburi-msg lite" aria-live="polite"><b></b><span></span></div>'),box=el(`<div class="gokiburi-ps ${n<4?'one':''}"></div>`),mid=el('<div class="gokiburi-mid"></div>'),pad=el('<div class="gokiburi-pad"></div>'),act=el('<div class="gokiburi-act row"></div>');
  root.append(msgE,box,mid,pad,act);
  [...ps.slice(ctx.me),...ps.slice(0,ctx.me)].forEach(p=>{p.e=el(`<button class="gokiburi-p ${p.me?'me':''}" style="--c:${p.color}" disabled></button>`);box.append(p.e)});
- if(n%2)my.e.style.gridColumn='1/-1';
- const say=t=>msgE.innerHTML=t,ic=k=>icon(K[k][0],K[k][2]),dark=k=>icon(K[k][0],'#43306f'),nm=k=>K[k][1];
+ if(n==5)my.e.style.gridColumn='1/-1';
+ const still=ctx.auto||matchMedia('(prefers-reduced-motion:reduce)').matches,anim=(e,k,o)=>still||ctx.ff||!e||!e.animate?null:e.animate(k,{fill:'backwards',easing:'cubic-bezier(.3,.7,.3,1)',...o});
+ [...K.keys()].forEach(i=>new Image().src=IMG('k'+i));new Image().src=IMG('bk');
+ let said='';const say=(t,s='')=>{if(said==t+s)return;said=t+s;const [a,b]=msgE.children;a.textContent=t;a.className=t.length>14?'l':'';b.textContent=s;msgE.classList.remove('go');void msgE.offsetWidth;msgE.classList.add('go')},nm=k=>K[k][1];
  let turn=null,seen=[];
- const draw=(who,k)=>ps.forEach(p=>{p.e.disabled=true;p.e.onclick=null;p.e.classList.remove('can');p.e.classList.toggle('turn',p==turn);p.e.classList.toggle('seen',seen.includes(p)&&p!=turn);
-  p.e.innerHTML=`<span class="gokiburi-h"><i>${icon(p.icon,'#34235f')}</i>${p.name}<small>手札${p.hand.length}</small></span><span class="gokiburi-k">${p.up.map((c,j)=>`<span class="${c>=LIM-1?'d':c?'h':''} ${p==who&&j==k?'new':''}" aria-label="${nm(j)}${c}枚">${icon(K[j][0],c>=LIM-1?'#17143a':c?K[j][2]:'#7a69a6')}${c}</span>`).join('')}</span>`});
+ const draw=()=>ps.forEach(p=>{p.e.disabled=true;p.e.onclick=null;p.e.classList.remove('can');p.e.classList.toggle('turn',p==turn);p.e.classList.toggle('seen',seen.includes(p)&&p!=turn);
+  p.e.innerHTML=`<span class="gokiburi-h"><i>${icon(p.icon,'#fff')}</i><b>${p.name}</b><small>手札 ${p.hand.length}</small></span><span class="gokiburi-k">${p.up.map((c,j)=>`<span class="${c>=LIM-1?'d':''}" style="--n:${c}" aria-label="${nm(j)}${c}枚">${c?Array.from({length:c},(_,x)=>`<img src="${IMG('k'+j)}" style="--j:${x}" alt="">`).join('')+`<u>${c}</u>`:icon(K[j][0],'#c2d0dd')}</span>`).join('')}</span>`});
  // 下の8種：手札の枚数を常に見せ、渡す札・言う名前を選ぶ所にもなる
- const pads=(on,mode,out)=>{pad.innerHTML='';K.forEach((x,k)=>{const c=my.hand.filter(h=>h==k).length-(k===out),ok=on&&(mode=='say'||c),b=el(`<button class="${ok?'can':''} ${!ok&&!c?'z':''}" ${ok?'':'disabled'}>${ok?dark(k):ic(k)}<span>${x[1]}</span>${mode=='say'?'':`<u>${c}</u>`}</button>`);if(ok)b.onclick=()=>{sfx('select');on(k)};pad.append(b)})};
- const center=(card,face,from,to,claim,anim)=>mid.innerHTML=card==null&&!face&&!from?'':`<div class="card ${face?'':'back'} ${anim?'in':''}">${face?dark(card)+nm(card):icon('wave','#8d6fae')}</div><div class="gokiburi-say">${to?`${from.name} → ${to.name}`:`${from.name}が渡す札`}${claim!=null?`<b>「${ic(claim)}${nm(claim)}」</b>`:''}</div>`;
+ const pads=(on,mode,out)=>{pad.innerHTML='';K.forEach((x,k)=>{const c=my.hand.filter(h=>h==k).length-(k===out),ok=on&&(mode=='say'||c),b=el(`<button class="${ok?'can':''} ${!ok&&!c?'z':''}" ${ok?'':'disabled'}><img src="${IMG('k'+k)}" alt=""><span>${x[1]}${mode=='say'?'':`<u>${c}</u>`}</span>${mode=='say'&&k===out?'<s>中身</s>':''}</button>`);if(ok)b.onclick=()=>{sfx('select');src=b.firstChild.getBoundingClientRect();on(k)};pad.append(b)})};
+ // まん中の札。src=飛んでくる元（押した札や、渡した人の前）。裏→表に変わる時は、持ち上がってめくれる
+ let src=null,cur=null;const who=p=>`<i style="--c:${p.color}">${icon(p.icon,'#fff')}</i>${p.name}`,mv=(a,b)=>`translate(${a.x+a.width/2-b.x-b.width/2}px,${a.y+a.height/2-b.y-b.height/2}px) scale(${a.width/b.width})`;
+ const center=(card,face,from,to,claim,fly,res)=>{const old=cur,a=fly===true?from.e.querySelector('i').getBoundingClientRect():fly||null;if(!from){mid.innerHTML='';cur=null;return}
+  const f=face?'k'+card:'bk',nc=!old||old.claim!==claim||old.from!==from;mid.innerHTML=`<div class="gokiburi-c"><img class="sh" src="${IMG('sh')}" alt=""><span><img src="${IMG(f)}" alt="${face?nm(card):'伏せた札'}"></span></div><div class="gokiburi-say"><div class="gokiburi-w">${who(from)}${to?`<em>→</em>${who(to)}`:'<em>が渡す札</em>'}</div>${claim!=null?`<div class="gokiburi-b ${nc?'pop':''}"><img src="${IMG('k'+claim)}" alt="">${nm(claim)}${res?`<span class="gokiburi-v ${res=='本当'?'':'x'}">${res}</span>`:''}</div>`:''}</div>`;
+  cur={f,from,claim};const c=mid.querySelector('.gokiburi-c'),t=c.lastChild,sh=c.firstChild;if(still||ctx.ff)return;
+  if(a){c.style.zIndex=8;anim(t,[{transform:mv(a,t.getBoundingClientRect())},{transform:'translateY(-14%) scale(1.06)',offset:.72},{transform:'none'}],{duration:480});anim(sh,[{opacity:0},{opacity:0,offset:.6},{opacity:.42}],{duration:480})}
+  else if(old&&old.f!=f){const im=t.firstChild;im.src=IMG(old.f);anim(t,[{transform:'none'},{transform:'translateY(-22%) scale(.04,1.12)',offset:.45,easing:'cubic-bezier(.2,.7,.4,1)'},{transform:'translateY(-10%) scale(1.06)',offset:.75},{transform:'none'}],{duration:520});ctx.later(()=>im.src=IMG(f),232)}};
+ // 中をのぞく：札の手前だけ少し持ち上がる
+ const peek=()=>anim(mid.querySelector('.gokiburi-c>span'),[{transform:'none'},{transform:'translateY(-16%) scale(1.04,.72) rotate(-5deg)',offset:.35},{transform:'translateY(-16%) scale(1.04,.72) rotate(-5deg)',offset:.7},{transform:'none'}],{duration:850});
+ // 引き取る：まん中から、その人の前の同じ種類の所へ飛んで重なる。終わりの枚数なら、そろった札が順に跳ねる
+ const land=(p,k)=>{const o=mid.querySelector('.gokiburi-c>span>img'),a=o&&o.getBoundingClientRect();draw();mid.querySelector('.gokiburi-c')?.style.setProperty('visibility','hidden');const sl=p.e.querySelectorAll('.gokiburi-k>span')[k],l=sl.querySelectorAll('img'),e=l[l.length-1];sfx('play');if(!a||!e)return;
+  p.e.classList.add('fly');anim(e,[{transform:mv(a,e.getBoundingClientRect())},{transform:'translateY(-30%) scale(1.25)',offset:.78},{transform:'none'}],{duration:520});anim(sl.querySelector('u'),[{transform:'scale(0)'},{transform:'scale(0)',offset:.7},{transform:'scale(1.5)',offset:.88},{transform:'none'}],{duration:680});
+  anim(p.e,[{transform:'none'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(-2px)'},{transform:'none'}],{duration:260,delay:500});
+  if(p.up[k]>=LIM)l.forEach((x,j)=>ctx.later(()=>anim(x,[{transform:'none'},{transform:'translateY(-60%) scale(1.25)'},{transform:'none'}],{duration:360}),620+j*90))};
  const buttons=(list)=>new Promise(r=>{act.innerHTML='';list.forEach(([t,v,c])=>{const b=el(`<button class="btn ${c||''}">${t}</button>`);b.onclick=()=>{sfx('select');act.innerHTML='';r(v)};act.append(b)})});
  // --- CPU：表の札と自分の手札、自分が見た札だけを使う ---
  let aims=[],by=[]; // 最近ねらわれた人と、いまの札について言った人（どちらも全員に見えている）
@@ -64,42 +89,42 @@ async start(ctx){
   if(lv==1&&rest.length&&u.random()<.25)return 'p';
   const t=pTrue(q,claim,hist),sure=Math.abs(t-.5);return lv==2&&rest.length&&sure<.4&&u.random()<(sure<.1?.42:.18)?'p':t>=.5};
  const humanTarget=cs=>new Promise(r=>{cs.forEach(q=>{q.e.disabled=false;q.e.classList.add('can');q.e.onclick=()=>{sfx('select');cs.forEach(x=>{x.e.disabled=true;x.e.classList.remove('can');x.e.onclick=null});r(q)}})});
- const humanSay=async(k,q,out)=>{say(`${q.name}に何と言いますか。うそでもかまいません`);const c=await new Promise(r=>pads(r,'say'));pads(null,'',out);return c};
+ const humanSay=async(k,q,out)=>{say(`${q.name}に何と言う？`,'うそでもかまいません');const c=await new Promise(r=>pads(r,'say',out??k));pads(null,'',out);return c};
  const T=(t,o)=>ctx.trace&&ctx.trace(t,{ps,...o});if(ctx.trace)ctx.debug={pTrue,cpuGive,cpuJudge,cpuPass}; // 検査用
  let giver=ps[rnd(n)],loser=null,why='';pads();T('deal');
  while(!loser){
   turn=giver;seen=[];draw();
   if(!giver.hand.length){loser=giver;why='渡す札がなくなりました';T('lose',{loser,k:null});say(`${giver.name}は渡す札がありません`);await ctx.wait(1500);break}
   let k,q,claim;const hist=[];by=[giver.i];center(null);
-  if(!giver.me)say(`${giver.name}が渡す札を選んでいます`);
-  const g=await ctx.decide(giver.i,async()=>{sfx('turn');say('あなたが渡す番。手札から1枚選んでください');const k=await new Promise(r=>pads(r));pads(null,'',k);center(k,true,giver,null,null,true);
-    say(`${nm(k)}を渡します。<br>渡す相手を押してください`);const q=await humanTarget(ps.filter(p=>p!=giver));center(k,true,giver,q);return[k,q.i,await humanSay(k,q,k)]},
+  if(!giver.me)say(`${giver.name}の番`,'渡す札を選んでいます');
+  const g=await ctx.decide(giver.i,async()=>{sfx('turn');say('どれを渡す？','手札から1枚選んでください');const k=await new Promise(r=>pads(r));pads(null,'',k);center(k,true,giver,null,null,src);
+    say('だれに渡す？','相手を押してください');const q=await humanTarget(ps.filter(p=>p!=giver));center(k,true,giver,q);return[k,q.i,await humanSay(k,q,k)]},
    async()=>{await ctx.wait(850);const x=cpuGive(giver);return[x.k,x.q.i,x.claim]});
   [k,q,claim]=Array.isArray(g)?g:[];if(!giver.hand.includes(k))k=giver.hand[0];q=ps[q];if(!q||q==giver)q=ps[(giver.i+1)%n];if(!K[claim])claim=k;
   giver.hand.splice(giver.hand.indexOf(k),1);aims.push(q.i);pads();draw();
   let from=giver;seen=[giver];T('give',{giver,q,k,claim});let verdict;
   while(true){
-   hist.push(claim);turn=q;draw();const know=seen.includes(my);center(k,know,from,q,claim,true);sfx('play');
+   hist.push(claim);turn=q;draw();const know=seen.includes(my);center(k,know,from,q,claim,!from.me||!cur);sfx('play');
    const rest=ps.filter(p=>p!=q&&!seen.includes(p));let v;
-   if(!q.me)say(`${from.name}「これは${nm(claim)}」<br>${q.name}が考えています`);
-   v=await ctx.decide(q.i,()=>{sfx('turn');say(`${from.name}は「${nm(claim)}」と言っています。<br>${rest.length?'当てるか、見て回すか選びます':two?'本当か、うそか、当ててください':'最後の人なので、必ず当てます'}`);return buttons([['本当',true],['うそ',false],...(rest.length?[['見て回す','p','sub']]:[])])},
+   if(!q.me)say(`${from.name}「これは${nm(claim)}」`,`${q.name}が考えています`);
+   v=await ctx.decide(q.i,()=>{sfx('turn');say(`${from.name}「これは${nm(claim)}」`,rest.length?'本当か、うそか。見て回すこともできます':two?'本当か、うそか、当ててください':'最後の人なので、必ず当てます');return buttons([['本当',true],['うそ',false],...(rest.length?[['見て回す','p','sub']]:[])])},
     async()=>{await ctx.wait(1300);return cpuJudge(q,claim,hist,from,rest)});
    act.innerHTML='';if(v==='p'&&!rest.length)v=true;
    if(v!=='p'){verdict=v===true;break}
    seen.push(q);
-   if(!q.me)say(`${q.name}は中を見て、ほかの人へ回します`);
-   const o=await ctx.decide(q.i,async()=>{draw();center(k,true,q,null,null,true);say(`中身は${nm(k)}でした。<br>回す相手を押してください`);const x=await humanTarget(rest);center(k,true,q,x);return[x.i,await humanSay(k,x)]},
+   if(!q.me){say(`${q.name}は中を見た`,'ほかの人へ回します');peek()};
+   const o=await ctx.decide(q.i,async()=>{draw();center(k,true,q,null,null);say(`中身は${nm(k)}。だれに回す？`,'相手を押してください');const x=await humanTarget(rest);center(k,true,q,x);return[x.i,await humanSay(k,x)]},
     async()=>{await ctx.wait(1000);const x=cpuPass(q,k,rest,claim);return[x.q.i,x.claim]});
    let[nq,nc]=Array.isArray(o)?o:[];nq=rest.find(x=>x.i===nq)||rest[0];if(!K[nc])nc=k;by.push(q.i);aims.push(nq.i);pads();draw();
    T('pass',{q,nq,nc,k});from=q;q=nq;claim=nc}
   // 判定
-  say(`${q.name}「${verdict?'本当':'うそ'}だと思う」`);await ctx.wait(900);
-  const truth=k==claim,right=verdict==truth,taker=right?from:q;center(k,true,from,q,claim,true);
-  taker.up[k]++;by.forEach((i,j)=>hist[j]==k?ps[i].told++:ps[i].lied++);T('judge',{from,q,k,claim,verdict,taker});turn=taker;seen=[];draw(taker,k);sfx(taker.me?'bad':'good');
-  say(`中身は${nm(k)}。${q.name}の予想は${right?'当たり':'外れ'}。<br>${taker.name}が引き取ります`);
+  say(`${q.name}「${verdict?'本当':'うそ'}だと思う」`,'札をめくります');await ctx.wait(900);
+  const truth=k==claim,right=verdict==truth,taker=right?from:q;center(k,true,from,q,claim,null,truth?'本当':'うそ');
+  taker.up[k]++;by.forEach((i,j)=>hist[j]==k?ps[i].told++:ps[i].lied++);T('judge',{from,q,k,claim,verdict,taker});seen=[];sfx(taker.me?'bad':'good');
+  say(`中身は${nm(k)}。予想は${right?'当たり':'外れ'}`,`${taker.name}が引き取ります`);await ctx.wait(1050);turn=taker;land(taker,k);
   if(taker.up[k]>=LIM){loser=taker;why=`${nm(k)}が${LIM}枚そろいました`;T('lose',{loser,k});await ctx.wait(1700);break}
-  if(taker.up[k]==LIM-1){await ctx.wait(1500);say(`${taker.name}の${nm(k)}が${LIM-1}枚。あと1枚で負けです`)}
-  await ctx.wait(1700);giver=taker;
+  if(taker.up[k]==LIM-1){await ctx.wait(900);say(`${taker.name}の${nm(k)}が${LIM-1}枚`,'あと1枚で負けです')}
+  await ctx.wait(1300);giver=taker;
  }
  const mx=p=>Math.max(...p.up),sm=p=>p.up.reduce((a,b)=>a+b,0),o=[...ps].sort((a,b)=>(a==loser)-(b==loser)||mx(a)-mx(b)||sm(a)-sm(b)||a.i-b.i),same=(a,b)=>(a==loser)==(b==loser)&&mx(a)==mx(b)&&sm(a)==sm(b);
  ctx.result({title:loser.me?'あなたの負け':loser.name+'の負け',rows:o.map(p=>({seat:p.i,rank:1+o.findIndex(q=>same(p,q)),name:p.name+(p==loser?'（負け）':''),score:`表の札${sm(p)}枚`,me:p.me})),note:`${loser.name}：${why}`});
