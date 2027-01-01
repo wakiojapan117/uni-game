@@ -1,19 +1,23 @@
 /* どーうぶつしょうぎ：3×4マスの小さい将棋 */
 (()=>{
+/* 絵は Blender で描いた img/doubutsu。盤は 3.72×4.66 マスで、真上から14度かたむけてある */
+const BW=3.72,BH=4.66,KY=.9703,IMG=n=>`img/doubutsu/${n}.webp?v=01011930`,U1=w=>w/BW*100+'cqw';
 const CSS=`
-.doubutsu-hand{flex:none;height:58px;display:flex;align-items:center;gap:6px;background:#ffffff12;border-radius:14px;padding:0 10px;transition:background .2s}
-.doubutsu-hand.on{background:#ffffff2e}.doubutsu-hand>div{margin-left:auto;display:flex;gap:6px}
-.doubutsu-h{width:50px;height:50px;position:relative;padding:0}.doubutsu-h u{position:absolute;right:-3px;bottom:-1px;background:var(--gold);color:var(--ink);font-weight:900;font-size:13px;line-height:19px;border-radius:10px;padding:0 6px;text-decoration:none}
-.doubutsu-say{flex:none;height:46px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:16px;line-height:1.3}.doubutsu-say.ck{color:var(--gold)}
-.doubutsu-mid{flex:1;min-height:0;container-type:size;display:grid;place-items:center;margin:0 0 8px}
-.doubutsu-bd{width:min(100cqw,75cqh);aspect-ratio:3/4;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:4px;background:#1b1746;padding:5px;border-radius:16px}
-.doubutsu-sq{background:#5d6fa3;border-radius:9px;position:relative;padding:5%}.doubutsu-sq.z0{background:#7a6a98}.doubutsu-sq.z1{background:#4b7f93}
-.doubutsu-sq.last::before{content:"";position:absolute;inset:0;border-radius:9px;border:3px solid var(--gold)}.doubutsu-sq.from::before{content:"";position:absolute;inset:0;border-radius:9px;border:3px dashed #e9b87299}
-.doubutsu-sq.go::after{content:"";position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;border-radius:50%;background:var(--cream);transform:translate(-50%,-50%);z-index:3;pointer-events:none}
-.doubutsu-sq.go.cap::after{width:88%;background:none;border:5px solid var(--cream)}
-.doubutsu-k{display:block;width:100%;height:100%;pointer-events:none;position:relative;z-index:2}.doubutsu-k.r{transform:rotate(180deg)}
-.doubutsu-k svg{width:100%;height:100%;display:block;overflow:visible}
-.doubutsu-sel .doubutsu-k>svg>path:first-child{stroke:var(--gold);stroke-width:7}
+.doubutsu-hand{--c:#ea7751;flex:none;height:62px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:18px;box-shadow:var(--sh);padding:0 8px 0 12px;transition:background .25s,color .25s}.doubutsu-hand[data-s="1"]{--c:#2b93a3}
+.doubutsu-hand>i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--c);display:grid;place-items:center;transition:background .25s}.doubutsu-hand>i svg{width:23px;color:#fff}.doubutsu-hand>b{font-size:15px;font-weight:800;line-height:1.25;white-space:nowrap}.doubutsu-hand>b small{display:block;font-size:12px;font-weight:700;color:var(--sub);transition:color .25s}
+.doubutsu-hand.on{background:var(--c);color:#fff}.doubutsu-hand.on>i{background:#ffffff3d}.doubutsu-hand.on>b small{color:#fff}
+.doubutsu-hand>div{margin-left:auto;display:flex;gap:4px}.doubutsu-h{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:52px;height:52px;border-radius:14px;position:relative;background:#e6eff4;transition:background .15s}.doubutsu-h img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:transform .16s}.doubutsu-hand.on .doubutsu-h{background:#ffffff47}.doubutsu-h.n{visibility:hidden}
+.doubutsu-h.doubutsu-sel{background:#fff!important;box-shadow:0 0 0 3px #2f3640}.doubutsu-h.doubutsu-sel img{transform:translateY(-4px) scale(1.06)}.doubutsu-h u{position:absolute;right:-4px;bottom:-3px;background:#2f3640;color:#fff;font-weight:800;font-size:13px;line-height:20px;min-width:20px;text-align:center;border-radius:10px;text-decoration:none}
+.doubutsu-say{flex:none;height:54px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:18px;line-height:1.3}.doubutsu-say small{display:block;font-size:13px;font-weight:700;color:var(--sub);line-height:1.35}.doubutsu-say.ck{color:#c94a37}
+.doubutsu-mid{flex:1;min-height:0;container-type:size;display:grid;place-items:center;margin:0 -6px 10px}.doubutsu-bd{position:relative;width:min(100cqw,${BW/BH*100}cqh);aspect-ratio:${BW}/${BH};container-type:inline-size;user-select:none;-webkit-user-select:none}.doubutsu-bd>img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(-5px 9px 9px #3f547340);pointer-events:none}
+.doubutsu-sq{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;width:${U1(1)};height:${U1(1)};margin:${U1(-.5)} 0 0 ${U1(-.5)};-webkit-tap-highlight-color:transparent}.doubutsu-sq img{position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2);pointer-events:none;-webkit-user-drag:none}
+.doubutsu-sq .h{opacity:.5;transition:transform .16s,opacity .16s}.doubutsu-sq .o{transition:transform .16s}.doubutsu-sq.doubutsu-sel .o{transform:translateY(-8%) scale(1.07)}.doubutsu-sq.doubutsu-sel .h{transform:translate(-4%,5%) scale(1.08);opacity:.36}
+.doubutsu-sq .g{animation:doubutsu-g 1.5s ease-in-out infinite}@keyframes doubutsu-g{50%{opacity:.62}}.doubutsu-sq.last::before,.doubutsu-sq.from::before{content:"";position:absolute;inset:4.5%;border-radius:15%;box-shadow:inset 0 0 0 3px #2f364066}.doubutsu-sq.from::before{box-shadow:none;border:2.5px dashed #2f364040}
+.doubutsu-sq.cap::after{content:"";position:absolute;inset:1%;border-radius:20%;border:4px solid #2f3640;z-index:3;animation:doubutsu-g 1.5s ease-in-out infinite}.doubutsu-fly{position:fixed;z-index:60;pointer-events:none}
+.doubutsu-sq:focus-visible,.doubutsu-h:focus-visible{outline:3px solid #2f3640;outline-offset:-2px;border-radius:14px}
+@media(max-height:700px){.doubutsu-hand{height:54px}.doubutsu-h{width:46px;height:46px}.doubutsu-say{height:46px;font-size:16px}.doubutsu-mid{margin-bottom:6px}}
+@media(min-width:760px) and (min-height:700px){#app:has(.doubutsu-bd){max-width:760px}}
+@media(orientation:landscape) and (min-width:1000px) and (min-height:600px){#app:has(.doubutsu-bd){max-width:1120px}.stage:has(.doubutsu-bd){display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:1fr auto auto auto auto 1fr;column-gap:24px}.stage>.doubutsu-mid{grid-column:1;grid-row:1/-1}.stage>.doubutsu-hand{grid-column:2;grid-row:2;height:70px}.stage>.doubutsu-hand:not(.op){grid-row:4}.stage>.doubutsu-say{grid-column:2;grid-row:3;height:96px}.stage>.row{grid-column:2;grid-row:5}}
 `;
 /* ---- ルールと読み ---- 盤は 行*3+列、0が上。側0は上へ進む。駒 1王 2カメ 3エイ 4稚魚 5サメ、側1は+8 */
 const DV={1:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],2:[[-1,0],[0,-1],[0,1],[1,0]],3:[[-1,-1],[-1,1],[1,-1],[1,1]],4:[[-1,0]],5:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,0]]};
@@ -67,35 +71,44 @@ function simple(g,lv,seen){const ms=shuf(gen(g));if(lv<2){ // よわい：取れ
 
 /* ---- 駒の絵 ---- */
 const IC={1:['whale','クジラ'],2:['turtle','カメ'],3:['ray','エイ'],4:['fish','稚魚'],5:['shark','サメ']};
-const piece=(p,flip)=>{const t=p&7,s=p>>3,bg=s?'#9fd0cf':'#ffe3c4',ink=s?'#1f4a5e':'#5a2f5e',top=SEA.icon(IC[t][0],ink).replace('<svg ',`<svg x="${t==4?31:24}" y="${t==4?33:26}" width="${t==4?38:52}" height="${t==4?38:52}" `);
- return `<span class="doubutsu-k ${flip?'r':''}"><svg viewBox="0 0 100 100"><path d="M50 2L93 17V88Q93 97 84 97H16Q7 97 7 88V17Z" fill="${bg}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>${top}${DV[t].map(([y,x])=>`<path d="M0 -6L6.5 5H-6.5Z" fill="${s?'#b0483f':'#c2474f'}" transform="translate(${50+x*33} ${y<0?(x?26:15):y?87:53}) rotate(${Math.atan2(x,-y)*57.3})"/>`).join('')}</svg></span>`};
+const pic=(t,s,up,cls='o')=>`<img class="${cls}" style="--w:${U1(1.06)}" decoding="sync" src="${IMG(`p${s}${t}${up?'u':'d'}`)}" alt="">`,piece=(p,flip)=>`<img class="h" style="--w:${U1(1.7)}" src="${IMG(flip?'hd':'hu')}" alt="">`+pic(p&7,p>>3,!flip);
 
 SEA.add({id:'doubutsu',name:'どーうぶつしょうぎ',kind:'board',icon:'whale',color:'var(--sand)',people:'1〜2人',min:2,max:2,total:2,
-rules:['交代で1つ動かします。駒の赤い三角が、動ける方向です。','相手のクジラを取れば勝ち。','自分のクジラが一番奥の段に入り、次に取られなければ、それも勝ち。取れる所に入られたら、すぐ取らないと負けです。','取った駒は自分の持ち駒になり、空いたマスに置けます。','稚魚は奥の段へ進むとサメになります。置いただけではなりません。','同じ形が3回出たら引き分けです。'],
+rules:['交代で1つ動かします。駒の白い三角が、動ける方向です。','相手のクジラを取れば勝ち。','自分のクジラが一番奥の段に入り、次に取られなければ、それも勝ち。取れる所に入られたら、すぐ取らないと負けです。','取った駒は自分の持ち駒になり、空いたマスに置けます。','稚魚は奥の段へ進むとサメになります。置いただけではなりません。','同じ形が3回出たら引き分けです。'],
 options:[{key:'vs',label:'相手',when:'offline',choices:[['cpu','CPU'],['two','ふたりで（1台）']],def:'cpu'},{key:'first',label:'あなたの番',when:'offline',choices:[[1,'先に指す'],[0,'後に指す']],def:1}],
 _t:{use:u=>U=u,init,gen,make,undo,root,strong,simple,hit,inCheck,keyOf,M,evalu},
 async start(ctx){
 const {root:R,icon,el,plHTML,sfx}=ctx,net=ctx.net,two=!net&&ctx.opts.vs=='two',ME=two?0:ctx.me,YO=1-ME,g=init(),ps=ctx.players();U=ctx.u;
 if(two){ps[0].name='手前の人';ps[1].name='奥の人'}
 g.t=net?ctx.rnd(2):ctx.opts.first===0?1:0;const seen={[keyOf(g)]:1},hist=[];let sel=null,last=null,busy=true,over=false,res=null;
-R.innerHTML=`<style id="css-doubutsu">${CSS}</style><div class="doubutsu-hand" data-s="${YO}"></div><div class="doubutsu-say"></div><div class="doubutsu-mid"><div class="doubutsu-bd">${(ME?[11,10,9,8,7,6,5,4,3,2,1,0]:[...Array(12).keys()]).map(q=>`<button class="doubutsu-sq ${q<3?'z1':q>8?'z0':''}" data-q="${q}"></button>`).join('')}</div></div><div class="doubutsu-hand" data-s="${ME}"></div>${net?'':'<div class="row" style="flex:none;margin-top:8px"><button class="btn sub" data-u>待った</button></div>'}`;
+const vw=q=>ME?11-q:q,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+R.innerHTML=`<style id="css-doubutsu">${CSS}</style><div class="doubutsu-hand op lite" data-s="${YO}"></div><div class="doubutsu-say"></div><div class="doubutsu-mid"><div class="doubutsu-bd"><img src="${IMG('bd')}" alt="">${[...Array(12).keys()].map(v=>{const q=vw(v),r=v/3|0,c=v%3;return`<button class="doubutsu-sq" data-q="${q}" style="left:${(BW/2+c-1)/BW*100}%;top:${(BH/2+(r-1.5)*KY)/BH*100}%;z-index:${r+1}"></button>`}).join('')}</div></div><div class="doubutsu-hand" data-s="${ME}"></div>${net?'':'<div class="row" style="flex:none;margin-top:10px"><button class="btn sub" style="width:100%" data-u>待った</button></div>'}`;
 const sq=[];R.querySelectorAll('.doubutsu-sq').forEach(e=>sq[+e.dataset.q]=e);const hd=[1,0].reduce((o,s)=>(o[s]=R.querySelector(`.doubutsu-hand[data-s="${s}"]`),o),{}),say=R.querySelector('.doubutsu-say'),ub=R.querySelector('[data-u]');
 const mine=s=>two||s==ME;
 const goes=()=>sel==null?[]:gen(g).filter(m=>m>>4==sel).map(m=>m&15);
-const paint=()=>{if(ctx.auto||ctx.ff)return;const go=goes();sq.forEach((e,q)=>{const p=g.b[q];e.className=`doubutsu-sq ${q<3?'z1':q>8?'z0':''} ${last&&(last&15)==q?'last':''} ${last&&last>>4==q?'from':''} ${go.includes(q)?'go'+(p?' cap':''):''} ${sel==q?'doubutsu-sel':''}`;e.innerHTML=p?piece(p,p>>3!=ME):'';e.setAttribute('aria-label',p?(two?ps[p>>3].name+'の':p>>3!=ME?'相手の':'自分の')+IC[p&7][1]:'空き')});
- for(const s of [0,1]){hd[s].classList.toggle('on',g.t==s&&!over);hd[s].innerHTML=plHTML(ps[s],g.t==s&&!over)+'<div>'+[2,3,4].filter(t=>g.h[s][t]).map(t=>`<button class="doubutsu-h ${sel==12+t&&g.t==s?'doubutsu-sel':''}" data-t="${t}" aria-label="持ち駒の${IC[t][1]}">${piece(t+s*8,s!=ME)}${g.h[s][t]>1?`<u>${g.h[s][t]}</u>`:''}</button>`).join('')+'</div>'}
+const zone=q=>q<3?1:q>8?0:-1,lay=(n,c='')=>`<img class="${c}" style="--w:${U1(1.1)}" src="${IMG(n)}" alt="">`;
+const paint=()=>{if(ctx.auto||ctx.ff)return;const go=goes();sq.forEach((e,q)=>{const p=g.b[q],z=zone(q),on=go.includes(q);e.className=`doubutsu-sq ${last!=null&&(last&15)==q?'last':''} ${last!=null&&last>>4==q?'from':''} ${on&&p?'cap':''} ${sel==q?'doubutsu-sel':''}`;e.innerHTML=(z>=0?lay('e'+z):'')+(on&&!p?lay('g'+g.t,'g'):'')+(p?piece(p,p>>3!=ME):'');e.setAttribute('aria-label',p?(two?ps[p>>3].name+'の':p>>3!=ME?'相手の':'自分の')+IC[p&7][1]:'空き')});
+ for(const s of [0,1]){const on=g.t==s&&!over,n=g.h[s][2]+g.h[s][3]+g.h[s][4];hd[s].classList.toggle('on',on);hd[s].innerHTML=`<i>${icon(ps[s].icon,'#fff')}</i><b>${ps[s].name}<small>持ち駒 ${n||'なし'}</small></b><div>`+[2,3,4].filter(t=>g.h[s][t]).map(t=>`<button class="doubutsu-h ${sel==12+t&&g.t==s?'doubutsu-sel':''}" data-t="${t}" aria-label="持ち駒の${IC[t][1]}">${pic(t,s,s==ME,'')}${g.h[s][t]>1?`<u>${g.h[s][t]}</u>`:''}</button>`).join('')+'</div>'}
  if(ub)ub.disabled=over||busy||!hist.length||hist.length<(two||hist[0].s==ME?1:2)};
-const tell=(t,ck)=>{say.innerHTML=`<div>${t}</div>`;say.classList.toggle('ck',!!ck)};
+const tell=(t,ck,sub)=>{say.innerHTML=`<div>${t}${sub?`<small>${sub}</small>`:''}</div>`;say.classList.toggle('ck',!!ck)};
 let act=net?`くじ引きで、${ps[g.t].name}が先に指します`:'';
 // 側sのクジラが奥の段にいるか。取られる所へ入った時だけ、ここまで勝負が続く
 const arrived=s=>{const k=g.b.indexOf(1+s*8);return k>=0&&(k/3|0)==(s?3:0)};
-const turn=()=>{const s=g.t,ck=inCheck(g,s),my=!two&&s==ME,cpu=ctx.isCpu(s);tell((act?act+'<br>':'')+(arrived(1-s)&&(my||two)?'相手のクジラが奥の段に！ 取らないと負けです':ck?(two?`${ps[s].name}のクジラがねらわれています！`:my?'王手！ あなたのクジラがねらわれています':`王手！ ${ps[s].name}${cpu?'が考えています':'の番です'}`):two?`${ps[s].name}の番です`:my?'あなたの番。動かす駒を押してください':`${ps[s].name}${cpu?'が考えています':'の番です。待っています'}`),ck||arrived(1-s))};
+const turn=()=>{const s=g.t,ck=inCheck(g,s),my=!two&&s==ME,cpu=ctx.isCpu(s);tell((arrived(1-s)&&(my||two)?'相手のクジラが奥の段に！ 取らないと負けです':ck?(two?`${ps[s].name}のクジラがねらわれています！`:my?'王手！ あなたのクジラがねらわれています':`王手！ ${ps[s].name}${cpu?'が考えています':'の番です'}`):two?`${ps[s].name}の番です`:my?'あなたの番。動かす駒を押してください':`${ps[s].name}${cpu?'が考えています':'の番です。待っています'}`),ck||arrived(1-s),act)};
 const finish=(w,why)=>{over=true;if(ctx.trace)ctx.trace('fin',{w,why});paint();tell(why,1);const rows=(w<0?[0,1]:[w,1-w]).map((s,i)=>({seat:s,rank:w<0?1:i+1,name:ps[s].name,score:w<0?'引き分け':i?'負け':'勝ち',me:!two&&s==ME}));
  ctx.later(()=>ctx.result({title:w<0?'引き分け':!two&&w==ME?'あなたの勝ち！':`${ps[w].name}の勝ち`,rows,note:why}),1300)};
 function play(m){const s=g.t,f=m>>4,d=m&15,fr=f>11?hd[s].querySelector(`[data-t="${f-12}"]`)?.getBoundingClientRect():sq[f].getBoundingClientRect(),kind=f>11?f-12:g.b[f]&7,sv={g:{b:g.b.slice(),h:g.h.map(x=>x.slice()),t:s},last,act,s};
  const u=make(g,m);if(ctx.trace)ctx.trace('move',{m,s,g,win:u.win});sel=null;last=m;hist.push(sv);const k=keyOf(g);seen[k]=(seen[k]||0)+1;sv.k=k;
  act=`${ps[s].name}：${IC[kind][1]}${f>11?'を置いた':(g.b[d]&7)!=kind?'がサメになった':u.c?`で${IC[u.c&7][1]}を取った`:'を動かした'}`;paint();
- if(!ctx.auto&&!ctx.ff){sfx(u.c?'good':'play');const to=sq[d].getBoundingClientRect(),pc=sq[d].firstElementChild;if(fr&&pc)pc.animate([{translate:`${fr.left+fr.width/2-to.left-to.width/2}px ${fr.top+fr.height/2-to.top-to.height/2}px`,zIndex:9},{translate:'0 0'}],{duration:240,easing:'ease-out'})}
+ if(!ctx.auto&&!ctx.ff){sfx(u.c?'good':'play');const to=sq[d].getBoundingClientRect(),o=sq[d].querySelector('.o'),h=sq[d].querySelector('.h');
+  if(!still&&fr&&o){const x=fr.left+fr.width/2-to.left-to.width/2,y=fr.top+fr.height/2-to.top-to.height/2,w=to.width,T=f>11?420:340,up=w*(f>11?.5:.3),z=sq[d].style.zIndex;sq[d].style.zIndex=9;
+   // ぴょんと跳ねて着地。サメになる時は、着地してから裏返る
+   const at=(k,q)=>`translate(${x*(1-k)}px,${y*(1-k)-q}px)`;if(u.p&&(g.b[d]&7)!=kind){const big=o.src;o.src=IMG(`p${s}${kind}${s==ME?'u':'d'}`);ctx.later(()=>{const a=o.animate([{transform:'scaleX(1)'},{transform:'scaleX(0) translateY(-10%)'}],{duration:130,easing:'ease-in'});a.onfinish=()=>{o.src=big;o.animate([{transform:'scaleX(0) translateY(-10%)'},{transform:'scale(1.12)',offset:.7},{transform:'none'}],{duration:220,easing:'ease-out'})};sfx('select')},T+90)}
+   o.animate([{transform:at(0,0)+' scale(1.03,.94)'},{transform:at(.5,up)+' scale(1.12)',offset:.45},{transform:at(1,0),offset:.8},{transform:'scale(1.06,.93)',offset:.9},{transform:'none'}],{duration:T+90,easing:'ease-in-out'});
+   h.animate([{transform:at(0,0)},{transform:at(.5,0)+` translate(${-up*.3}px,${up*.35}px) scale(1.14)`,opacity:.26,offset:.45},{transform:at(1,0),offset:.8},{transform:'none'}],{duration:T+90,easing:'ease-in-out'}).onfinish=()=>sq[d].style.zIndex=z;
+   // 取られた駒は、くるっと回って取った人の持ち駒へ飛ぶ
+   if(u.c&&(u.c&7)!=1){const k=(u.c&7)==5?4:u.c&7,bt=hd[s].querySelector(`[data-t="${k}"]`),b2=bt?.getBoundingClientRect();if(b2){const e=document.createElement('img'),S=w*1.06;e.src=IMG(`p${1-s}${u.c&7}${s==ME?'d':'u'}`);e.alt='';e.className='doubutsu-fly';e.style.cssText=`left:${to.left+w/2-S/2}px;top:${to.top+to.height/2-S/2}px;width:${S}px;height:${S}px`;R.append(e);const q=b2.width/S,X=b2.left+b2.width/2-to.left-w/2,Y=b2.top+b2.height/2-to.top-to.height/2;if(g.h[s][k]==1)bt.classList.add('n');
+     e.animate([{transform:'none'},{transform:'none',offset:.3},{transform:`translate(${X*.5}px,${Y*.5-w*.25}px) rotate(90deg) scale(${(1+q)/2+.12})`,offset:.65},{transform:`translate(${X}px,${Y}px) rotate(180deg) scale(${q})`}],{duration:620,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>{e.remove();bt.classList.remove('n');hd[s].querySelector(`[data-t="${k}"] img`)?.animate([{transform:'scale(1.16)'},{transform:'none'}],{duration:180})}}}}}
  if(u.win)return finish(s,u.win==1?`${ps[s].name}がクジラを取りました`:`${ps[s].name}のクジラが奥の段に着きました`);
  if(arrived(1-s))return finish(1-s,'奥の段のクジラが取られませんでした');
  if(seen[k]>=3)return finish(-1,'同じ形が3回出ました');
