@@ -2,7 +2,7 @@
 (()=>{
 // 相手の名前（カニ・タコなど）と重ならない8種
 const K=[['fish','イワシ','#a9c0dc'],['whale','クジラ','#8fa9d8'],['shark','サメ','#9fb0b8'],['jelly','クラゲ','#cbb4e0'],['coral','サンゴ','#e8a29c'],['shell','貝','#efc592'],['urchin','ウニ','#c78fae'],['horse','タツノコ','#a5c4a0']];
-const PC=['#ea7751','#2b93a3','#8877bc','#4a515c','#c4648a','#d29a2e'],IMG=n=>`img/gokiburi/${n}.webp?v=01011930`; // 絵は Blender で描いた厚い札。札の幅は絵の幅の 1/1.4
+const PC=['#ea7751','#2b93a3','#8877bc','#4a515c','#c4648a','#d29a2e'],IMG=n=>`img/gokiburi/${n}.webp?v=01011940`; // 絵は Blender で描いた厚い札。札の幅は絵の幅の 1/1.4
 const CSS=`
 .gokiburi-msg{flex:none;height:60px;display:flex;flex-direction:column;justify-content:center;text-align:center}.gokiburi-msg b{font-size:21px;line-height:1.3;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gokiburi-msg b.l{font-size:18px}.gokiburi-msg span{font-size:13px;line-height:1.35;min-height:1.35em;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gokiburi-msg.go>*{animation:gokiburi-t .24s ease-out both}@keyframes gokiburi-t{from{opacity:0;transform:translateY(6px)}}
 .gokiburi-ps{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}.gokiburi-ps.one{grid-template-columns:1fr}
