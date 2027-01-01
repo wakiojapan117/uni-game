@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ドパスキージャンプ</title>
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ドパスキージャンプ">
+<meta property="og:description" content="1人で滑り出して、最後は数千人で崖を飛ぶ。なぞって増やせ。">
+<meta property="og:url" content="https://wakiojapan117.github.io/uni-game/dopa-ski-jump/">
+<meta property="og:image" content="https://wakiojapan117.github.io/uni-game/dopa-ski-jump/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a1626">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ドパスキー">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="claude:search" content="縦画面のブラウザゲーム。1人のスキーヤーが氷のプリズムをくぐるたびに光のように分かれて増え、最後は最大1万人で崖を飛ぶ。指で左右になぞるだけ。雪山の稜線、逆光、レンズフレアの3D。ドパガキ向け、群衆ランナー、スキーゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+:root{color-scheme:light;--ink:#0a1c33;--snow:#f4f8fd;--lime:#c6f032}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0a1626;color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;margin:auto;overflow:hidden;background:#cfe2f5;container-type:size}
+canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{position:absolute;left:0;right:0;height:0;background:#02060c;z-index:3}
+#b1{top:0}#b2{bottom:0}
+#count{position:absolute;top:7.5cqh;left:0;right:0;height:11cqh;z-index:4;text-align:center;pointer-events:none;transform-origin:50% 60%}
+#count svg{height:100%;overflow:visible;fill:none;stroke-width:19;stroke-linejoin:miter}
+#count.low{top:72cqh}#prog{position:absolute;top:4.6cqh;left:30%;right:30%;height:3px;background:#0a1c3326;z-index:4;pointer-events:none}
+#prog i{position:absolute;inset:0;background:var(--ink);transform-origin:0 0;transform:scaleX(0)}
+#title{position:absolute;left:0;right:0;bottom:7cqh;z-index:4;text-align:center;pointer-events:none;transition:opacity .5s,transform .5s}
+#title.off{opacity:0;transform:translateY(20px)}
+.logo{height:16cqh;max-width:84%;overflow:visible}
+#title p{margin-top:1.4cqh;font-size:max(15px,2.1cqh);font-weight:700;letter-spacing:.04em}
+#hand{display:inline-block;width:86px;height:26px;margin-top:1.2cqh;position:relative}
+#hand:before{content:"";position:absolute;left:0;right:0;top:12px;height:2px;background:#0a1c3355}
+#hand:after{content:"";position:absolute;left:30px;top:0;width:26px;height:26px;border-radius:50%;background:var(--ink);animation:h 1.5s ease-in-out infinite alternate}
+@keyframes h{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+#pop{position:absolute;left:0;right:0;top:21cqh;text-align:center;z-index:4;font-weight:900;font-size:5cqh;color:#d8202c;-webkit-text-stroke:6px #fff;paint-order:stroke fill;opacity:0;pointer-events:none}
+#res{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;gap:2.4cqh;padding:0 7cqw max(3.4cqh,env(safe-area-inset-bottom));opacity:0;visibility:hidden;transition:opacity .35s;pointer-events:none;background:#f0f5fb}
+#res.on{opacity:1;visibility:visible;pointer-events:auto}
+#pic{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0;transform:scale(1.07);transition:opacity 1.1s .15s,transform 5s .1s cubic-bezier(.1,.7,.2,1)}
+#res.on #pic{opacity:1;transform:none}
+@container (max-aspect-ratio:9/16){#pic{top:0}}#res.dead #pic{display:none}
+#res>div{position:relative;z-index:2}
+#res>div:first-of-type:before{content:"";position:absolute;z-index:-1;inset:-9cqh -7cqw -40cqh;background:linear-gradient(#f0f5fb00,#f0f5fbe6 11cqh,#f0f5fb 20cqh)}
+#res h2{font-size:max(16px,2.4cqh);font-weight:800}
+#big{height:12.5cqh;margin:1cqh 0 2cqh;text-align:left}
+#big svg{height:100%;max-width:100%;overflow:visible;fill:none;stroke:var(--ink);stroke-width:19;stroke-linejoin:miter;display:block}
+#rank{white-space:pre-line;font-size:max(18px,2.6cqh);font-weight:900;line-height:1.25}
+#rank b{display:block;font-size:1.9em;line-height:1.15;margin-top:.15em}
+#res.on h2,#res.on #big,#res.on #rank,#res.on #sub{animation:up .5s .35s both cubic-bezier(.2,.8,.2,1)}#res.on #big{animation-delay:.45s}#res.on #rank{white-space:pre-line;animation-delay:.62s}#res.on #sub{animation-delay:.72s}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+#sub{margin-top:.8cqh;font-size:max(14px,1.9cqh);font-weight:600;opacity:.8}
+@container (min-aspect-ratio:3/5){#big{height:10.5cqh!important}#rank{font-size:16px!important}#again{min-height:54px!important}.btns>*{min-height:46px!important}}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns>*{display:flex;align-items:center;justify-content:center;min-height:52px;border:0;font-family:inherit;font-weight:800;font-size:17px;text-decoration:none;cursor:pointer;color:#fff;background:#0a1c33;clip-path:polygon(0 0,100% 0,100% 72%,calc(100% - 16px) 100%,0 100%)}
+#again{grid-column:1/3;min-height:66px;font-size:23px;background:var(--lime);color:var(--ink)}
+.btns>*:active{filter:brightness(.86)}
+.btns>*:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+#mute{position:absolute;right:10px;top:10px;z-index:7;width:44px;height:44px;border:0;background:none;cursor:pointer;padding:11px}
+#mute svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2.4}
+#mute.m .w{display:none}
+#volw{position:absolute;right:10px;top:54px;z-index:7;width:44px;height:170px;background:#f4f8fdf2;clip-path:polygon(0 0,100% 0,100% 100%,12px 100%,0 calc(100% - 12px));transform-origin:50% 0;transform:scaleY(0);opacity:0;visibility:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .15s,visibility .22s;touch-action:none}
+#volw.on{transform:none;opacity:1;visibility:visible}
+#vol{position:absolute;left:50%;top:50%;width:140px;height:44px;margin:-22px 0 0 -70px;transform:rotate(-90deg);accent-color:#0a1c33;touch-action:none}
+#err{position:absolute;inset:0;display:none;z-index:9;align-items:center;justify-content:center;padding:30px;background:#cfe2f5;font-weight:700;text-align:center}
+@media (prefers-reduced-motion:reduce){#hand:after,#res *{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div class="bar" id="b1"></div><div class="bar" id="b2"></div>
+  <div id="prog"><i></i></div>
+  <div id="count" aria-live="off"></div>
+  <div id="pop"></div>
+  <div id="title">
+    <svg class="logo" viewBox="0 0 580 230" role="img" aria-label="ドパスキージャンプ"></svg>
+    <p>なぞって増やせ</p><span id="hand"></span>
+  </div>
+  <div id="res"><canvas id="pic"></canvas>
+    <div><h2 id="lead"></h2><div id="big"></div><div id="rank"></div><div id="sub"></div></div>
+    <div class="btns"><button id="again">もう1回</button><a id="post" target="_blank" rel="noopener">Xに書く</a><button id="copy">結果をコピー</button></div>
+  </div>
+  <button id="mute" aria-label="音の切り替え"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="w" d="M17 8c2 2.500 2 5.500 0 8M20 5c3.500 4 3.500 10 0 14"/></svg></button>
+  <div id="volw"><input id="vol" type="range" min="0" max="100" value="80" aria-label="音量"></div>
+  <div id="err">この端末では3Dを表示できませんでした。別のブラウザで開いてください。</div>
+</div>
+<script src="three.min.js"></script>
+<script src="game.js?v=86dc8d66"></script>
+</body>
+</html>
