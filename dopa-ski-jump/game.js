@@ -7,8 +7,8 @@ const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
 const REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const MAX=10000;
 
-/* ---------- 乱数（日付で山が決まる。同じ日は全員おなじ山） ---------- */
-const now=new Date(),DAY=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
+/* ---------- 乱数（山は2027-01-01の配置に固定。いつでも全員おなじ山） ---------- */
+const now=new Date();
 const NY=(now.getMonth()===0&&now.getDate()<=15)||(now.getMonth()===11&&now.getDate()===31),NYY=now.getFullYear()+(now.getMonth()===11?1:0);
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
@@ -23,7 +23,7 @@ const t=(dx,c,clip)=>`<g fill="${c}" clip-path="url(#${clip})"><g transform="tra
 document.querySelector('.logo').innerHTML=`<defs><clipPath id="ca"><path d="M-80 -30H760V138L-80 190Z"/></clipPath><clipPath id="cb"><path d="M-80 195L760 143V280H-80Z"/></clipPath></defs>${t(0,'#0a1c33','ca')}${t(17,'#ff8f7a','cb')}${t(13,'#ffd76a','cb')}${t(9,'#62d6b4','cb')}${t(5,'#0a1c33','cb')}`}
 
 /* ---------- コース ---------- */
-let gates=[],rocks=[],kicks=[],END=1060,seedN=DAY;
+let gates=[],rocks=[],kicks=[],END=1060,seedN=20270101;
 const WK=[[0,8],[90,9],[190,9],[245,5.2],[300,5.2],[335,10],[500,12],[560,12],[590,8.5],[665,8.5],[705,16],[860,18],[920,23],[1200,25]];
 function W(s){for(let i=1;i<WK.length;i++)if(s<WK[i][0]){const a=WK[i-1],b=WK[i];return lerp(a[1],b[1],sm(a[0],b[0],s))}return 25}
 function makeCourse(){
@@ -460,7 +460,7 @@ const RK=[[10000,'山が満員です'],[6000,'もはや地形'],[3000,'ほぼ雪
 function finish(dead){
  if(G.mode!=='run')return;G.mode='res';const n=dead?0:G.endN;const rk=RK.find(r=>n>=r[0])[1],nb=n>best;if(nb){best=n;try{localStorage.setItem('dopa-best',n)}catch(e){}}
  $('lead').textContent=dead?'崖に着く前に':'1人で滑り出して';$('big').innerHTML=numSVG(fmt(n)+'人');$('rank').textContent=dead?'':'で崖を飛んだ。';const ob=document.createElement('b');ob.textContent=rk;$('rank').append(ob);
- $('sub').textContent=(nb&&n>1?'自己ベスト更新':'自己ベスト '+fmt(best)+'人')+(G.full?`　満員まで ${G.full.toFixed(1)}秒`:'')+`　${now.getMonth()+1}/${now.getDate()}の山は全員おなじコース`;
+ $('sub').textContent=(nb&&n>1?'自己ベスト更新':'自己ベスト '+fmt(best)+'人')+(G.full?`　満員まで ${G.full.toFixed(1)}秒`:'')+`　この山は全員おなじコース`;
  const url=/^https?:/.test(location.href)&&!/claude/.test(location.host)?'\n'+location.origin+location.pathname:'';
  const tx=(dead?`1人で滑り出して、全員雲の下に消えた。`:`1人で滑り出して、${fmt(n)}人で崖を飛んだ。\n「${rk}」`)+`\n#ドパスキージャンプ`+url;
  $('post').href='https://x.com/intent/post?text='+encodeURIComponent(tx);$('copy').dataset.t=tx;$('copy').textContent='結果をコピー';$('count').style.opacity=0;$('res').classList.toggle('dead',!!dead||!G.snap);$('res').classList.add('on');G.cardB=null;if(G.snap&&!dead)setTimeout(()=>{try{card(n,rk).toBlob(b=>G.cardB=b)}catch(e){}},500)}
