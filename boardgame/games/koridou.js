@@ -54,21 +54,21 @@ async function think(g,lv,U,seen,ms,rest){const i=g.t,s=steps(g);const go=s.find
 function fall(g){const s=steps(g);if(s.length)return s[0];if(g.left[g.t])for(let k=0;k<128;k++)if(!okWall(g,k>>6,k&63))return 100+k;return -1}
 
 /* ---- 画面 ---- 1マス10、みぞ2.6 */
-const C=['#ea7751','#2b93a3','#8a78c6','#515b6b'],DK=['#b9532f','#1c6c79','#6353a0','#333b48'],P=12.6,X=c=>c*P+5,E=112.8-2; // 112.8=9*10+8*2.6+1（端のすき間）
+const C=['#ea7751','#2b93a3','#8a78c6','#515b6b'],P=12.6,X=c=>c*P+5,E=112.8-2; // 112.8=9*10+8*2.6+1（端のすき間）
 const rot=(r,c,k,m)=>{for(;k--;)[r,c]=[m-c,r];return[r,c]};
 const CSS=`.koridou-top{flex:none;display:grid;gap:6px;height:46px}.koridou-c{min-width:0;border-radius:15px;background:#fff;box-shadow:var(--sh);display:flex;gap:6px;align-items:center;justify-content:center;padding:0 5px;transition:background .25s,color .25s}.koridou-c i{flex:none;width:27px;height:27px;border-radius:50%;background:var(--c);display:grid;place-items:center;transition:background .25s}.koridou-c i svg{width:20px;color:#fff}.koridou-c div{min-width:0;line-height:1.2}.koridou-c span{display:block;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.koridou-c small{display:block;font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
 .koridou-c.on{background:var(--c);color:#fff}.koridou-c.on i{background:#ffffff3d}.koridou-c.on small{color:#fff}
 .koridou-m{flex:none;height:54px;text-align:center;display:flex;flex-direction:column;justify-content:center}.koridou-m b{font-size:21px;font-weight:800;line-height:1.25}.koridou-m span{font-size:13px;font-weight:700;color:var(--sub);line-height:18px;min-height:18px}
-.koridou-w{flex:1;min-height:0;container-type:size;display:grid;place-items:center}.koridou-bd{width:min(100cqw,100cqh);aspect-ratio:1;touch-action:none;display:block;overflow:visible;user-select:none;-webkit-user-select:none}
-.koridou-p{transition:transform .32s cubic-bezier(.3,.9,.35,1)}.koridou-go{animation:koridou-g 1.5s ease-in-out infinite}@keyframes koridou-g{50%{opacity:.5}}
-.koridou-n{animation:koridou-d .3s cubic-bezier(.25,1.4,.5,1) both;transform-box:fill-box;transform-origin:50% 50%}@keyframes koridou-d{0%{opacity:0;transform:translateY(-6px) scale(1.12)}}
+.koridou-w{flex:1;min-height:0;container-type:size;display:grid;place-items:center;margin:0 -8px}.koridou-bd{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none}.koridou-bd img{position:absolute;pointer-events:none;-webkit-user-drag:none}.koridou-bd>img{inset:0;width:100%;height:100%;filter:drop-shadow(-5px 9px 9px #3f547340)}
+.koridou-o{position:absolute;width:0;height:0;pointer-events:none}.koridou-o img{width:var(--w);height:var(--w);left:calc(var(--w)/-2);top:calc(var(--w)/-2)}.koridou-o .h{opacity:.55}.koridou-go{animation:koridou-g 1.5s ease-in-out infinite}@keyframes koridou-g{50%{opacity:.68}}
 .koridou-b{flex:none;height:54px;display:flex;gap:8px;margin-top:10px}.koridou-b .btn{flex:1;min-height:0;font-size:16px;font-weight:800;padding:4px}.koridou-b .btn:last-child{flex:1.3}.koridou-b.no{visibility:hidden}
 @media(max-height:700px){.koridou-top{height:42px}.koridou-m{height:48px}.koridou-m b{font-size:19px}.koridou-b{height:48px;margin-top:8px}}`;
-/* 壁。厚みは下に濃い色をのぞかせて出す */
-const wallSVG=(o,r,c,col,dk,cls='')=>{const x=c*P+5-5,y=r*P,L=22.6,W=3,[a,b,w,h]=o?[x+10-.2,y,W,L]:[x,y+10-.2,L,W];return `<g class="${cls}"><rect x="${a-.5}" y="${b+1.5}" width="${w+1}" height="${h+.6}" rx="1.6" fill="#3f547330"/><rect x="${a}" y="${b+.5}" width="${w}" height="${h+.5}" rx="1.3" fill="${dk}"/><rect x="${a}" y="${b-.7}" width="${w}" height="${h}" rx="1.3" fill="${col}"/></g>`};
+/* 絵は Blender で描いた img/koridou。盤は10.6マス四方で、真上から14度かたむけてある。(r,c)=見た目の行・列（半端もよい） */
+const BW=10.6,KY=.9703,IMG=n=>`img/koridou/${n}.webp?v=01011400`,xy=(r,c)=>`left:${(5.3+c-4)/BW*100}%;top:${(5.3+(r-4)*KY)/BW*100}%`,im=(n,w,cl='o')=>`<img class="${cl}" style="--w:${w/BW*100}cqmin" src="${IMG(n)}" alt="">`;
+const obj=(r,c,h,cls='',z=Math.round(r*2)+2)=>`<div class="koridou-o ${cls}" style="${xy(r,c)};z-index:${z}">${h}</div>`,wallH=(o,r,c,k,cls)=>obj(r+.5,c+.5,im('h'+o,3,'h')+im('w'+k+o,2.3),cls);
 
-SEA.add({id:'koridou',name:'コーリドー',kind:'board',icon:'ray',color:'var(--coral)',people:'1〜4人',min:2,max:4,total:2,ok:n=>n==2||n==4,
-rules:['自分の駒を、反対がわの端の列まで先に運んだ人の勝ち。','自分の番には「駒を1マス進める」か「壁を1枚置く」のどちらか1つ。','駒は縦か横に進む。壁は越えられない。','壁は2マス分の長さ。一度置いたら動かせない。2人なら10枚ずつ、4人なら5枚ずつ。','だれかのゴールへの道を、完全にふさぐ置き方はできない。','ほかの駒ととなり合ったら、飛び越して向こうへ進める。その後ろに壁などがあれば、左右へ進む。','2人か4人で遊ぶ（3人の時はCPUが1人入る）。'],
+SEA.add({id:'koridou',name:'コーリドー',kind:'board',icon:'ray',color:'var(--coral)',people:'1〜2人',min:2,max:2,total:2,
+rules:['自分の駒を、反対がわの端の列まで先に運んだ人の勝ち。','自分の番には「駒を1マス進める」か「壁を1枚置く」のどちらか1つ。','駒は縦か横に進む。壁は越えられない。','壁は2マス分の長さ。一度置いたら動かせない。1人10枚。','相手のゴールへの道も自分の道も、完全にふさぐ置き方はできない。','相手の駒ととなり合ったら、飛び越して向こうへ進める。その後ろに壁や盤の端があれば、左右へ進む。'],
 options:[],local:true,
 _t:{set AH(v){[AH,KA,KW]=v},init,steps,okWall,make,undo,dist,legal,won,think,route,walls},
 async start(ctx){
@@ -77,13 +77,18 @@ async start(ctx){
  const near=q=>ps.find(p=>ctx.mine(p.i)&&GOAL[g.side[p.i]][q]);// その列をゴールにする、この画面の人
  R.append(el(`<style id="css-koridou">${CSS}</style>`));
  const ord=ps.map((_,i)=>ps[(me+i)%n]),top=el(`<div class="koridou-top lite" style="grid-template-columns:repeat(${n},minmax(0,1fr))"></div>`),msg=el('<div class="koridou-m" aria-live="polite"><b></b><span></span></div>'),wrap=el('<div class="koridou-w"></div>'),bt=el('<div class="koridou-b no"><button class="btn sub">向きを変える</button><button class="btn">ここに置く</button></div>');
- let H=`<svg class="koridou-bd" viewBox="-4.5 -4.5 119.8 121.3"><rect x="-4" y="-1.4" width="118.8" height="118" rx="7" fill="#b9c8d6"/><rect x="-4" y="-4" width="118.8" height="118.6" rx="7" fill="#fff"/>`;
- // マス。自分のゴールの列は、自分の色をうすく敷く
- for(let r=0;r<9;r++)for(let c=0;c<9;c++){const [a,b]=rot(r,c,(4-k)%4,8);H+=`<rect x="${c*P}" y="${r*P}" width="10" height="10" rx="2" fill="${(w=>w?C[w.i]+'40':'#e6eef5')(near(a*9+b))}"/>`}
- H+='<g data-go></g><g data-w></g><g data-p></g><g data-h></g></svg>';wrap.innerHTML=H;R.append(top,msg,wrap,bt);
- const svg=wrap.firstChild,gGo=svg.querySelector('[data-go]'),gW=svg.querySelector('[data-w]'),gP=svg.querySelector('[data-p]'),gH=svg.querySelector('[data-h]');
- const vq=q=>rot(q/9|0,q%9,k,8),tr=q=>{const [r,c]=vq(q);return`translate(${X(c)}px,${X(r)}px)`};
- gP.innerHTML=ps.map((p,i)=>`<g class="koridou-p" data-i="${i}" style="transform:${tr(g.pos[i])}"><ellipse cx="0" cy="2.4" rx="4.5" ry="3.7" fill="#3f547338"/><circle cy="1" r="4.3" fill="${DK[i]}"/><circle cy="-.4" r="4.3" fill="${C[i]}"/><svg x="-3" y="-3.4" width="6" height="6" viewBox="0 0 24 24" style="color:#fff" overflow="visible">${ctx.icon(p.icon,'#fff').replace('<svg ','<svg width="24" height="24" ')}</svg></g>`).join('');
+ let H='';// 自分のゴールの列は、自分の色をうすく敷く
+ for(let r=0;r<9;r++)for(let c=0;c<9;c++){const [a,b]=rot(r,c,(4-k)%4,8),w=near(a*9+b);if(w)H+=obj(r,c,im('e'+w.i,1.1),'',0)}
+ wrap.innerHTML=`<div class="koridou-bd"><img src="${IMG('bd')}" alt="">${H}<div data-go></div><div data-w></div><div data-p></div><div data-h style="position:absolute;inset:0;z-index:60;pointer-events:none"></div></div>`;R.append(top,msg,wrap,bt);
+ const svg=wrap.firstChild,gGo=svg.querySelector('[data-go]'),gW=svg.querySelector('[data-w]'),gP=svg.querySelector('[data-p]'),gH=svg.querySelector('[data-h]'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const vq=q=>rot(q/9|0,q%9,k,8);
+ gP.innerHTML=ps.map((p,i)=>obj(...vq(g.pos[i]),im('hp',2,'h')+im('p'+i,1.3))).join('');
+ // 駒はぴょんと跳ねて進む。となりの駒や2マス先へは高く跳ぶ
+ const hop=(i,a,b)=>{const e=gP.children[i],[r,c]=vq(b),[y,x]=vq(a);e.style.cssText=`${xy(r,c)};z-index:${Math.round(Math.max(r,y)*2)+3}`;if(!show()||still){e.style.zIndex=Math.round(r*2)+2;return}
+  const u=svg.clientWidth/BW,dx=(x-c)*u,dy=(y-r)*u*KY,far=Math.abs(x-c)+Math.abs(y-r)>1,t=far?460:330,up=(far?1.05:.5)*u;e.animate([{translate:`${dx}px ${dy}px`},{translate:'0 0'}],{duration:t,easing:'cubic-bezier(.45,.05,.55,.95)'}).onfinish=()=>e.style.zIndex=Math.round(r*2)+2;
+  e.querySelector('.o').animate([{transform:'scale(1.06,.9)',easing:'ease-out'},{transform:`translateY(${-up}px) scale(1.1)`,offset:.48,easing:'ease-in'},{transform:'scale(1)',offset:.84},{transform:'scale(1.09,.9)',offset:.92},{transform:'none'}],{duration:t+110});e.querySelector('.h').animate([{transform:'none'},{transform:`translate(${-up*.35}px,${up*.35}px) scale(1.12)`,opacity:.3,offset:.45},{transform:'none',offset:.8},{transform:'none'}],{duration:t+110})};
+ // 壁は上から落ちて、みぞにはまる
+ const fallW=e=>{if(!show()||still)return;const u=svg.clientWidth/BW;e.querySelector('.o').animate([{transform:`translateY(${-1.1*u}px) scale(1.14)`,opacity:0,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:'translateY(4%)',opacity:1,offset:.6},{transform:'translateY(-3%)',offset:.78},{transform:'none'}],{duration:320});e.querySelector('.h').animate([{transform:`translate(${-.5*u}px,${.5*u}px) scale(1.15)`,opacity:0},{transform:'none',opacity:.55,offset:.6},{transform:'none',opacity:.55}],{duration:320})};
  const say=(a,b='')=>{msg.children[0].textContent=a;msg.children[1].textContent=b};
  const head=on=>{top.innerHTML=ord.map(p=>`<div class="koridou-c ${on==p.i?'on':''}" style="--c:${C[p.i]}"><i>${ctx.icon(p.icon,'#fff')}</i><div><span>${p.name}</span><small>壁 ${g.left[p.i]}枚</small></div></div>`).join('')};
  // 壁の番号を、見た目の向き・位置に直す（その逆も）
@@ -91,11 +96,11 @@ async start(ctx){
  /* ---- 自分の番 ---- gh：置こうとしている壁（見た目の向き・行・列） */
  let act=null,go=[],gh=null,dn=null;const real=()=>{const [o,r,c]=wv(gh.o,gh.r*8+gh.c,(4-k)%4);return[o,r*8+c]};
  const rest=()=>say(ctx.local?`${ps[me].name}の番`:'あなたの番',g.left[me]?'光るマスへ進むか、みぞを押して壁を置く':'光るマスへ進む（壁はもうない）');
- const ghost=()=>{bt.classList.toggle('no',!gh);if(!gh){gH.innerHTML='';return}const e=okWall(g,...real());gh.bad=e;gH.innerHTML=`<g opacity="${e?.75:.85}">${wallSVG(gh.o,gh.r,gh.c,e?'#d8524f':C[me],e?'#a63734':DK[me])}</g>`;bt.children[1].disabled=!!e;
+ const ghost=()=>{bt.classList.toggle('no',!gh);if(!gh){gH.innerHTML='';return}const e=okWall(g,...real());gh.bad=e;gH.innerHTML=wallH(gh.o,gh.r,gh.c,e?'x':me);gH.style.opacity=e?.72:.84;bt.children[1].disabled=!!e;
   say(e==1?'ここには置けない':e==2?'道がなくなる':'壁を置く？',e==1?'ほかの壁と重なる':e==2?'ゴールへの道を、ふさぎきることはできない':'なぞると動く。よければ「ここに置く」')};
  const done=v=>{const a=act;act=null;dn=null;gh=null;go=[];gGo.innerHTML='';ghost();a(v)};
- const ui=()=>new Promise(z=>{act=z;go=steps(g);gGo.innerHTML=go.map(q=>{const [r,c]=vq(q);return`<rect class="koridou-go" x="${c*P+.6}" y="${r*P+.6}" width="8.8" height="8.800" rx="1.8" fill="${C[me]}66" stroke="${C[me]}" stroke-width=".9"/>`}).join('');rest();sfx('turn');if(!go.length&&!g.left[me])done(-1)});
- const pt=e=>{const m=svg.getScreenCTM();return[(e.clientX-m.e)/m.a,(e.clientY-m.f)/m.d]};
+ const ui=()=>new Promise(z=>{act=z;go=steps(g);gGo.innerHTML=go.map(q=>{const [r,c]=vq(q);return obj(r,c,im('g'+me,1.1),'koridou-go',1)}).join('');rest();sfx('turn');if(!go.length&&!g.left[me])done(-1)});
+ const pt=e=>{const m=svg.getBoundingClientRect();return[((e.clientX-m.left)/m.width*BW-5.3+4.405)*P,(((e.clientY-m.top)/m.height*BW-5.3)/KY+4.405)*P]};
  // 指の場所にいちばん近いみぞ。なぞっている間は、向きがちらつかないよう少しねばる
  const aim=(x,y,keep)=>{const cl=v=>Math.max(0,Math.min(7,v)),L=v=>cl(Math.round((v-11.3)/P)),dy=Math.abs(y-(L(y)*P+11.3)),dx=Math.abs(x-(L(x)*P+11.3));let o=dx<dy?1:0;if(keep&&gh&&Math.abs(dx-dy)<2.2)o=gh.o;const v={o,r:L(y),c:L(x)};if(!gh||gh.o!=v.o||gh.r!=v.r||gh.c!=v.c){gh=v;ghost();return true}return false};
  ctx.on(svg,'pointerdown',e=>{if(!act||dn||e.button)return;e.preventDefault();const [x,y]=pt(e),c=Math.floor(x/P),r=Math.floor(y/P),q=r>=0&&r<9&&c>=0&&c<9&&x-c*P<10&&y-r*P<10?(([a,b])=>a*9+b)(rot(r,c,(4-k)%4,8)):-1;
@@ -110,9 +115,9 @@ async start(ctx){
  for(;;){const i=g.t,p=ps[i];head(i);if(ctx.mine(i))me=i;else say(`${p.name}の番`,p.cpu?'考え中…':'選んでいます');
   let v=await ctx.decide(i,ui,async()=>{const t=ctx.auto?0:Date.now(),m=await think(g,ctx.lvOf(i),U,seen[i],ctx.auto?45:800,ctx.auto?null:()=>ctx.wait(0));if(!ctx.auto)await ctx.wait(Math.max(0,750-(Date.now()-t)));return m});
   if(ctx.dead)return;act=null;gh=null;dn=null;gGo.innerHTML='';ghost();if(!legal(g,v))v=fall(g);
-  make(g,v);cnt++;if(SEA.check)SEA.check(g,v,i);
-  if(v>99){const [o,r,c]=wv(v-100>>6,v-100&63,k);gW.insertAdjacentHTML('beforeend',wallSVG(o,r,c,C[i],DK[i],show()?'koridou-n':''));sfx('play')}
-  else if(v>=0){seen[i][v]=(seen[i][v]||0)+1;gP.children[i].style.transform=tr(v);sfx('select')}
+  const fr=g.pos[i];make(g,v);cnt++;if(SEA.check)SEA.check(g,v,i);
+  if(v>99){const [o,r,c]=wv(v-100>>6,v-100&63,k);gW.insertAdjacentHTML('beforeend',wallH(o,r,c,i));fallW(gW.lastChild);sfx('play')}
+  else if(v>=0){seen[i][v]=(seen[i][v]||0)+1;hop(i,fr,v);sfx('select')}
   else say(`${p.name}は動けない`,'1回休み');
   head(-1);if(won(g,i)){win=i;break}if(cnt>=600)break;// 進まない時の止め（ふつうは来ない）
   await ctx.wait(v>=0?380:900);if(ctx.dead)return}

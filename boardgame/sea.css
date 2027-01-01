@@ -54,8 +54,8 @@ body:has(.lite) .btn{background:#2f3640;color:#fff;border-radius:16px}body:has(.
 body:has(.lite) .veil{background:#3f547366}body:has(.lite) .rank{background:#fff}body:has(.lite) .rank.me{background:#fbe3da}body:has(.lite) .seg button{background:#fff}body:has(.lite) .seg button.on{background:#2f3640;color:#fff}
 body:has(.lite) .pl i svg{color:#fff!important}body:has(.lite) .pl.on i{box-shadow:0 0 0 2px #fff,0 0 0 4px #ea7751}
 /* iPadなど大きい画面：1台を囲む盤のゲームは、盤を大きく出す。横向きは、盤を左・操作を右に分ける */
-@media(min-width:760px) and (min-height:700px){#app:has(.burokkus-bd,.koridou-bd,.haipa-b){max-width:940px}}
-@media(orientation:landscape) and (min-width:1000px) and (min-height:600px){#app:has(.burokkus-bd,.koridou-bd,.haipa-b){max-width:1320px}
-.stage:has(.burokkus-bd,.koridou-bd,.haipa-b){display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:1fr auto auto auto auto 1fr;column-gap:24px}
-.stage>:is(.burokkus-w,.koridou-w,.haipa-w){grid-column:1;grid-row:1/-1;min-width:0;min-height:0}.stage>:is(.burokkus-top,.koridou-top,.haipa-top){grid-column:2;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:54px;height:auto;gap:8px}
-.stage>:is(.burokkus-m,.koridou-m,.haipa-msg){grid-column:2;grid-row:3;height:84px}.stage>:is(.burokkus-pn,.koridou-b,.haipa-c){grid-column:2;grid-row:4}.stage>.haipa-r{grid-column:2;grid-row:5}.stage>.burokkus-pn{height:300px}.stage>.haipa-top>*{height:auto!important}.stage>.haipa-top:has(.haipa-1){grid-template-columns:1fr!important}}
+@media(min-width:760px) and (min-height:700px){#app:has(.burokkus-bd,.koridou-bd,.gomoku-bd,.haipa-b){max-width:940px}}
+@media(orientation:landscape) and (min-width:1000px) and (min-height:600px){#app:has(.burokkus-bd,.koridou-bd,.gomoku-bd,.haipa-b){max-width:1320px}
+.stage:has(.burokkus-bd,.koridou-bd,.gomoku-bd,.haipa-b){display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:1fr auto auto auto auto 1fr;column-gap:24px}
+.stage>:is(.burokkus-w,.koridou-w,.gomoku-w,.haipa-w){grid-column:1;grid-row:1/-1;min-width:0;min-height:0}.stage>:is(.burokkus-top,.koridou-top,.gomoku-top,.haipa-top){grid-column:2;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:54px;height:auto;gap:8px}
+.stage>:is(.burokkus-m,.koridou-m,.gomoku-m,.haipa-msg){grid-column:2;grid-row:3;height:84px}.stage>:is(.burokkus-pn,.koridou-b,.gomoku-b,.haipa-c){grid-column:2;grid-row:4}.stage>.haipa-r{grid-column:2;grid-row:5}.stage>.burokkus-pn{height:300px}.stage>.haipa-top>*{height:auto!important}.stage>.haipa-top:has(.haipa-1){grid-template-columns:1fr!important}}
