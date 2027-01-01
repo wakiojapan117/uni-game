@@ -64,7 +64,7 @@ const CSS=`.koridou-top{flex:none;display:grid;gap:6px;height:46px}.koridou-c{mi
 .koridou-b{flex:none;height:54px;display:flex;gap:8px;margin-top:10px}.koridou-b .btn{flex:1;min-height:0;font-size:16px;font-weight:800;padding:4px}.koridou-b .btn:last-child{flex:1.3}.koridou-b.no{visibility:hidden}
 @media(max-height:700px){.koridou-top{height:42px}.koridou-m{height:48px}.koridou-m b{font-size:19px}.koridou-b{height:48px;margin-top:8px}}`;
 /* 絵は Blender で描いた img/koridou。盤は10.6マス四方で、真上から14度かたむけてある。(r,c)=見た目の行・列（半端もよい） */
-const BW=10.6,KY=.9703,IMG=n=>`img/koridou/${n}.webp?v=01011400`,xy=(r,c)=>`left:${(5.3+c-4)/BW*100}%;top:${(5.3+(r-4)*KY)/BW*100}%`,im=(n,w,cl='o')=>`<img class="${cl}" style="--w:${w/BW*100}cqmin" src="${IMG(n)}" alt="">`;
+const BW=10.6,KY=.9703,IMG=n=>`img/koridou/${n}.webp?v=01011405`,xy=(r,c)=>`left:${(5.3+c-4)/BW*100}%;top:${(5.3+(r-4)*KY)/BW*100}%`,im=(n,w,cl='o')=>`<img class="${cl}" style="--w:${w/BW*100}cqmin" src="${IMG(n)}" alt="">`;
 const obj=(r,c,h,cls='',z=Math.round(r*2)+2)=>`<div class="koridou-o ${cls}" style="${xy(r,c)};z-index:${z}">${h}</div>`,wallH=(o,r,c,k,cls)=>obj(r+.5,c+.5,im('h'+o,3,'h')+im('w'+k+o,2.3),cls);
 
 SEA.add({id:'koridou',name:'コーリドー',kind:'board',icon:'ray',color:'var(--coral)',people:'1〜2人',min:2,max:2,total:2,
