@@ -1,6 +1,6 @@
 /* 五目ならべ：15×15の盤に、黒と白の石を交互に置く。絵は Blender で描いた img/gomoku */
 (()=>{
-const N=15,IMG=n=>`img/gomoku/${n}.webp?v=01011400`,D=[[0,1],[1,0],[1,1],[1,-1]],inb=(r,c)=>r>=0&&c>=0&&r<N&&c<N;
+const N=15,IMG=n=>`img/gomoku/${n}.webp?v=01011359`,D=[[0,1],[1,0],[1,1],[1,-1]],inb=(r,c)=>r>=0&&c>=0&&r<N&&c<N;
 /* ---- 決まり ---- 盤 b は行×15+列に 0=空き 1=先手(黒) 2=後手(白)。5つ以上ならべば勝ち（6つ以上も勝ち） */
 // その石を通る並びのうち、5つ以上の所を返す
 const lines=(b,q)=>{const s=b[q],r=q/N|0,c=q%N,o=[];if(s)for(const [y,x] of D){const L=[q];for(const z of [1,-1])for(let i=z;inb(r+y*i,c+x*i)&&b[(r+y*i)*N+c+x*i]==s;i+=z)z>0?L.push((r+y*i)*N+c+x*i):L.unshift((r+y*i)*N+c+x*i);if(L.length>4)o.push(L)}return o};
