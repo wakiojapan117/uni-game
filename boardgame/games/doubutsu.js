@@ -1,7 +1,7 @@
 /* どーうぶつしょうぎ：3×4マスの小さい将棋 */
 (()=>{
 /* 絵は Blender で描いた img/doubutsu。盤は 3.72×4.66 マスで、真上から14度かたむけてある */
-const BW=3.72,BH=4.66,KY=.9703,IMG=n=>`img/doubutsu/${n}.webp?v=01011930`,U1=w=>w/BW*100+'cqw';
+const BW=3.72,BH=4.66,KY=.9703,IMG=n=>`img/doubutsu/${n}.webp?v=01011928`,U1=w=>w/BW*100+'cqw';
 const CSS=`
 .doubutsu-hand{--c:#ea7751;flex:none;height:62px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:18px;box-shadow:var(--sh);padding:0 8px 0 12px;transition:background .25s,color .25s}.doubutsu-hand[data-s="1"]{--c:#2b93a3}
 .doubutsu-hand>i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--c);display:grid;place-items:center;transition:background .25s}.doubutsu-hand>i svg{width:23px;color:#fff}.doubutsu-hand>b{font-size:15px;font-weight:800;line-height:1.25;white-space:nowrap}.doubutsu-hand>b small{display:block;font-size:12px;font-weight:700;color:var(--sub);transition:color .25s}
