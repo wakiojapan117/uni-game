@@ -6,7 +6,7 @@ const W=`うどん/そば|おにぎり/サンドイッチ|カレー/シチュー
 犬/猫|ライオン/トラ|うさぎ/ハムスター|イルカ/クジラ|ペンギン/アザラシ|カブトムシ/クワガタ|キリン/ゾウ|カラス/ハト|カエル/ヘビ|チョウ/トンボ|パンダ/コアラ|タコ/イカ|馬/牛|ひまわり/チューリップ
 電車/バス|自転車/バイク|飛行機/船|傘/レインコート|めがね/コンタクトレンズ|歯みがき/洗顔|お風呂/シャワー|布団/ベッド|エアコン/扇風機|こたつ/ストーブ|スマホ/パソコン|手紙/メール|腕時計/目覚まし時計|掃除/洗濯|くつ下/手ぶくろ|えんぴつ/ボールペン|誕生日/クリスマス|お正月/お盆|雨/雪|消しゴム/修正テープ|冷蔵庫/電子レンジ|おばけ/宇宙人|昼寝/二度寝|警察官/消防士`.split(/[|\n]/).map(s=>s.split('/'));
 /* 絵は Blender で描いた img/wadowulf。--u は丸テーブルの1単位（テーブルの直径が7）。テーブルは38度ななめ上から見た形で、奥行きは .788 倍 */
-const IMG=n=>`img/wadowulf/${n}.webp?v=01012000`,TW=7.3,TH=6.6;
+const IMG=n=>`img/wadowulf/${n}.webp?v=01011937`,TW=7.3,TH=6.6;
 const CSS=`
 .wadowulf-m{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;color:var(--ink);animation:fade .25s both}.wadowulf-m.same{animation:none}
 .wadowulf-m h2{margin:2px 0 0;font-size:24px;line-height:1.3;font-weight:800;text-align:center;overflow-wrap:anywhere}.wadowulf-m p{margin:0;text-align:center;font-size:14px;line-height:1.45;font-weight:700;color:var(--sub);text-wrap:balance}
