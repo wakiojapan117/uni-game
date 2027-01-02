@@ -1,0 +1,6 @@
+SHIROKUMA POLY で使っている素材 / Third-party notices
+- three.js r128, EZ-Tree, Microsoft Rocketbox, mp4-muxer (MIT License)
+- Poly Haven textures (CC0)
+- Kokoro (Apache License 2.0)
+- Zen Kaku Gothic New, Barlow, Jost (SIL Open Font License 1.1) https://openfontlicense.org
+- Elevation data: ALOS World 3D - 30m (AW3D30) (c) JAXA
