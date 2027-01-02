@@ -38,6 +38,11 @@ const CSS=`
 .charenja-tip::after{content:"";position:absolute;left:var(--x);bottom:-6px;width:14px;height:14px;margin-left:-7px;border-radius:3px;background:inherit;transform:rotate(45deg)}.charenja-tip.dn::after{bottom:auto;top:-6px}
 .charenja-tip b{display:block;font-size:16px;font-weight:800}.charenja-tip span{display:inline-flex;align-items:center;gap:4px;margin:3px 0 5px;padding:1px 9px 1px 6px;border-radius:9px;background:var(--c);font-size:12px;font-weight:800}.charenja-tip svg{width:16px}.charenja-tip p{margin:0;line-break:strict;word-break:auto-phrase;text-wrap:pretty}
 .charenja-k.see{box-shadow:0 0 0 3px #ea7751}
+/* えらぶ札の板：試合の下半分にせり上がる */
+.charenja-ask{position:absolute;left:-6px;right:-6px;bottom:-6px;z-index:35;height:min(62%,470px);display:flex;flex-direction:column;padding:16px 12px 12px;border-radius:26px;background:#f2f6fa;box-shadow:0 -2px 3px #3f547322,0 -12px 34px #3f547355;animation:charenja-up .32s cubic-bezier(.2,.9,.3,1) both}.charenja-ask.bye{animation:charenja-dn .2s ease-in both}@keyframes charenja-up{from{transform:translateY(105%)}}@keyframes charenja-dn{to{transform:translateY(105%)}}
+.charenja-ask .charenja-hold .charenja-list.two{--w:min((100cqw - 30px)/3,(100cqh - 24px)/1.62,150px);align-content:center;justify-content:center;height:100%;gap:14px 8px;padding:12px 6px 6px}.charenja-ask.many .charenja-hold .charenja-list.two{--w:min((100cqw - 32px)/3.2,118px);align-content:flex-start}
+.charenja-it.ord{transform:translateY(-6px);box-shadow:0 0 0 4px #2b93a3,0 .7em 1.3em #3f547344}.charenja-bd{position:absolute;left:50%;top:40%;z-index:3;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#2b93a3;color:#fff;box-shadow:0 0 0 3px #fff,0 4px 10px #3f547366;font-style:normal;font-size:25px;font-weight:900;line-height:46px;animation:charenja-tp .2s cubic-bezier(.3,1.5,.5,1) both;transform-origin:center}
+.charenja-it.low>*{opacity:.4}.charenja-it.low::after{content:"底へ";position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);padding:.15em .7em;border-radius:.5em;background:#2f3640;color:#fff;font-size:1.5em;white-space:nowrap}
 /* 山をえらぶ */
 .charenja-plan{flex:1;display:flex;gap:18px;align-items:center;justify-content:center}.charenja-plan button{width:min(44%,190px);color:#2f3640;text-align:center}.charenja-plan b{display:block;margin-top:20px;font-size:19px}.charenja-plan small{font-size:13px;font-weight:700;color:var(--sub)}
 .charenja-bk{background:#4b5570 radial-gradient(circle at 50% 50%,#ffffff24 0 34%,#0000 35%);border:.5em solid #fff;border-radius:1em;display:grid;place-items:center;color:#fff;font-weight:900}
@@ -76,7 +81,7 @@ const FX={
  // 控えにある間
  aFam:(v,c)=>`控えにある間、「${c.set}」のカード ${sg(v)}`,aCity:v=>`控えにある間、「都市」のカード ${sg(v)}`,aFamA:(v,c)=>`控えにある間、攻める「${c.set}」のカード ${sg(v)}`,a2:v=>`控えにある間、力2のカード ${sg(v)}`,a1A:v=>`控えにある間、攻める力1のカード ${sg(v)}`,aA:v=>`控えにある間、攻めるカード ${sg(v)}`,aD:v=>`控えにある間、守るカード ${sg(v)}`,
  // めくった時の出来事
- look2:()=>'めくると、山の上2枚を見て1枚を上、1枚を底へ',sort3:()=>'めくると、山の上3枚を好きな順に並べる',sink:()=>'めくると、山から1枚えらんで底へ',out:v=>`めくると、控えを${v}枚まで使い終わりへ`,out3:()=>'めくると、控えの力3以下を1枚、使い終わりへ',
+ look2:()=>'めくると、山の上2枚を見て1枚を上、1枚を底へ',sort3:()=>'めくると、山の上3枚を好きな順に並べる',sink:()=>'めくると、山から1枚えらんで底へ',out:v=>`めくると、控えを${v}枚まで使い終わりへ`,out3:()=>'めくると、控えの力3以下を1枚まで使い終わりへ',
  star:()=>'めくると、控えの新入りを2枚まで山の上へ',back2:()=>'めくると、控えの力2のカードを1枚、山の上へ',backB:()=>'めくると、控えの強さBのカードを1枚、山の上へ',ghost:()=>'めくると、相手の山の一番上を使い終わりへ',siren:()=>'めくると、相手の控えを1枚、使い終わりへできる',
  ufo:()=>'めくると、強さAのカードを2枚もらい、山の底へ',vil:()=>'めくると、強さAのカードを1枚もらい、山の上へ',holo:()=>'めくると、相手は強さBのカードを1枚もらい、山の上へ',sub:()=>'めくると、自分の山の一番下を使い終わりへ',
  fanL:v=>`めくった時、山の残りが1枚以下なら おまけ ${sg(v)}点`,fanT:v=>`めくった時、自分の勝ち星が3つ以下なら おまけ ${sg(v)}点`,
@@ -189,50 +194,74 @@ const defPow=S=>S.stack.length?pow(S,S.hold,S.stack[S.stack.length-1],true):0;
 /* めくった時に決まる力 */
 function fixed(A,c){const o=C[c.k],v=o.v,b=cards(A);switch(o.fx){case'p1':return b.some(x=>C[x.k].p==1)?v:0;case'p3':return v*b.filter(x=>C[x.k].p==3).length;case'noC':return b.some(x=>C[x.k].set=='都市')?0:v;case'has':return b.some(x=>C[x.k].set==o.set)?v:0;case'per':return v*b.filter(x=>C[x.k].set==o.set).length;case'kinds':return v*new Set(b.map(x=>C[x.k].set)).size;case'empty':return v*(6-A.bench.length);case'low':return A.deck.length<=1?v:0}return 0}
 const clean=c=>{c.up=0;c.fix=0;return c};
-const pull=(A,f,best)=>{let m=null,b0=null;for(const b of A.bench)for(const x of b.c)if(f(x,b)&&(!m||best(x,b,m,b0))){m=x;b0=b}if(!m)return null;b0.c.splice(b0.c.indexOf(m),1);if(!b0.c.length)A.bench.splice(A.bench.indexOf(b0),1);return clean(m)};
-const worth=(x,b)=>(isAura(x.k)?30:0)+b.c.length*3+C[x.k].p/10,less1=(x,b,m,n)=>worth(x,b)<worth(m,n),strong=(x,b,m)=>C[x.k].p>C[m.k].p;
+const worth=(x,n)=>(isAura(x.k)?30:0)+n*3+C[x.k].p/10;
+/* 控えから1枚抜く */
+const out1=(A,x)=>{const b=A.bench.find(b=>b.c.includes(x));b.c.splice(b.c.indexOf(x),1);if(!b.c.length)A.bench.splice(A.bench.indexOf(b),1);return clean(x)};
 /* 控えへ置く。入る枠がなければ false */
 const seat=(A,c)=>{let b=A.bench.find(x=>C[x.k].n==C[c.k].n);if(!b){if(A.bench.length>=6)return false;A.bench.push(b={k:c.k,c:[]})}b.c.push(clean(c));return true};
 const addFan=(S,s,n)=>{n=Math.min(n,S.bank);S.bank-=n;S.s[s].fan+=n;return n};
-const val=c=>C[c.k].p+c.up/2,two=A=>{if(A.deck.length<2)return false;const [a,b]=A.deck.splice(0,2),hi=val(b)>val(a)?b:a;A.deck.unshift(hi);A.deck.push(hi==a?b:a);return true};
-/* めくった時の出来事。えらぶ所は自動（強いカードを上、いらないカードを外す） */
-function reveal(S,s,c,no){const A=S.s[s],D=S.s[1-s],o=C[c.k],v=o.v;c.fix=fixed(A,c);switch(o.fx){
- case'look2':if(two(A))no.push('強い方を山の上に残した');break;
- case'sort3':if(A.deck.length>1){A.deck.unshift(...A.deck.splice(0,3).sort((a,b)=>val(b)-val(a)));no.push('山の上を強い順にした')}break;
- case'sink':if(A.deck.length>1){let i=0;A.deck.forEach((x,j)=>{if(val(x)<val(A.deck[i]))i=j});const x=A.deck.splice(i,1)[0];A.deck.push(x);no.push(C[x.k].n+'を底へ')}break;
- case'out':case'out3':{const h=o.fx=='out3',n=h?1:v;let i=0;for(;i<n&&A.bench.length>=3;i++){const x=pull(A,x=>!isAura(x.k)&&(!h||C[x.k].p<=3),less1);if(!x)break;A.ex.push(x)}if(i)no.push(`控えを${i}枚、使い終わりへ`);break}
- case'star':{let i=0;for(;i<2;i++){const x=pull(A,x=>C[x.k].n=='新入り',less1);if(!x)break;A.deck.unshift(x)}if(i)no.push(`新入り${i}枚を山の上へ`);break}
- case'back2':case'backB':{const x=pull(A,x=>o.fx=='back2'?C[x.k].p==2:C[x.k].lv=='B',(x,b,m,n)=>isAura(x.k)!=isAura(m.k)?!isAura(x.k):strong(x,b,m));if(x){A.deck.unshift(x);no.push(C[x.k].n+'を山の上へ')}break}
+const val=c=>C[c.k].p+c.up/2;
+/* ---- 持ち主がえらぶ出来事 ---- a={s:えらぶ人,k:種類,xs:候補のカード,lo,hi:枚数}。答え v は候補の番号の並び。
+   試合では人がえらぶ（S.live）。CPUの考えの中と、CPUの番では auto がえらぶ */
+const ASK={look2:{t:'山の上に残す1枚をえらぶ',b:'えらばなかった方は山の底へ'},sort3:{t:'めくりたい順に押す',b:'1番が次にめくるカード'},sink:{t:'山の底へ送る1枚をえらぶ',b:'左上が次にめくるカード'},seer:{t:'山の一番上に置く1枚をえらぶ',b:'左上が次にめくるカード'},
+ out:{t:'控えから使い終わりへ送る',b:'送ると控えの枠が空く'},star:{t:'控えの新入りを山の上へ戻す',b:'次からめくれる'},back:{t:'控えから山の上へ戻す1枚をえらぶ',b:'次にめくるカードになる'},siren:{t:'相手の控えを1枚、使い終わりへ',b:'外さなくてもよい'}};
+function auto(S,a){const x=a.xs,ix=x.map((_,i)=>i),best=f=>ix.reduce((m,i)=>f(x[i])>f(x[m])?i:m,0);switch(a.k){
+ case'look2':case'seer':return[best(val)];case'sink':return[best(c=>-val(c))];case'sort3':return ix.sort((i,j)=>val(x[j])-val(x[i]));
+ case'out':{const bs=S.s[a.s].bench.map(b=>b.c.slice()),v=[];while(v.length<a.hi&&bs.filter(b=>b.length).length>2){let m=-1,w=1/0;for(const b of bs)for(const c of b){const i=x.indexOf(c);if(i<0||isAura(c.k))continue;const q=worth(c,b.length);if(q<w){w=q;m=i}}if(m<0)break;v.push(m);for(const b of bs){const i=b.indexOf(x[m]);if(i>=0)b.splice(i,1)}}return v}
+ case'star':return ix.slice(0,a.hi);case'back':return[best(c=>C[c.k].p-(isAura(c.k)?100:0))];case'siren':{const l=ix.filter(i=>isAura(x[i].k));return l.length?[l.reduce((m,i)=>C[x[i].k].p>C[x[m].k].p?i:m)]:[]}}return[]}
+/* 答えを当てはめる。おかしな値は、どの端末でも auto の答えに直す。no＝起きたこと（{m:持ち主だけ,p:ほかの人} は山の中身を見せない文） */
+function apply(S,a,v,no){const A=S.s[a.s],D=S.s[1-a.s],x=a.xs;if(!Array.isArray(v)||v.length<a.lo||v.length>a.hi||new Set(v).size!=v.length||v.some(i=>!Number.isInteger(i)||i<0||i>=x.length))v=auto(S,a);
+ const g=v.map(i=>x[i]),nm=g.map(c=>C[c.k].n),dk=A.deck,off=c=>dk.splice(dk.indexOf(c),1)[0];switch(a.k){
+ case'look2':{const u=x.find(c=>c!=g[0]);off(u);dk.push(u);no.push({m:`山の上に${nm[0]}、底に${C[u.k].n}`,p:'山の上2枚を見て、1枚を底へ'});break}
+ case'sort3':dk.splice(0,x.length,...g);no.push({m:`山の上：${nm.join(' → ')}`,p:`山の上${x.length}枚を並べ替えた`});break;
+ case'sink':dk.push(off(g[0]));no.push({m:nm[0]+'を山の底へ',p:'山の1枚を底へ送った'});break;
+ case'seer':dk.unshift(off(g[0]));no.push({m:nm[0]+'を山の一番上へ',p:'山の1枚を一番上へ置いた'});break;
+ case'out':g.forEach(c=>A.ex.push(out1(A,c)));no.push(g.length?`控えの${nm.join('・')}を使い終わりへ`:'控えはそのまま');break;
+ case'star':g.forEach(c=>dk.unshift(out1(A,c)));no.push(g.length?`新入り${g.length}枚を山の上へ`:'控えはそのまま');break;
+ case'back':dk.unshift(out1(A,g[0]));no.push(nm[0]+'を山の上へ');break;
+ case'siren':g.forEach(c=>D.ex.push(out1(D,c)));no.push(g.length?`相手の控えの${nm[0]}を外した`:'相手の控えはそのまま')}}
+/* えらぶ所。選びようがない時（候補なし・どれも同じ）は聞かずに進む */
+function want(S,s,k,xs,lo,hi,no,next){hi=Math.min(hi,xs.length);if(!hi||k=='look2'&&xs.length<2||k!='out'&&k!='star'&&k!='siren'&&xs.length<2&&k!='back')return next();const a={s,k,xs,lo:Math.min(lo,hi),hi};
+ if(!S.live||a.lo==hi&&xs.every(c=>c.k==xs[0].k&&c.up==xs[0].up)){apply(S,a,auto(S,a),no);return next()}S.ask=a;S.next=next}
+/* めくった時の出来事。終わったら next。えらぶ所があれば S.ask に入れて、答えを待つ */
+function reveal(S,s,c,no,next){const A=S.s[s],D=S.s[1-s],o=C[c.k],v=o.v;c.fix=fixed(A,c);switch(o.fx){
+ case'look2':return want(S,s,'look2',A.deck.slice(0,2),1,1,no,next);
+ case'sort3':return want(S,s,'sort3',A.deck.slice(0,3),3,3,no,next);
+ case'sink':return want(S,s,'sink',A.deck.slice(),1,1,no,next);
+ case'out':return want(S,s,'out',cards(A),0,v,no,next);case'out3':return want(S,s,'out',cards(A).filter(x=>C[x.k].p<=3),0,1,no,next);
+ case'star':return want(S,s,'star',cards(A).filter(x=>C[x.k].n=='新入り'),0,2,no,next);
+ case'back2':return want(S,s,'back',cards(A).filter(x=>C[x.k].p==2),1,1,no,next);case'backB':return want(S,s,'back',cards(A).filter(x=>C[x.k].lv=='B'),1,1,no,next);
+ case'siren':return want(S,s,'siren',cards(D),0,1,no,next);
  case'ghost':{const x=D.deck.shift();if(x){D.ex.push(clean(x));no.push(`相手の${C[x.k].n}を使い終わりへ`)}break}
- case'siren':{const x=pull(D,x=>isAura(x.k),strong);if(x){D.ex.push(x);no.push(`相手の控えの${C[x.k].n}を外した`)}break}
  case'ufo':{let i=0;for(;i<2;i++){const k=fromPile(S,'A');if(!k)break;A.gain.push(k);A.deck.push(mk(k))}if(i)no.push(`強さAを${i}枚もらった`);break}
  case'vil':{const k=fromPile(S,'A');if(k){A.gain.push(k);A.deck.unshift(mk(k));no.push(C[k].n+'をもらった')}break}
  case'holo':{const k=fromPile(S,'B');if(k){D.gain.push(k);D.deck.unshift(mk(k));no.push(`相手は${C[k].n}をもらった`)}break}
  case'sub':{const x=A.deck.pop();if(x){A.ex.push(clean(x));no.push(C[x.k].n+'を使い終わりへ')}break}
  case'fanL':if(A.deck.length<=1&&addFan(S,s,v))no.push(`おまけ +${v}点`);break;
- case'fanT':if(A.tr<=3&&addFan(S,s,v))no.push(`おまけ +${v}点`)}}
+ case'fanT':if(A.tr<=3&&addFan(S,s,v))no.push(`おまけ +${v}点`)}next()}
 const tally=S=>{const a=1-S.hold;S.sum=0;for(const c of S.atk){c.v=pow(S,a,c,false);S.sum+=c.v}};
 /* 1手進める。返り値は起きたこと */
 function step(S){
  if(S.win!=null)return{t:'end'};
- if(!S.stack.length){const s=S.hold,c=S.s[s].deck.shift(),no=[];if(!c){S.win=1-s;return{t:'end',s:1-s,why:'out'}}S.stack=[c];reveal(S,s,c,no);c.up=0;return{t:'open',s,c,no}}
+ if(!S.stack.length){const s=S.hold,c=S.s[s].deck.shift(),no=[];if(!c){S.win=1-s;return{t:'end',s:1-s,why:'out'}}S.stack=[c];S.askBy=c.k;reveal(S,s,c,no,()=>{c.up=0});return{t:'open',s,c,no}}
  const h=S.hold,a=1-h,A=S.s[a],D=S.s[h];
  if(S.atk.length&&S.sum>=defPow(S)){
-  const old=S.stack,top=old[old.length-1],no=[],tc=C[top.k],n=S.atk[S.atk.length-1],nc=C[n.k];
+  const old=S.stack,top=old[old.length-1],no=[],tc=C[top.k],n=S.atk[S.atk.length-1],nc=C[n.k],e={t:'take',s:a,c:n,no},end=()=>{S.win=a;e.t='end';e.why='full'};
   S.stack=S.atk;S.atk=[];S.sum=0;S.hold=a;S.stack.forEach(c=>c.up=0);
   /* 奪われた側：旗のカードの効果 → カードを控えへ。入る枠がなければその場で負け */
   if(tc.fx=='pod'){D.lost.push(top.k);const k=fromPile(S,'B');if(k){D.gain.push(k);D.ex.push(mk(k))}no.push(`${tc.n}と別れ${k?`、${C[k].n}をもらった`:'た'}`)}
   if(tc.fx=='prince'){D.ex.push(clean(top));no.push(tc.n+'は使い終わりへ')}
-  if(tc.fx=='seer'&&D.deck.length>1){let i=0;D.deck.forEach((x,j)=>{if(val(x)>val(D.deck[i]))i=j});const x=D.deck.splice(i,1)[0];D.deck.unshift(x);no.push(C[x.k].n+'を山の上へ')}
   if(tc.fx=='nextA'&&D.deck.length){D.deck[0].up+=tc.v;no.push(`次のカードが ${sg(tc.v)}`)}
-  if(tc.fx=='pilot'&&two(D))no.push('強い方を山の上に残した');
-  for(let i=0;i<old.length;i++){const c=old[i];if(c==top&&(tc.fx=='pod'||tc.fx=='prince'))continue;if(!seat(D,c)){S.win=a;S.over=old.slice(i).filter(c=>c!=top||tc.fx!='pod'&&tc.fx!='prince');return{t:'end',s:a,why:'full',c:n}}}
+  const rest=()=>{
+  for(let i=0;i<old.length;i++){const c=old[i];if(c==top&&(tc.fx=='pod'||tc.fx=='prince'))continue;if(!seat(D,c)){S.over=old.slice(i).filter(c=>c!=top||tc.fx!='pod'&&tc.fx!='prince');return end()}}
   /* 奪った側：旗を取ったカードの効果 */
   if(nc.fx=='fan'&&addFan(S,a,nc.v))no.push(`おまけ +${nc.v}点`);
-  if(nc.fx=='cow'&&D.deck.length){const x=D.deck.shift();if(!seat(D,x)){S.win=a;S.over=[x];return{t:'end',s:a,why:'full',c:n}}no.push(`相手の${C[x.k].n}が控えへ`)}
-  return{t:'take',s:a,c:n,no}}
+  if(nc.fx=='cow'&&D.deck.length){const x=D.deck.shift();if(!seat(D,x)){S.over=[x];return end()}no.push(`相手の${C[x.k].n}が控えへ`)}
+  };
+  S.askBy=top.k;if(tc.fx=='seer')want(S,h,'seer',D.deck.slice(),1,1,no,rest);else if(tc.fx=='pilot')want(S,h,'look2',D.deck.slice(0,2),1,1,no,rest);else rest();
+  return e}
  if(!A.deck.length){S.win=h;return{t:'end',s:h,why:'out'}}
- const c=A.deck.shift(),no=[];S.flips++;S.atk.push(c);reveal(S,a,c,no);tally(S);return{t:'flip',s:a,c,no}}
+ const c=A.deck.shift(),no=[];S.flips++;S.atk.push(c);S.askBy=c.k;reveal(S,a,c,no,()=>tally(S));if(S.ask)tally(S);return{t:'flip',s:a,c,no}}
 const run=(S,see)=>{while(S.win==null){const e=step(S);if(see)see(S,e)}return S};
 const sim=(a,b,f)=>run(newMatch(a,b,f)).win;
 /* ---- 共有の山。都市＋残り6つの仲間から5つ＝220枚。取らないカード・外したカードは捨て場へ、足りなくなったら混ぜて山の下へ ---- */
@@ -254,10 +283,11 @@ function take(P,p,cap,o,pre,v){v=v&&typeof v=='object'?v:{};const re=!!v.re&&pre
  const got=[...z.got,...pk.map(i=>z.cur[i])];toss(P,less([...o,...pre.slice(0,z.used)],got));toss(P,e.cut);
  for(const k of got)if(C[k].fx=='clone'){const f=Math.min(C[k].v,P.bank);P.bank-=f;p.fan=(p.fan||0)+f}
  cutTo(P,p,[...e.d,...got],v.deck);return pre.slice(z.used)}
-/* 試合の用意。もらうカードは、いまの山の上から順に使う */
-function arm(P,a,b,first,g){for(const l of ['A','B'])if(P.pile[l].length<40){P.pile[l].push(...g.shuffle(P.dis[l]));P.dis[l]=[]}return newMatch(a.deck,b.deck,first,a.tro.length,b.tro.length,P.bank,g,{A:P.pile.A.slice(0,40),B:P.pile.B.slice(0,40)})}
+/* 試合の用意。同じ回の M 試合は同時に進むので、もらうカードの山とおまけの点を、m番目の試合の分に分けておく */
+const lot=(l,m,M)=>l.filter((_,i)=>i%M==m);
+function arm(P,a,b,first,g,m=0,M=1){if(!m)for(const l of ['A','B'])if(P.pile[l].length<40){P.pile[l].push(...g.shuffle(P.dis[l]));P.dis[l]=[]}return newMatch(a.deck,b.deck,first,a.tro.length,b.tro.length,Math.floor(P.bank/M)+(m<P.bank%M?1:0),g,{A:lot(P.pile.A,m,M),B:lot(P.pile.B,m,M)})}
 /* 試合の後。もらったカードはデッキに残り、別れたカードは捨て場へ */
-function done(P,S,a,b){P.bank=S.bank;for(const l of ['A','B'])P.pile[l].splice(0,S.use[l]);[a,b].forEach((p,i)=>{const x=S.s[i];p.fan+=x.fan;p.deck=less([...p.deck,...x.gain],x.lost);toss(P,x.lost)})}
+function done(P,Ss,prs){const M=Ss.length;P.bank=Ss.reduce((n,S)=>n+S.bank,0);for(const l of ['A','B'])P.pile[l]=P.pile[l].filter((_,i)=>Math.floor(i/M)>=Ss[i%M].use[l]);Ss.forEach((S,m)=>prs[m].forEach((p,i)=>{const x=S.s[i];p.fan+=x.fan;p.deck=less([...p.deck,...x.gain],x.lost);toss(P,x.lost)}))}
 const toss=(P,ks)=>ks.forEach(k=>C[k].lv=='0'?P.box.push(k):P.dis[C[k].lv].push(k));
 const less=(a,b)=>{const x=a.slice();b.forEach(k=>x.splice(x.indexOf(k),1));return x}; // a から b を引いた残り
 /* ---- CPUの頭：自分のカードだけを見て、ありそうな相手と頭の中で試す ---- */
@@ -299,8 +329,8 @@ const starter=(x,y,g=U)=>lastT(x)==lastT(y)?g.rnd(2):lastT(x)>lastT(y)?0:1;
 const PC=['#ea7751','#2b93a3','#8877bc','#4a515c','#c4648a','#d29a2e','#5b87c5','#6d9b62'];
 const FLAG='<svg viewBox="0 0 20 20"><path d="M4 1V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 2L18 6.5 5 11Z" fill="var(--gold)"/></svg>';
 SEA.add({id:'charenja',name:'チャーレンジャーズ！',kind:'card',icon:'shark',color:'var(--teal)',people:'1〜8人',min:2,max:8,total:4,ok:n=>n%2==0,
-rules:['全7回戦。毎回、全員が同時に5枚の中から1〜2枚もらい、いらないカードを外してから1対1で戦います。引き直しは1回だけ。','試合は自動。力の合計が守りのカードと同じか上になるまでめくり、旗を奪います。守りの力は一番上の1枚だけ。','旗を奪われた側のカードは控えへ。控えは6枠で、同じ名前は1枠に重なります。入る枠がないと負け。','山が尽きて旗を奪えないときも負け。勝つと勝ち星を1つもらえます。','勝ち星の点は2〜10点で、後の回ほど大きい。4人以上では相手の点は最後まで見えません。','最後は点の上位2人が決勝で戦い、勝った方が優勝。2人のときは決勝なしで、11点差がついたら終わり。'],
-_t:{C,SETS,START,PLAN,TRO,FANS,setText,newMatch,step,run,sim,typical,think,cpuTurn,cpuPlan,cpuPick,dealAll,take,pay,arm,done,cards,seat,pow,mk,use:g=>U=g,pools,deal,toss,less,pairs,pts,lastT,rankOf,starter,defPow,rate,prunes,bestCut},
+rules:['全7回戦。毎回、全員が同時に5枚の中から1〜2枚もらい、いらないカードを外してから1対1で戦います。引き直しは1回だけ。','カードは自動でめくられ、力の合計が守りのカードと同じか上になるまでめくり、旗を奪います。守りの力は一番上の1枚だけ。','山の並べ替えや、控えから外すカードなど、えらぶ効果が出ると試合が止まります。自分のカードなら、自分でえらびます。','旗を奪われた側のカードは控えへ。控えは6枠で、同じ名前は1枠に重なります。入る枠がないと負け。','山が尽きて旗を奪えないときも負け。勝つと勝ち星を1つもらえます。','勝ち星の点は2〜10点で、後の回ほど大きい。4人以上では相手の点は最後まで見えません。','最後は点の上位2人が決勝で戦い、勝った方が優勝。2人のときは決勝なしで、11点差がついたら終わり。'],
+_t:{C,SETS,START,PLAN,TRO,FANS,setText,newMatch,step,run,sim,auto,apply,typical,think,cpuTurn,cpuPlan,cpuPick,dealAll,take,pay,arm,done,cards,seat,pow,mk,use:g=>U=g,pools,deal,toss,less,pairs,pts,lastT,rankOf,starter,defPow,rate,prunes,bestCut},
 async start(ctx){
 U=ctx.u;const {root,el,plHTML,sfx}=ctx,n=ctx.n,ps=ctx.players().map(p=>({...p,color:PC[p.i%8],deck:START.slice(),tro:[],fan:0})),me=ps[ctx.me],P=pools(ctx),TR=TRO.map(ctx.shuffle),open=n==2;
 const quick=()=>ctx.auto||ctx.ff; // 試験中と、開き直して追いつく間は、見せる所を飛ばす
@@ -357,58 +387,82 @@ async function trim(r,foe,deck){
   box.querySelectorAll('.charenja-it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;sfx('select');keep[k]=keep[k]?keep[k]-1:cnt[k];upd()});
   box.querySelector('[data-ok]').onclick=()=>{sfx('play');done()};upd()});
  return ks.flatMap(k=>own[k].slice(cnt[k]-keep[k]))}
-/* 試合の用意と、終わったあとのおまけの点 */
-const begin=(x,y)=>arm(P,x,y,starter(x,y,ctx),ctx);
-const settle=(x,y,S)=>done(P,S,x,y);
-/* 終わった試合を、始めの形 S から自分の端末だけで再生する。y が自分なら下、x が自分なら上下を入れ替えて自分を下に */
-async function show(S,x,y,title,tv){const same=ctx.net&&(tv?!ctx.isCpu(x.i)&&!ctx.isCpu(y.i):ctx.humans>1);
- const who=[x,y],at=x.me?[1,0]:[0,1];let fast=false,skip=false,wake=null;
+const begin=(x,y,m,M)=>Object.assign(arm(P,x,y,starter(x,y,ctx),ctx,m,M),{live:1});
+/* 1試合を進める。全員の端末で同じ試合を同時に進め、人がえらぶ所は ctx.decide で待つ。V=自分が見る試合の画面（なければ画面なし） */
+async function live(S,x,y,V){const who=[x,y];probe('begin',{S,x,y});while(S.win==null){if(V)V.before();const e=step(S);
+  while(S.ask){const a=S.ask,p=who[a.s],nx=S.next;if(V)await V.asking(e,a);if(ctx.dead)return;const v=p.cpu?auto(S,a):await ctx.decide(p.i,()=>V?V.choose(a):auto(S,a),()=>auto(S,a));if(ctx.dead)return;S.ask=S.next=null;if(V)V.leave(a,v);apply(S,a,v,e.no);nx();if(V)V.back(a)}
+  probe('step',{S,e});if(V)await V.after(e);if(ctx.dead)return}}
+/* 試合の画面。追いつき中（quick）は何も出さず、見せる所に来たら出す。y が自分なら下、x が自分なら上下を入れ替えて自分を下に */
+function viewer(S,x,y,title,tv){const same=ctx.net&&(tv?!ctx.isCpu(x.i)&&!ctx.isCpu(y.i):ctx.humans>1);
+ const who=[x,y],at=x.me?[1,0]:[0,1];let fast=false,skip=false,wake=null,on=false,at0=null,had=null,asked=false,q,say,bn,ln,dk;
  const side=(i)=>`<div class="charenja-side">${i?'<div class="charenja-bench"></div>':''}<div class="charenja-who">${plHTML(who[at[i]])}<span data-d></span></div>${i?'':'<div class="charenja-bench"></div>'}</div>`;
- box.innerHTML=`<div class="charenja-top" style="justify-content:center;min-height:24px">${title}</div>${side(0)}<div class="charenja-field"><div class="charenja-lane"><div class="charenja-cards"></div><div class="charenja-num"></div></div><div class="charenja-say"></div><div class="charenja-lane charenja-me"><div class="charenja-cards"></div><div class="charenja-num"></div></div></div>${side(1)}<div class="charenja-foot row">${same?'<div class="charenja-same">ともだちと同じ速さで進みます</div>':'<button class="btn sub" data-f>はやく</button><button class="btn sub" data-k>結果まで</button>'}</div>`;
- const q=s=>[...box.querySelectorAll(s)],say=q('.charenja-say')[0],bn=q('.charenja-bench'),ln=q('.charenja-lane'),dk=q('[data-d]');
+ const mount=()=>{on=true;box.innerHTML=`<div class="charenja-top" style="justify-content:center;min-height:24px">${title}</div>${side(0)}<div class="charenja-field"><div class="charenja-lane"><div class="charenja-cards"></div><div class="charenja-num"></div></div><div class="charenja-say"></div><div class="charenja-lane charenja-me"><div class="charenja-cards"></div><div class="charenja-num"></div></div></div>${side(1)}<div class="charenja-foot row">${same?'<div class="charenja-same">ともだちと同じ速さで進みます</div>':'<button class="btn sub" data-f>はやく</button><button class="btn sub" data-k>結果まで（おまかせ）</button>'}</div>`;
+  q=s=>[...box.querySelectorAll(s)];say=q('.charenja-say')[0];bn=q('.charenja-bench');ln=q('.charenja-lane');dk=q('[data-d]');
+  if(!same)q('[data-f]')[0].onclick=e=>{sfx('select');fast=!fast;e.target.textContent=fast?'ふつうの速さ':'はやく'};
+  if(!same)q('.charenja-foot [data-k]')[0].onclick=()=>{sfx('select');skip=true;if(wake)wake()};due=performance.now()};
  const tell=(a,b='')=>say.innerHTML=`<div>${a}${b?`<br><small>${b}</small>`:''}</div>`;
  // カード1枚ずつの番号（吹き出しが追いかけるため）
  const ids=new WeakMap;let idn=0;const uid=a=>`data-u="${a.map(c=>ids.get(c)||(ids.set(c,++idn),idn)).join(' ')}"`;
  // 奪われたカードは、旗の場所から控えへ飛ばす
  const rects=()=>ln.map(l=>{const c=l.querySelector('.charenja-c:last-child');return c&&c.getBoundingClientRect()});
  const fly=(from,i,had)=>{if(!from)return;[...bn[i].querySelectorAll('.charenja-slot.f')].forEach((e,j)=>{const b=S.s[at[i]].bench[j];if(had[b.k]===b.c.length)return;const r=e.getBoundingClientRect();e.style.zIndex=4;e.animate([{transform:`translate(${from.x+from.width/2-r.x-r.width/2}px,${from.y+from.height/2-r.y-r.height/2}px) scale(${from.width/r.width})`},{transform:'none'}],{duration:fast?180:430,easing:'cubic-bezier(.4,0,.2,1)'})})};
- const paint=(neu)=>{for(const i of [0,1]){const s=S.s[at[i]],d=S.hold==at[i],cs=d?S.stack.slice(-1):S.atk;dk[i].textContent=`山 ${s.deck.length}枚・控え ${s.bench.length}/6`;
+ const paint=(neu)=>{for(const i of [0,1]){const s=S.s[at[i]],d=S.hold==at[i],cs=d?S.stack.slice(-1):S.atk;dk[i].textContent=`山${s.deck.length}・控え${s.bench.length}/6・使い終わり${s.ex.length}`;
   bn[i].innerHTML=Array.from({length:6},(_,j)=>{const b=s.bench[j];return b?card(b.k,{tag:'button',mini:1,at:uid(b.c),cls:'charenja-slot f',n:b.c.length>1?'×'+b.c.length:''}):'<span class="charenja-slot"></span>'}).join('');
   ln[i].classList.toggle('def',d&&S.stack.length>0);const h=Math.min(ln[i].clientHeight-14,174),mini=h<112,cw=h/1.5,w=ln[i].clientWidth-104,ov=cs.length>1?Math.min(5,(w-cw)/(cs.length-1)-cw):0;
   ln[i].children[0].innerHTML=cs.map(c=>card(c.k,{mini,at:uid(d?S.stack:[c]),p:d?defPow(S):c.v,cls:'charenja-c'+(c==neu?' in':'')+(d&&S.stack.length>1?' pile':''),back:c==neu,css:`width:${cw}px;height:${h}px;font-size:${cw/10}px;--ov:${ov}px;--dy:${i?40:-40}px`})).join('');
   ln[i].children[1].innerHTML=S.stack.length?(d?`${FLAG}守り<b>${defPow(S)}</b>`:`攻め<b>${S.sum}</b>`):''}tipFollow()};
- if(!same)q('[data-f]')[0].onclick=e=>{sfx('select');fast=!fast;e.target.textContent=fast?'ふつうの速さ':'はやく'};
- if(!same)q('.charenja-foot [data-k]')[0].onclick=()=>{sfx('select');skip=true;if(wake)wake()};
  // 決めた時刻どおりに進める（遅れた端末は追いつく）ので、友達と同じ場面がそろう
- let due=performance.now();const pause=ms=>{if(skip)return null;due+=fast?ms/3:ms;return new Promise(r=>{wake=r;ctx.later(r,Math.max(0,due-performance.now()))})};
- paint();tell('試合開始',`先に旗を持つのは ${who[S.hold].name}`);await pause(900);let e;
- do{const at0=rects(),had=[0,1].map(i=>Object.fromEntries(S.s[at[i]].bench.map(b=>[b.k,b.c.length])));e=step(S);if(ctx.dead)return;if(skip&&S.win==null)continue;
-  const pn=who[e.s].name,b=e.c&&C[e.c.k];paint(e.t=='take'?null:e.c);if(e.t=='take'&&!skip){const i=at.indexOf(1-e.s);fly(at0[i],i,had[i])}
-  if(e.t=='open'){sfx('play');tell(`${pn}が旗を持った：${nm(e.c.k)}`,e.no.join('・')||b.t);await pause(1000)}
-  else if(e.t=='flip'){sfx('select');tell(`${pn}の攻め：${nm(e.c.k)} 力${e.c.v}`,e.no.join('・')||b.t);await pause(800)}
-  else if(e.t=='take'){sfx('turn');tell(`${pn}が旗を奪った！`,e.no.join('・')||'相手のカードは控えへ');await pause(850)}
- }while(S.win==null);
+ let due=performance.now();const note=(no,s)=>no.map(x=>x.m?who[s].me?x.m:x.p:x).join('・'),pause=ms=>{if(skip)return null;due+=fast?ms/3:ms;return new Promise(r=>{wake=r;ctx.later(r,Math.max(0,due-performance.now()))})};
+ const ready=async()=>{if(quick()||skip)return false;if(!on){mount();paint();tell('試合開始',`先に旗を持つのは ${who[S.hold].name}`);await pause(900)}return!ctx.dead};
+ const show=e=>{const p=who[e.s].name,c=e.c;paint(e.t=='take'||asked?null:c);if(e.t=='take'&&at0){const i=at.indexOf(1-e.s);fly(at0[i],i,had[i])}
+  if(e.t=='open'){if(!asked)sfx('play');tell(`${p}が旗を持った：${nm(c.k)}`,note(e.no,e.s)||C[c.k].t)}
+  else if(e.t=='flip'){if(!asked)sfx('select');tell(`${p}の攻め：${nm(c.k)} 力${c.v}`,note(e.no,e.s)||C[c.k].t)}
+  else if(e.t=='take'){if(!asked)sfx('turn');tell(`${p}が旗を奪った！`,note(e.no,1-e.s)||'相手のカードは控えへ')}};
+ /* カードの見た目 els を、山・使い終わりの枚数の所 t へ吸いこませる */
+ const sink=(els,t)=>{const o=box.getBoundingClientRect(),g=t.getBoundingClientRect();els.forEach((e,i)=>{const r=e.getBoundingClientRect();if(!r.width)return;const c=e.cloneNode(true);c.classList.remove('on','ord','dl','see');c.querySelectorAll('u,.charenja-bd').forEach(x=>x.remove());Object.assign(c.style,{position:'absolute',left:r.x-o.x+'px',top:r.y-o.y+'px',width:r.width+'px',height:r.height+'px',margin:0,zIndex:40,pointerEvents:'none',fontSize:getComputedStyle(e).fontSize,animation:'none',transition:'none'});box.append(c);
+   c.animate([{transform:'none'},{transform:'translateY(-14px) scale(1.06)',offset:.25},{transform:`translate(${g.x+g.width/2-r.x-r.width/2}px,${g.y+g.height/2-r.y-r.height/2}px) scale(.12)`,opacity:.5}],{duration:fast?260:560,delay:i*90,easing:'ease-in-out',fill:'both'}).onfinish=()=>c.remove()})};
+ /* えらぶ札の板。返り値は候補の番号の並び */
+ const choose=async a=>{if(skip)return auto(S,a);if(!on)await ready();if(skip||ctx.dead)return auto(S,a);const q=ASK[a.k],ord=a.k=='sort3',bench=a.k=='out'||a.k=='star'||a.k=='siren'||a.k=='back';
+  // 控えの同じカードは1枚にまとめ、押すたびに枚数が増える
+  const gr=[];a.xs.forEach((c,i)=>{const g=bench&&gr.find(g=>a.xs[g[0]].k==c.k);g?g.push(i):gr.push([i])});const cnt=gr.map(()=>0);let sel=[];
+  const v=await until(ok=>{const pn=el(`<div class="charenja-ask"><div class="charenja-lead">${a.hi>1&&!ord?q.t.replace('1枚','')+`（${a.hi}枚まで）`:a.k=='out'?q.t+'（1枚まで）':q.t}<small>${nm(S.askBy)}の効果。${q.b}</small></div><div class="charenja-hold"><div class="charenja-list two">${gr.map((g,i)=>item(a.xs[g[0]].k,'dl',`data-i="${i}"`).replace('style="',`style="animation-delay:${Math.min(i,8)*50}ms;`)).join('')}</div></div><div class="charenja-foot row"><button class="btn sub" data-no></button><button class="btn" data-ok></button></div></div>`);
+   pn.style.setProperty('--n',Math.min(3,gr.length));pn.classList.toggle('many',gr.length>3);box.append(pn);const bs=[...pn.querySelectorAll('[data-i]')],N=pn.querySelector('[data-no]'),Y=pn.querySelector('[data-ok]');
+   const upd=()=>{const t=ord?sel.length:cnt.reduce((x,y)=>x+y,0);bs.forEach((b,i)=>{const o=sel.indexOf(i);b.classList.toggle('on',!ord&&cnt[i]>0);b.classList.toggle('ord',ord&&o>=0);b.classList.toggle('low',a.k=='look2'&&t>0&&!cnt[i]);b.setAttribute('aria-pressed',ord?o>=0:cnt[i]>0);b.querySelectorAll('.charenja-bd,u').forEach(x=>x.remove());if(ord&&o>=0)b.append(el(`<em class="charenja-bd">${o+1}</em>`));if(gr[i].length>1)b.append(el(`<u>${cnt[i]?`${cnt[i]}/${gr[i].length}`:'×'+gr[i].length}</u>`))});
+    N.textContent=ord?sel.length?'押し直す':'今の順のまま':a.k=='siren'?'外さない':a.k=='star'?'戻さない':'送らない';N.style.display=ord||!a.lo?'':'none';Y.disabled=ord?sel.length<a.xs.length:!t;Y.textContent=ord?'この順にする':!t?'えらんでください':a.k=='look2'?'これを上に残す':a.k=='sink'?'底へ送る':a.k=='seer'||a.k=='back'||a.k=='star'?(t>1?t+'枚':'')+'山の上へ置く':a.k=='siren'?'外す':`${t}枚送る`};
+   const end=(v,els)=>{sfx('play');const i=at.indexOf(a.s);if(!bench&&els.length)sink(els,dk[i]);pn.classList.add('bye');pn.style.pointerEvents='none';ctx.later(()=>pn.remove(),220);ok(v)};
+   bs.forEach((b,i)=>b.onclick=()=>{sfx('select');if(ord){if(sel.includes(i))sel=sel.slice(0,sel.indexOf(i));else sel.push(i);if(sel.length==a.xs.length-1)sel.push(a.xs.findIndex((_,j)=>!sel.includes(j)))}
+    else if(a.hi==1){const w=cnt[i];cnt.fill(0);cnt[i]=w&&!a.lo?0:1}else{const t=cnt.reduce((x,y)=>x+y,0);cnt[i]=cnt[i]<gr[i].length&&t<a.hi?cnt[i]+1:0}upd()});
+   N.onclick=()=>{if(ord&&sel.length){sfx('select');sel=[];upd();return}end(ord?a.xs.map((_,i)=>i):[],[])};
+   Y.onclick=()=>{if(!Y.disabled)end(ord?sel:gr.flatMap((g,i)=>g.slice(0,cnt[i])),ord?sel.map(i=>bs[i]):bs.filter((_,i)=>cnt[i]))};upd()});return v};
+ return{choose,
+  before(){asked=false;if(!on||quick()||skip)return;at0=rects();had=[0,1].map(i=>Object.fromEntries(S.s[at[i]].bench.map(b=>[b.k,b.c.length])))},
+  // めくったカードを見せてから、えらぶ人を待つ
+  async asking(e,a){if(!await ready())return;if(!asked){show(e);asked=true}const p=who[a.s];tell(`${p.name}が${e.t=='take'?'旗を奪われた':'めくった'}：${nm(S.askBy)}`,p.me?ASK[a.k].t:`${p.name}が考えています…`);await pause(p.me?650:p.cpu?900:500)},
+  leave(a,v){if(!on||quick()||skip)return;due=Math.max(due,performance.now());if(!['out','star','siren','back'].includes(a.k)||!Array.isArray(v))return;const i=at.indexOf(a.k=='siren'?1-a.s:a.s),els=v.map(j=>a.xs[j]&&box.querySelector(`.charenja-bench [data-u~="${ids.get(a.xs[j])}"]`)).filter(Boolean);sink([...new Set(els)],dk[i])},
+  back(){if(on&&!quick()&&!skip)paint()},
+  async after(e){if(e.t=='end'&&!asked&&!on&&!await ready())return;if(!await ready())return;if(e.t=='end')return;show(e);await pause((e.t=='open'?1000:e.t=='flip'?800:850)+(asked?500:0))},
+  async finish(){if(quick()||ctx.dead)return;if(!on)mount();paint();
  const w=who[S.win],l=who[1-S.win],mine=x.me||y.me;sfx(w.me?'win':mine?'bad':'good');
- tell(`${w.name}の勝ち！${tv?`　${w.me||open?`勝ち星 +${tv}点`:'勝ち星 +1'}`:''}`,e.why=='full'?`${l.name}の控えが6枠をこえた`:`${l.name}の山が尽きた`);
+ tell(`${w.name}の勝ち！${tv?`　${w.me||open?`勝ち星 +${tv}点`:'勝ち星 +1'}`:''}`,S.over?`${l.name}の控えが6枠をこえた`:`${l.name}の山が尽きた`);
  if(w.me||!mine)for(let i=0;i<14;i++){const z=10+R(26),b=el(`<i class="charenja-bub" style="left:${R(92)}%;width:${z}px;height:${z}px;animation-delay:${R(500)}ms"></i>`);box.append(b);ctx.later(()=>b.remove(),2000)}
- const f=q('.charenja-foot')[0];f.innerHTML='<button class="btn">つぎへ</button>';await until(r=>f.firstChild.onclick=()=>{sfx('select');r()})}
+ const f=q('.charenja-foot')[0];f.innerHTML='<button class="btn">つぎへ</button>';await until(r=>f.firstChild.onclick=()=>{sfx('select');r()})}}}
 /* 途中の成績。4人以上では相手の点を見せない（勝ち星の回と、おまけの点だけ） */
 const board=(title,btns,res,note='')=>until(done=>{const show=p=>open||p.me,rk=open?rankOf(ps):ps.slice().sort((a,b)=>b.tro.length-a.tro.length||lastT(b)-lastT(a)||a.i-b.i);
  box.innerHTML=`<div class="charenja-lead" style="font-size:20px">${title}<small>${note||(open?'11点差がつくと終わり':'丸は勝った回。相手の点は最後まで見えません')}</small></div><div class="charenja-list">${rk.map(p=>`<div class="charenja-rk ${p.me?'me':''}">${plHTML(p)}<span class="charenja-tr">${p.tro.map(t=>`<i>${t.r+1}</i>`).join('')}</span><small>${p.fan?`おまけ${p.fan}`:''}</small><u>${show(p)?pts(p)+'点':'？点'}</u></div>`).join('')}</div><div class="charenja-foot row">${btns.map((b,i)=>`<button class="btn ${i?'sub':''}">${b}</button>`).join('')}</div>`;
  box.querySelectorAll('.btn').forEach((b,i)=>b.onclick=()=>{sfx('select');done(i)})});
-const play=(S,x,y)=>{probe('begin',{S,x,y});return run(S,ctx.probe?(S,e)=>probe('step',{S,e}):null)};
 for(let r=0;r<7;r++){const pr=pairs(n,r),mp=pr.find(p=>p.includes(ctx.me)),foe=ps[mp[0]==ctx.me?mp[1]:mp[0]];probe('round',{r,pr});
  const plan=(PLAN[r].length>1?await all(ps,()=>planUI(r,foe),p=>cpuPlan(P,p.deck,r,ctx.lvOf(p.i),p.tro.length)):ps.map(()=>0)).map(v=>PLAN[r][v===1&&PLAN[r][1]?1:0]);if(ctx.dead)return;
  const {o,pre}=dealAll(P,plan.map(x=>x[0]),ctx);
  const vs=await all(ps,p=>draft(r,foe,...plan[p.i],o[p.i],pre[p.i]),p=>cpuPick(P,p.deck,r,plan[p.i][1],o[p.i],pre[p.i],ctx.lvOf(p.i),p.tro.length));if(ctx.dead)return;
  const back={A:[],B:[],C:[]};ps.forEach(p=>back[plan[p.i][0]].push(...take(P,p,plan[p.i][1],o[p.i],pre[p.i],vs[p.i])));for(const l in back)P.pile[l].unshift(...back[l]);
  ps.forEach(p=>probe('deck',{p,r}));
- // 全部の試合を先に決めてから、自分の試合だけを再生する
- let mine;const lo=TRO[r][0],hi=TRO[r][3];for(const [a,b] of pr){const x=ps[a],y=ps[b],v=TR[r].pop(),S=begin(x,y);
-  if(x.me||y.me)mine=[JSON.parse(JSON.stringify(S)),x,y,`第${r+1}回戦　勝ち星は${lo}〜${hi}点`,v];
-  play(S,x,y);settle(x,y,S);const w=S.win?y:x;w.tro.push({r,v});probe('won',{S,x,y,w,r,v})}
+ // 全部の試合を同時に進め、自分の試合を画面に出す
+ const lo=TRO[r][0],hi=TRO[r][3],gs=pr.map(([a,b],m)=>({x:ps[a],y:ps[b],v:TR[r].pop(),S:begin(ps[a],ps[b],m,pr.length)})),my=gs.find(q=>q.x.me||q.y.me),V=viewer(my.S,my.x,my.y,`第${r+1}回戦　勝ち星は${lo}〜${hi}点`,my.v);let fin=false;
+ const go=gs.map(q=>live(q.S,q.x,q.y,q==my?V:null)),view=go[gs.indexOf(my)].then(()=>V.finish()).then(()=>{if(!fin&&!quick()&&!ctx.dead)box.innerHTML='<div class="charenja-wait"><div class="charenja-lead">ほかの試合が終わるのを待っています</div></div>'});
+ await Promise.all(go);if(ctx.dead)return;fin=true;done(P,gs.map(q=>q.S),gs.map(q=>[q.x,q.y]));
+ for(const {x,y,v,S} of gs){const w=S.win?y:x;w.tro.push({r,v});probe('won',{S,x,y,w,r,v})}
  const gap=open&&Math.abs(pts(ps[0])-pts(ps[1]))>=LEAD;
- if(ctx.net){await all(ps,()=>1,()=>1,quick()?null:show(...mine),'試合中','終わった');if(ctx.dead)return}else if(!quick())await show(...mine);if(ctx.dead)return;
+ if(ctx.net){await all(ps,()=>1,()=>1,view,'試合中','終わった')}else await view;if(ctx.dead)return;
  if(!quick()){if(r<6)await board(`第${r+1}回戦を終えて`,[gap?'結果へ':`第${r+2}回戦へ`],null,gap?'11点差がつきました':'')}
  if(gap)break}
 const rk=rankOf(ps);let out=rk;probe('rank',{rk});
@@ -417,9 +471,9 @@ if(!open){const [x,y]=rk,inF=x.me||y.me,foe=x.me?y:x;
  const view=quick()?null:board('7回戦が終わりました',inF?['決勝へ進む']:ctx.net&&ctx.humans>1?['決勝を見る']:['決勝を見る','結果だけ見る'],null,`決勝は ${x.name} と ${y.name}`);
  const ds=await all([x,y],()=>trim(7,foe,me.deck),p=>cpuCut(P,p.deck,ctx.lvOf(p.i),p.tro.length),view);if(ctx.dead)return;
  [x,y].forEach((p,i)=>cutTo(P,p,p.deck,ds[i]));
- probe('final',{x,y});const S=begin(x,y),S0=JSON.parse(JSON.stringify(S));play(S,x,y);
+ probe('final',{x,y});const S=begin(x,y);
  if(ctx.net){await all(ps,()=>1,()=>1,view,'準備中','準備OK');if(ctx.dead)return}
- const no=await view;if(!quick()&&!no)await show(S0,x,y,'決勝　上位2人の対決',0);
+ const no=await view;if(ctx.dead)return;const V=no?null:viewer(S,x,y,'決勝　上位2人の対決',0);await live(S,x,y,V);if(ctx.dead)return;if(V)await V.finish();
  if(ctx.dead)return;const w=S.win?y:x;out=[w,w==x?y:x,...rk.slice(2)]}
 const key=p=>[pts(p),p.tro.length,lastT(p)].join(),rank=(p,i)=>!open&&i<2?i+1:1+out.findIndex((q,j)=>(open||j>1)&&key(q)==key(p));
 ctx.result({title:out[0].me?'優勝おめでとう！':`優勝は${out[0].name}`,rows:out.map((p,i)=>({seat:p.i,rank:rank(p,i),name:p.name,score:pts(p)+'点',me:p.me})),note:open?'勝ち星の点とおまけの合計です。':'1位と2位は決勝の結果。点は勝ち星とおまけの合計です。'})
